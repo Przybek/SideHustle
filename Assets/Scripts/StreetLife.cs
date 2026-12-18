@@ -60,6 +60,7 @@ public partial class Scenery {
 
     // Axis-aligned street furniture reuses the actual imported mesh dimensions for collision.
     void StreetProp(string key,float x,float y,float z,int yaw,float scale){
+        if(Authored(key,V(x,y,z),yaw,scale))return;
         Model(key,V(x,y,z),yaw,scale);
         var b=streetModels[key].mesh.bounds.size*scale;
         if(yaw%180!=0)b=V(b.z,b.y,b.x);

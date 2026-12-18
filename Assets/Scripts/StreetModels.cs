@@ -7,7 +7,8 @@ using static UnityEngine.Mathf;
 // Read each model once and reuse the mesh, texture and materials across blocks.
 public partial class Scenery {
     readonly Dictionary<string,(Mesh mesh,Material[] mats)> streetModels=new Dictionary<string,(Mesh,Material[])>();
-    void LoadStreetModels(string name="Streets"){
+    void LoadStreetModels(string name="Streets") => ReadBank(name, townMat, streetModels, true);
+    public static void ReadBank(string name, Material townMat, Dictionary<string,(Mesh mesh,Material[] mats)> streetModels, bool discardCPU){
         var bank=Resources.Load<TextAsset>(name);
         var mats=new Dictionary<string,Material>{{"",townMat}};
         using var r=new BinaryReader(new MemoryStream(bank.bytes));
@@ -39,7 +40,7 @@ public partial class Scenery {
                 for(int k=0;k<ix.Length;k++)ix[k]=r.ReadUInt16();
                 mesh.SetTriangles(ix,j);
             }
-            mesh.RecalculateBounds();mesh.UploadMeshData(true);
+            mesh.RecalculateBounds();if(discardCPU)mesh.UploadMeshData(true);
             streetModels.Add(key,(mesh,materials));
         }
         Debug.Log("Pinebay street models loaded: "+count);
@@ -58,6 +59,7 @@ public partial class Scenery {
         var b=streetModels[key].mesh.bounds;
         float scale=Min(width/b.size.x,3.54f),depth=b.size.z*scale;
         var at=V(x,.11f,z-s*depth*.5f);
+        if(Authored(key,at,s>0?0:180,scale))return;
         Model(key,at,s>0?0:180,scale);
         float h=b.size.y*scale;
         m.Solid(at+V(0,h*.46f,-s*.2f),V(b.size.x*scale*.94f,h*.92f,depth-.55f));

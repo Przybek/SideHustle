@@ -62,11 +62,14 @@ public partial class Harbor {
             
             if(page=="menu")Menu();
             if(drawn=="lan")Lan();
+            if(drawn=="credits")Acknowledgements();
+            if(drawn=="controls")ComfortMenu();
             if(notice.StartsWith("Cannot load"))T(440,710,787,52,notice,21,foam,true);
         }else if(drawn==""||drawn=="build")Hud();
         else{
             RectF(0,0,1440,810,"131825",(page=="phone"||IsApp(page)) ? .27f : .49f);
-            if(page=="map")MapApp();
+            if(page=="controls")ComfortMenu();
+            else if(page=="map")MapApp();
             else if(page=="phone"||IsApp(page))Phone();
             else if(page=="store")Store();
             else if(page=="search"||page=="bed"||page=="pawn"||page=="bench"||page=="bag")Items();
@@ -102,7 +105,9 @@ public partial class Harbor {
         if(Sticker(76,548,301,"LOCAL CO-OP",foam)){status="";ScreenPage("lan");}
         if(Sticker(76,635,181,"QUIT",coral))Application.Quit();
         GUI.matrix=saved;
-        T(55,750,570,34,"PINEBAY    •    0.4",18,foam,true);
+        if(Btn(1041,735,172,46,"Controls",false))ScreenPage("controls");
+        if(Btn(1225,735,158,46,"Credits",false))ScreenPage("credits");
+        T(55,750,570,34,"PINEBAY    •    0.5",18,foam,true);
     }
     void Lan(){
         Round(58,90,565,627,dark,31);
@@ -209,6 +214,7 @@ public partial class Harbor {
             if(Btn(286,483,346,56,"Resume"))ScreenPage("");
             if(Btn(286,620,346,52,mute?"F8    Turn audio on":"F8    Mute audio",false))ToggleSound();
             if(Btn(286,554,346,54,client?"Leave town":"Save and return to menu",false))ExitTown();
+            if(Btn(658,620,322,52,"Controls & sound",false))ScreenPage("controls");
             if(server!=null)T(658,483,470,96,"Host   "+address+"    PIN   "+code+"\n"+(peers.Count+1)+" / 4 players",21,teal);
         }
     }

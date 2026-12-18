@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Linq;
 using static Scenery;
 using static TownState;
@@ -115,31 +115,56 @@ public partial class Scenery {
         enamel.SetColor("_BaseColor",C(new[]{aqua,"e45537","ffb13b","8668be","23629e"}[s.paint]));
         rack.gameObject.SetActive(s.rack);
     }
-    // Physics and replication use a flat XZ pose. Resolve the visible suspension
-    // from the same road colliders at each rendered pose, including on guests.
+    // Wheel order is left-front, left-rear, right-front, right-rear.
+    // The host and passenger both derive suspension travel from road geometry.
     readonly float[] contactY=new float[4];
-    static float RoadHeight(Vector3 point){
-        point.y=.19f;
-        if(Physics.Raycast(point,Vector3.down,out var hit,.23f,~0,QueryTriggerInteraction.Ignore))
-            return Clamp(hit.point.y,0,.16f);
-        return 0;
+    readonly RaycastHit[] roadHits=new RaycastHit[12];
+    float RoadHeight(Vector3 point,out bool loose){
+        int n=Physics.RaycastNonAlloc(point+Vector3.up*.63f,Vector3.down,roadHits,1.37f,~0,QueryTriggerInteraction.Ignore);
+        float height=float.NegativeInfinity;
+        loose=false;
+        for(int i=0;i<n;i++){
+            var hit=roadHits[i];
+            if(hit.normal.y<.89f||hit.point.y<=height||hit.transform.IsChildOf(pickup)||hit.collider is CharacterController)continue;
+            // A vertical step higher than the curb must remain an obstacle.
+            if(hit.point.y-point.y>.18f&&hit.normal.y>.9999f)continue;
+            height=hit.point.y;
+            // Borough creates the raised grassy lots on 68 x 52 m slabs.
+            loose=false;
+            if(hit.collider is BoxCollider slab&&Abs(slab.size.x-68)<.01f&&Abs(slab.size.z-52)<.01f){
+                // Use the struck slab's local bounds. The outer 3 m in Oak
+                // Heights are a paved sidewalk even on a grass lot.
+                Vector3 local=slab.transform.InverseTransformPoint(hit.point)-slab.center;
+                loose=hit.point.z< -192||hit.point.x>240&&Abs(local.x)<31&&Abs(local.z)<23;
+            }
+        }
+        return float.IsNegativeInfinity(height)?point.y:height;
     }
-    public void PlacePickup(Vector3 at,Quaternion rotation){
-        float lift=0;
-        var lead=rotation*Vector3.forward*.21f;
+    public Quaternion WheelPose(ref Vector3 at,Quaternion heading,out float loose){
+        float lift=0;loose=0;
         for(int i=0;i<tires.Length;i++){
-            Vector3 center=at+rotation*tires[i].localPosition;
-            // A 45 cm wheel contacts a step before its axle reaches it.
-            contactY[i]=Max(RoadHeight(center),Max(RoadHeight(center+lead),RoadHeight(center-lead))-.052f);
+            var axle=tires[i].localPosition;axle.y=0;
+            contactY[i]=RoadHeight(at+heading*axle,out bool soft);
+            if(soft)loose+=.25f;
             lift+=contactY[i]*.25f;
         }
         at.y=lift;
-        pickup.SetPositionAndRotation(at,rotation);
+        float side=(contactY[0]+contactY[1]-contactY[2]-contactY[3])/(4*.997f);
+        float grade=(contactY[0]+contactY[2]-contactY[1]-contactY[3])/(4*1.461f);
+        return heading*Quaternion.FromToRotation(Vector3.up,V(side,1,grade));
+    }
+    public float PlacePickup(Vector3 at,Quaternion rotation,float nose=0,float lean=0,float load=0){
+        var heading=Quaternion.Euler(0,rotation.eulerAngles.y,0);
+        var pose=WheelPose(ref at,heading,out _)*Quaternion.Euler(nose,0,lean);
+        var center=at-Vector3.up*(load*.042f);
+        pickup.SetPositionAndRotation(center,pose);
         for(int i=0;i<tires.Length;i++){
             var p=tires[i].localPosition;
-            p.y=.45f+contactY[i]-lift;
+            p.y=0;
+            p.y=Clamp((.45f+contactY[i]-center.y-(pose*p).y)/(pose*Vector3.up).y,.27f,.66f);
             tires[i].localPosition=p;
         }
+        return at.y;
     }
     public void Roll(float speed,bool brake,float angle=0){
         foreach(var wheel in tires){
@@ -216,16 +241,16 @@ public partial class Harbor {
     void Driver(int id,int rider=-1){
         if(id==driver&&passenger==rider)return;
         bool before=Driving,wasPassenger=Riding;
-        if(driver!=id){controls=Vector3.zero;slide=yawKick=recoil=steer=observedSpeed=0;}
+        if(driver!=id){controls=Vector3.zero;slide=yawKick=recoil=steer=observedSpeed=bodyPitch=bodyLean=0;}
         driver=id;passenger=rider;orbit=0;
         if(Driving&&!before){
-            walkFov=cam.fieldOfView;
+            walkVelocity=Vector3.zero;
             body.enabled=false;body.transform.position=state.truck;prompt=null;camYaw=state.heading;camBoom=8;shake=0;
             ScreenPage("");Chase();Sound(.63f);
         }else if(before&&!Driving){
-            city.PlacePickup(state.truck,Heading);
+            city.PlacePickup(state.truck,Heading,load:TruckLoad());
             Physics.SyncTransforms();
-            cam.fieldOfView=walkFov;Teleport(ExitPoint(wasPassenger));pitch=13; yaw=Quaternion.LookRotation(state.truck-pos).eulerAngles.y;Look();Aim();
+            cam.fieldOfView=fov;Teleport(ExitPoint(wasPassenger));pitch=13; yaw=Quaternion.LookRotation(state.truck-pos).eulerAngles.y;Look();Aim();
         }
         foreach(var p in peers)if(p.ready)p.model.gameObject.SetActive(p.id!=driver&&p.id!=passenger);
         foreach(var g in guests)g.Value.gameObject.SetActive(g.Key!=driver&&g.Key!=passenger);
@@ -237,7 +262,7 @@ public partial class Harbor {
         }
         if(Abs(speed)+Abs(slide)>1)return "Wait for the truck to stop";
         if(passenger==id){Driver(driver);return "Stepped out";}
-        player.y=0;
+        player.y=state.truck.y;
         if((player-state.truck).magnitude>3.95f)return "Get closer to the cab";
         if(driver!=-1){
             if(passenger!=-1)return "Both seats are taken";
@@ -256,13 +281,14 @@ public partial class Harbor {
     static readonly Vector3 truckSize=V(1.34f,.98f,2.45f);
     static readonly Vector3 truckHeight=Vector3.up*1.18f;
     float slide,yawKick,recoil,camYaw,camBoom,shake,crashReady,observedSpeed;
-    float walkFov;
+    float bodyPitch,bodyLean;
+
     AudioClip crunch,scrub;
     AudioSource impact;
     bool Obstacle(Collider c)=>c!=body&&!c.transform.IsChildOf(city.pickup);
     bool ClearTruck(Vector3 at,Quaternion q){
         if(Abs(at.x)>417||Abs(at.z)>337)return false;
-        int n=Physics.OverlapBoxNonAlloc(at+truckHeight,truckSize,nearTruck,q,~0,QueryTriggerInteraction.Ignore);
+        int n=Physics.OverlapBoxNonAlloc(at+q*truckHeight,truckSize,nearTruck,q,~0,QueryTriggerInteraction.Ignore);
         for(int i=0;i<n;i++)if(Obstacle(nearTruck[i]))return false;
         return n<nearTruck.Length;
     }
@@ -275,47 +301,129 @@ public partial class Harbor {
         float attenuation=Clamp01(1-Distance(state.truck)/32);
         impact.PlayOneShot(force>2?crunch:scrub,(.28f+.68f*gain)*attenuation);
     }
+    // Estimated payload, in kg. A load of CRTs should drive differently from
+    // a bed of phones even when both occupy the same number of slots.
+    float TruckLoad(){
+        float kg=0;
+        foreach(var item in state.finds)if(item.cargo){
+            switch(Goods.list[item.kind].type){
+                case "tv":kg+=29;break;
+                case "case":kg+=16;break;
+                case "amp":kg+=12;break;
+                case "phone":case "watch":kg+=.25f;break;
+                default:kg+=4;break;
+            }
+        }
+        return Clamp01(kg/265);
+    }
+
+    // Only needed if a new obstacle appears around a parked vehicle (e.g.
+    // construction or old saves). Limit separation speed and keep checking
+    // the contact rather than resetting to spawn on a regular impact.
+    BoxCollider depenetrationBox;
+    bool SeparateTruck(float dt,Quaternion pose){
+        int n=Physics.OverlapBoxNonAlloc(state.truck+pose*truckHeight,truckSize,nearTruck,pose,~0,QueryTriggerInteraction.Ignore);
+        float deepest=0;
+        Vector3 direction=Vector3.zero;
+        for(int i=0;i<n;i++){
+            Collider c=nearTruck[i];
+            if(!Obstacle(c))continue;
+            if(!depenetrationBox){
+                depenetrationBox=city.pickup.gameObject.AddComponent<BoxCollider>();
+                depenetrationBox.isTrigger=true;
+                depenetrationBox.center=truckHeight;
+                depenetrationBox.size=truckSize*2;
+            }
+            // PhysX needs a live shape for ComputePenetration. Keep the
+            // temporary trigger out of normal gameplay queries.
+            depenetrationBox.enabled=true;
+            bool penetrating=Physics.ComputePenetration(depenetrationBox,state.truck,pose,c,c.transform.position,c.transform.rotation,out var normal,out float depth);
+            depenetrationBox.enabled=false;
+            if(!penetrating){
+                // Numerical contact or a missing PhysX separation vector.
+                // The overlap query already established actual contact.
+                var center=state.truck+pose*truckHeight;
+                normal=(center-c.ClosestPoint(center)).normalized;
+                depth=.012f;
+            }
+            normal.y=0;
+            if(depth<=deepest||normal.sqrMagnitude<.3f)continue;
+            deepest=depth;
+            direction=normal.normalized;
+        }
+        if(deepest==0)return false;
+        state.truck+=direction*Min(deepest+.017f,dt*1.6f);
+        speed=slide=yawKick=recoil=0;
+        return true;
+    }
+
     void Simulate(float dt,Vector3 input){
-        dt=Clamp(dt,0,.1f);
-        float load=state.CargoCount/12f;
+        if(dt<=0)return;
+        dt=Min(dt,.1f);
+        float load=TruckLoad();
         float throttle=Clamp(input.z,-1,1);
         int steps=Max(1,CeilToInt(dt*120));
         float h=dt/steps;
         for(int i=0;i<steps;i++){
+            var oldHeading=Heading;
+            var road=city.WheelPose(ref state.truck,oldHeading,out float loose);
+            if(i==0 && SeparateTruck(dt,road))break;
+            float startSpeed=speed;
             recoil=Max(0,recoil-h);
             bool brakes=input.y>.1f||speed*throttle<-.12f&&recoil<=0;
-            float target=brakes||recoil>0?0:throttle*(throttle<0?8:22-4*load);
-            float accel=brakes?16.8f:target==0?2.36f:7.6f-.17f*Abs(speed)-1.75f*load;
+            float target=brakes||recoil>0?0:throttle*(throttle<0?8:22-4*load-5*loose);
+            float accel=brakes?16.8f-3.1f*load-4*loose:target==0?2.36f+1.4f*loose:7.6f-.17f*Abs(speed)-1.75f*load-1.6f*loose;
+            if(!brakes&&Abs(speed)>.05f)speed-=9.81f*(road*Vector3.back).y*h;
             speed=MoveTowards(speed,target,h*accel);
-            slide*=Exp(-h*(input.y>.1f?3.7f:6.8f));
+            slide*=Exp(-h*(input.y>.1f?3.7f:7.6f)*(1-.48f*loose-.13f*load));
             yawKick*=Exp(-h*5.6f);
             steer=MoveTowards(steer,Clamp(input.x,-1,1),h*4);
-            float turn=steer*speed*Min(12,86/Max(1,Abs(speed)))+yawKick;
+            float turn=steer*speed*Min(12,(86-14*load-16*loose)/Max(1,Abs(speed)))+yawKick;
             float angle=Repeat(state.heading+turn*h,360);
             Quaternion q=Quaternion.Euler(0,angle,0);
-            if(Abs(turn)>.001f&&!ClearTruck(state.truck,q)){
-                q=Heading;
-                yawKick=0;
-                speed*=Exp(-h*2);
-                Crash(0,Abs(speed));
+            var pose=road*Quaternion.Inverse(oldHeading)*q;
+            if(Abs(turn)>.001f&&!ClearTruck(state.truck,pose)){
+                // Center rotation swings the trailing bumper into a wall,
+                // even while steering away. Rotate around that bumper if clear.
+                Vector3 pivot=Vector3.forward*(truckSize.z*Sign(speed));
+                Vector3 shifted=state.truck+(oldHeading*pivot-q*pivot);
+                if(Abs(speed)>.05f && Abs(steer)>.01f && ClearTruck(shifted,pose)){
+                    state.truck=shifted;
+                    state.heading=angle;
+                }else{
+                    q=oldHeading;pose=road;
+                    yawKick=turn=0;
+                    speed*=Exp(-h*.33f);
+                    Crash(0,Abs(speed));
+                }
             }else state.heading=angle;
+            float lateral=turn*Deg2Rad*speed;
+            slide+=lateral*h*InverseLerp(6,16,Abs(speed))*(.55f+loose*.33f+load*.1f);
+            bodyLean=Lerp(bodyLean,Clamp(-lateral*.12f,-2.35f,2.35f),1-Exp(-h*7));
+            bodyPitch=Lerp(bodyPitch,Clamp((speed-startSpeed)*.105f/h,-1.7f,1.3f),1-Exp(-h*9));
             Vector3 f=q*Vector3.back,r=q*Vector3.right;
             Vector3 velocity=speed*f+slide*r;
             float dist=velocity.magnitude*h;
             if(dist<.000001f)continue;
-            Vector3 dir=velocity.normalized;
-            int n=Physics.BoxCastNonAlloc(state.truck+truckHeight,truckSize,dir,sweepHits,q,dist+.014f,~0,QueryTriggerInteraction.Ignore);
+            Vector3 dir=Vector3.ProjectOnPlane(velocity,pose*Vector3.up).normalized;
+            int n=Physics.BoxCastNonAlloc(state.truck+pose*truckHeight,truckSize,dir,sweepHits,pose,dist+.014f,~0,QueryTriggerInteraction.Ignore);
             float allowed=dist;
             Vector3 normal=Vector3.zero;
             for(int j=0;j<n;j++){
                 var hit=sweepHits[j];
                 if(!Obstacle(hit.collider)||hit.distance>=allowed+.014f)continue;
+                // At a flush side contact PhysX may return a zero-distance
+                // cast with -dir as its synthetic normal. That would turn
+                // parallel travel into a head-on impact. Accept this short
+                // substep only if both its midpoint and endpoint are clear.
+                if(hit.distance<.002f&&ClearTruck(state.truck+dir*(dist*.5f),pose)
+                    &&ClearTruck(state.truck+dir*dist,pose))continue;
                 var nh=hit.normal;nh.y=0;nh.Normalize();
                 if(Vector3.Dot(nh,dir)>=-.001f)continue;
                 allowed=Max(0,hit.distance-.014f);normal=nh;
             }
             Vector3 next=state.truck+dir*allowed;
-            if(ClearTruck(next,q))state.truck=next;
+            if(ClearTruck(next,pose))state.truck=next;
             else normal=Abs(next.x)>417?-Sign(next.x)*Vector3.right:Abs(next.z)>337?-Sign(next.z)*Vector3.forward:-dir;
             if(normal==Vector3.zero)continue;
             float closing=Max(0,-Vector3.Dot(velocity,normal));
@@ -323,17 +431,19 @@ public partial class Harbor {
             if(closing>1.3f){
                 recoil=Min(.28f,.09f+closing*.014f);
                 yawKick=Clamp(-Vector3.Dot(r,normal)*Sign(speed)*closing*4,-36,36);
+                bodyPitch=Clamp(bodyPitch+Vector3.Dot(f,normal)*closing*.17f,-2.1f,2.1f);
+                bodyLean=Clamp(bodyLean+Vector3.Dot(r,normal)*closing*.19f,-2.35f,2.35f);
             }
             Crash(closing,tangent.magnitude);
-            float bounciness=closing>1.3f?.22f:0;
+            float bounciness=closing>1.3f?.22f-.06f*load:0;
             velocity=tangent*Clamp(1-.017f*closing,.69f,.992f)+normal*(closing*bounciness);
             speed=Vector3.Dot(velocity,f);
             slide=Vector3.Dot(velocity,r);
             // Recover distance along a wall instead of permanently losing throttle at the first contact.
             Vector3 glide=state.truck+velocity*(h*(1-allowed/dist));
-            if(ClearTruck(glide,q))state.truck=glide;
+            if(ClearTruck(glide,pose))state.truck=glide;
         }
-        city.PlacePickup(state.truck,Heading);
+        state.truck.y=city.PlacePickup(state.truck,Heading,bodyPitch,bodyLean,load);
     }
     void Chase(){
         body.transform.position=state.truck;
@@ -347,21 +457,21 @@ public partial class Harbor {
         int count=Physics.SphereCastNonAlloc(focus,.235f,arm.normalized,sweepHits,radius,~0,QueryTriggerInteraction.Ignore);
         for(int i=0;i<count;i++)if(Obstacle(sweepHits[i].collider))radius=Min(radius,Max(.5f,sweepHits[i].distance-.09f));
         camBoom=Min(radius,camBoom+Time.deltaTime*8);
-        float kick=shake*shake;
+        float kick=shake*shake*impactMotion;
         Vector3 jolt=V(Sin(Time.time*75),Cos(Time.time*56),Sin(Time.time*47))*.115f*kick;
         cam.transform.position=focus+arm.normalized*camBoom+jolt;
         cam.transform.LookAt(focus+forward*1.63f);
         cam.transform.Rotate(0,0,kick*2.3f*Sin(Time.time*42)-steer*fast*1.18f);
-        cam.fieldOfView=Lerp(cam.fieldOfView,67+fast*6,1-Exp(-Time.deltaTime*4));
+        cam.fieldOfView=Lerp(cam.fieldOfView,fov-3+fast*6,1-Exp(-Time.deltaTime*4));
     }
     void Vehicle(){
         if(page==""&&Input.GetKeyDown(KeyCode.F)&&(Driving||Distance(state.truck)<3.95f)){ToggleSeat();return;}
         if(Driving){
             if(!Riding)controls=page==""?V(Input.GetAxisRaw("Horizontal"),Input.GetKey(KeyCode.Space)?1:0,Input.GetAxisRaw("Vertical")):Vector3.up;
-            orbit=page==""&&Input.GetMouseButton(1)?orbit+Input.GetAxisRaw("Mouse X")*4:MoveTowardsAngle(orbit,page==""&&Input.GetKey(KeyCode.C)?180:0,Time.deltaTime*430);
+            orbit=page==""&&Input.GetMouseButton(1)?orbit+Input.GetAxisRaw("Mouse X")*4*sensitivity:MoveTowardsAngle(orbit,page==""&&Input.GetKey(KeyCode.C)?180:0,Time.deltaTime*430);
         }
         if(driver>=0&&!client)Simulate(Time.deltaTime,driver!=0&&Time.time-remoteAt>.4f?Vector3.up:controls);
-        if(client)city.PlacePickup(Vector3.Lerp(city.pickup.position,state.truck,Time.deltaTime*18),Quaternion.Slerp(city.pickup.rotation,Heading,Time.deltaTime*18));
+        if(client)city.PlacePickup(Vector3.Lerp(city.pickup.position,state.truck,Time.deltaTime*18),Quaternion.Slerp(city.pickup.rotation,Heading,Time.deltaTime*18),load:TruckLoad());
         if(client&&driver>=0&&Abs(observedSpeed)-Abs(speed)>3)Crash(Abs(observedSpeed-speed),0);
         observedSpeed=speed;
         if(Driving)Chase();
@@ -373,7 +483,7 @@ public partial class Harbor {
         city.Roll(speed,controls.y>.1f||controls.z*speed<-.5f,steer);
     }
     void Freight(){
-        city.PlacePickup(state.truck,Heading);city.Bodywork(state);
+        city.PlacePickup(state.truck,Heading,bodyPitch,bodyLean,TruckLoad());city.Bodywork(state);
         music.pitch=state.radioMode==1?.88f:state.radioMode==2?1.12f:1;
         HoldItem();
     }
@@ -397,5 +507,3 @@ public partial class Harbor {
         if(t&&t.parent==city.pickup)t.localPosition=destination;
     }
 }
-
-

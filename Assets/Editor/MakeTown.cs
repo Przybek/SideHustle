@@ -29,16 +29,16 @@ public static class MakeTown
         }
         PlayerSettings.companyName="Harbor Arcade";
         PlayerSettings.productName="Side Hustle";
-        PlayerSettings.bundleVersion="0.4.0";
+        PlayerSettings.bundleVersion="0.5.0";
         PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
         PlayerSettings.defaultScreenWidth=1280;
         PlayerSettings.defaultScreenHeight=720;
         PlayerSettings.resizableWindow=true;
         PlayerSettings.runInBackground=true;
+        PlayerSettings.enableFrameTimingStats=true;
         PlayerSettings.colorSpace=ColorSpace.Linear;
         PlayerSettings.SplashScreen.show=false;
-        var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
-        RenderSettings.fog=true;RenderSettings.fogMode=FogMode.Linear;
+        const string scenePath="Assets/Pinebay.unity";
         foreach(string name in new[]{"Gear","CoastMenu","AppArt"}){
             var texture=AssetImporter.GetAtPath("Assets/Resources/"+name+".png") as TextureImporter;
             if(texture!=null && texture.npotScale!=TextureImporterNPOTScale.None){
@@ -47,19 +47,29 @@ public static class MakeTown
                 texture.SaveAndReimport();
             }
         }
-        var game=new GameObject("Side Hustle • Pinebay").AddComponent<Harbor>();
-        game.surface=Shader.Find("Universal Render Pipeline/Lit");
-        game.lettering=Shader.Find("GUI/Text Shader");
-        if(!game.surface || !game.lettering)throw new System.Exception("Missing world shaders");
-        EditorSceneManager.SaveScene(scene,"Assets/Pinebay.unity");
-        EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene("Assets/Pinebay.unity",true)};
+        if(!File.Exists(scenePath)){
+            var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Additive);
+            try{
+                var game=new GameObject("Side Hustle • Pinebay").AddComponent<Harbor>();
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(game.gameObject,scene);
+                game.surface=Shader.Find("Universal Render Pipeline/Lit");
+                game.lettering=Shader.Find("GUI/Text Shader");
+                if(!game.surface || !game.lettering)throw new System.Exception("Missing world shaders");
+                if(!EditorSceneManager.SaveScene(scene,scenePath))throw new IOException(scenePath);
+            }finally{EditorSceneManager.CloseScene(scene,true);}
+        }
+        if(EditorBuildSettings.scenes.Length==0)
+            EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(scenePath,true)};
         AssetDatabase.SaveAssets();
     }
 
     [MenuItem("Side Hustle/Build Windows")]
     public static void Build(){
+        if(EditorApplication.isPlayingOrWillChangePlaymode)throw new System.InvalidOperationException("Exit Play Mode before building.");
+        var loaded=UnityEngine.SceneManagement.SceneManager.GetSceneByPath("Assets/Pinebay.unity");
+        if(loaded.IsValid() && loaded.isDirty)throw new System.InvalidOperationException("Save Pinebay.unity before building.");
         Prepare();
-        string dir=Path.GetFullPath("../SideHustle-0.4-Windows");
+        string dir=Path.GetFullPath("../SideHustle-0.5-Windows");
         Directory.CreateDirectory(dir);
         var report=BuildPipeline.BuildPlayer(new[]{"Assets/Pinebay.unity"},dir+"/Side Hustle.exe",BuildTarget.StandaloneWindows64,BuildOptions.None);
         if(report.summary.result!=BuildResult.Succeeded)throw new System.Exception(report.summary.result.ToString());

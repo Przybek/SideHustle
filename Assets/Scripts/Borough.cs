@@ -181,8 +181,10 @@ public partial class Scenery {
                 if(Random.value<.71f)Sedan(x+s*11,z+s*27.16f,s);
                 else if(x==40&&z==32&&s<0)Sedan(20,4.84f,-1,"Taxi");
             }
-            Model("Trashcan_Cylindric",V(x-28*s,.11f,f),0,.91f);
-            m.Solid(V(x-28*s,.58f,f),V(.63f,1,.63f));
+            if(!Authored("Trashcan_Cylindric",V(x-28*s,.11f,f),0,.91f)){
+                Model("Trashcan_Cylindric",V(x-28*s,.11f,f),0,.91f);
+                m.Solid(V(x-28*s,.58f,f),V(.63f,1,.63f));
+            }
             float hydrant=x+25*s;
             m.Ring(V(hydrant,.1f,f),.76f,.179f,.155f,"ac3531");
             m.Ring(V(hydrant,.86f,f),.19f,.22f,.01f,"cc4735");
@@ -218,7 +220,9 @@ public partial class Scenery {
         }
     }
     void Leafy(float x,float z,float s){
-        Model((FloorToInt(x+z)&1)==0?"CommonTree_1":"CommonTree_2",V(x,.11f,z),Repeat(x*29+z*13,360),s*.92f,null,false);
+        var key=(FloorToInt(x+z)&1)==0?"CommonTree_1":"CommonTree_2";
+        if(Authored(key,V(x,.11f,z),Repeat(x*29+z*13,360),s*.92f))return;
+        Model(key,V(x,.11f,z),Repeat(x*29+z*13,360),s*.92f,null,false);
         m.Solid(V(x,1.66f,z),V(.66f*s,3.2f,.66f*s));
     }
     void Sedan(float x,float z,int s,string model=null){
@@ -226,6 +230,7 @@ public partial class Scenery {
         var b=streetModels[key].mesh.bounds;
         float scale=Min(4.79f/b.size.z,2.13f/b.size.x);
         float y=Abs(z)<6||Abs(z-64*Round(z/64))<6?0:.11f;
+        if(Authored(key,V(x,y,z),s*90,scale))return;
         Model(key,V(x,y,z),s*90,scale);
         var size=b.size*scale;
         m.Solid(V(x,y+size.y*.5f,z),V(size.z,size.y,size.x*.978f));

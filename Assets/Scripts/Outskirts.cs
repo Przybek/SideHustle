@@ -147,8 +147,11 @@ public partial class Scenery {
             float size=Random.Range(.78f,1.72f);
             if(Random.value<.14f)Leafy(px,pz,size);
             else {
-                Model(j%2==0?"Pine_2":"Pine_4",V(px,.11f,pz),a*195+j*26,size*.85f,null,false);
-                m.Solid(V(px,1.66f,pz),V(.61f*size,3.3f,.61f*size));
+                var key=j%2==0?"Pine_2":"Pine_4";
+                if(!Authored(key,V(px,.11f,pz),a*195+j*26,size*.85f)){
+                    Model(key,V(px,.11f,pz),a*195+j*26,size*.85f,null,false);
+                    m.Solid(V(px,1.66f,pz),V(.61f*size,3.3f,.61f*size));
+                }
             }
             for(int k=-2;k<=2;k++)m.Ring(V(px+1+k*.17f,.11f,pz),Random.Range(.21f,.55f),.083f,.01f,"79963d",4);
         }

@@ -90,7 +90,12 @@ public partial class Scenery {
         sun.transform.rotation=Quaternion.Euler(38,-35,0);
         RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;
         RenderSettings.fog=true;RenderSettings.fogMode=FogMode.Linear;RenderSettings.fogStartDistance=28;RenderSettings.fogEndDistance=365;
+        layout=Resources.Load<PinebayLayout>("PinebayLayout");
         CreateBorough();
+#if UNITY_EDITOR
+        if(capture==null)
+#endif
+        if(layout)layout.Populate(root);
         Random.state=oldState;
     }
     void Tree(Transform parent,Vector3 p,float scale){

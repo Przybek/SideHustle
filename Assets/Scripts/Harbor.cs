@@ -45,7 +45,7 @@ public partial class Harbor:MonoBehaviour {
         var go=new GameObject("First person");
         cam=go.AddComponent<Camera>();cam.clearFlags=CameraClearFlags.Skybox;
         sky=new Material(Resources.Load<Shader>("Coast"));RenderSettings.skybox=sky;
-        cam.nearClipPlane=.055f;cam.farClipPlane=435;cam.fieldOfView=70;
+        cam.nearClipPlane=.055f;cam.farClipPlane=435;ReadControls();
         go.AddComponent<AudioListener>();
         audioOut=go.AddComponent<AudioSource>();
         var samples=new float[6400];
@@ -64,7 +64,9 @@ public partial class Harbor:MonoBehaviour {
         notice=msg;toastUntil=Time.unscaledTime+2.55f;
     }
     void ScreenPage(string name){
+        if(page=="controls"&&name!="controls")SaveControls();
         page=name;bagPage=0;
+        if(name!=""){walkVelocity=Vector3.zero;jumpUntil=-1;}
         bool locked=name==""||name=="build";
         Cursor.visible=!locked;
         Cursor.lockState=locked?CursorLockMode.Locked:CursorLockMode.None;
@@ -99,7 +101,7 @@ public partial class Harbor:MonoBehaviour {
         SyncProps();ScreenPage("");Look();LightWorld();city.Crowd(pos,state.hour*32+state.day*768,page=="chat"?focusedLocal:-1);
         Toast(spawn==Spawn?"E   Search the van     /     Tab   QuickJob for local work":"Welcome back   /   M opens the street map");
     }
-    void Teleport(Vector3 v){body.enabled=false;body.transform.position=v+Vector3.up*.12f;body.enabled=true;}
+    void Teleport(Vector3 v){walkVelocity=Vector3.zero;bobWeight=vertical=0;jumpUntil=groundUntil=-1;body.enabled=false;body.transform.position=v+Vector3.up*.12f;body.enabled=true;}
     [Serializable] class SaveSlot {public TownState town;public Vector3 position;public float yaw;}
     void Save(){
         if(!inGame||testing||client)return;
@@ -117,7 +119,7 @@ public partial class Harbor:MonoBehaviour {
         foreach(var m in props.Values)if(m)Destroy(m.gameObject);
         props.Clear();ScreenPage("menu");
     }
-    void OnApplicationQuit(){Save();StopNet();}
+    void OnApplicationQuit(){if(page=="controls")SaveControls();Save();StopNet();}
     void OnApplicationFocus(bool focus){
         if(!focus&&inGame&&!testing&&(page==""||page=="build"))ScreenPage("pause");
     }
@@ -177,16 +179,21 @@ public partial class Harbor:MonoBehaviour {
         foreach(var l in city.lamps)l.intensity=10*(1-day);
     }
     void Look(){
-        cam.transform.SetPositionAndRotation(pos+Vector3.up*(1.59f+.027f*Mathf.Sin(stepTime)),Quaternion.Euler(pitch,yaw,0));
+        cam.transform.SetPositionAndRotation(pos+Vector3.up*(1.59f+.025f*sway*bobWeight*Mathf.Sin(stepTime)),Quaternion.Euler(pitch,yaw,0));
     }
     void MovePlayer(){
         float dt=Time.deltaTime;
-        yaw+=Input.GetAxisRaw("Mouse X")*2.15f;
-        pitch=Mathf.Clamp(pitch-Input.GetAxisRaw("Mouse Y")*2.15f,-83,86);
+        yaw+=Input.GetAxisRaw("Mouse X")*2.15f*sensitivity;
+        pitch=Mathf.Clamp(pitch-Input.GetAxisRaw("Mouse Y")*2.15f*sensitivity,-83,86);
         var move=Quaternion.Euler(0,yaw,0)*Vector3.ClampMagnitude(V(Input.GetAxisRaw("Horizontal"),0,Input.GetAxisRaw("Vertical")),1);
         bool run=Input.GetKey(KeyCode.LeftShift);
         move*=run?7.1f:4.15f;
-        if(body.isGrounded){vertical=Input.GetKeyDown(KeyCode.Space)?6.5f:-2;}
+        walkVelocity=Approach(walkVelocity,move,body.isGrounded,dt);
+        move=walkVelocity;
+        if(Input.GetKeyDown(KeyCode.Space))jumpUntil=Time.time+.11f;
+        if(body.isGrounded&&vertical<=0){vertical=-2;groundUntil=Time.time+.085f;}
+        if(Time.time<=jumpUntil&&Time.time<=groundUntil){vertical=6.5f;groundUntil=jumpUntil=-1;}
+        bobWeight=Mathf.MoveTowards(bobWeight,body.isGrounded?Mathf.Clamp01(body.velocity.magnitude/4):0,dt*10);
         vertical-=19*dt;
         if(body.isGrounded&&move.sqrMagnitude>1&&Time.time>footAt){
             footAt=Time.time+(run?.28f:.41f);
@@ -293,7 +300,12 @@ public partial class Harbor:MonoBehaviour {
     void Update(){
         if(Input.GetKeyDown(KeyCode.F8))ToggleSound();
         UpdateNet();
-        if(!inGame||testing)return;
+        if(testing)return;
+        if(!inGame){
+            if((page=="credits"||page=="controls")&&Input.GetKeyDown(KeyCode.Escape))ScreenPage("menu");
+            return;
+        }
+        if(page=="controls" && Input.GetKeyDown(KeyCode.Escape)){ScreenPage("pause");return;}
         if(Input.GetKeyDown(KeyCode.F11))Screen.fullScreen=!Screen.fullScreen;
         if(Input.GetKeyDown(KeyCode.Escape)){
             ScreenPage(page==""?"pause":IsApp(page)?"phone":"");return;
@@ -302,7 +314,7 @@ public partial class Harbor:MonoBehaviour {
         if(Input.GetKeyDown(KeyCode.I)){ScreenPage(page==""?"bag":"");return;}
         if(Input.GetKeyDown(KeyCode.M)){ScreenPage(page==""?"map":"");return;}
         if(!Driving&&Input.GetKeyDown(KeyCode.B)){if(page=="")BuildMode();else ScreenPage("");return;}
-        if(page=="pause"&&!Online){engine.volume=0;return;}
+        if((page=="pause"||page=="controls")&&!Online){engine.volume=0;return;}
         Avenues(Time.deltaTime);
         Vehicle();
         if(!client){

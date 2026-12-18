@@ -1,0 +1,17 @@
+{
+  "id": "depot-court",
+  "items": [
+    {"name":"NormalCar1", "x":16,"y":0.11,"z":-12.5,"yaw":178},
+    {"name":"2Story_GableRoof_Mat","x":60,"y":0.11,"z":-32.5,"yaw":-90},
+    {"name":"SUV","x":49.5,"y":0.11,"z":-30.5,"yaw":85},
+    {"name":"Trashcan_Green","x":54.5,"y":0.11,"z":-35,"yaw":-75},
+    {"name":"Trashcan_Green","x":54.4,"y":0.11,"z":-36,"yaw":-82},
+    {"name":"CommonTree_1","x":44,"y":0.11,"z":-31,"scale":1.12},
+    {"name":"banco_praca","x":41,"y":0.11,"z":-29,"yaw":-90},
+    {"name":"bicicleta","x":41,"y":0.11,"z":-26.5,"yaw":-15},
+    {"name":"vaso_planta","x":37,"y":0.11,"z":-9.75},
+    {"name":"vaso_planta","x":38,"y":0.11,"z":-9.75},
+    {"name":"CommonTree_2","x":39,"y":0.11,"z":-16.5,"scale":0.94},
+    {"name":"banco_praca","x":39,"y":0.11,"z":-19.5,"yaw":-90}
+  ]
+}

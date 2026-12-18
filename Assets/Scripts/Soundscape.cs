@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using static UnityEngine.Mathf;
 
 // A light electric-piano loop, generated locally without samples.
@@ -49,5 +49,5 @@ public partial class Harbor {
         }
         gravel=Clip("Gravel",foot);coins=Clip("Sale",cash);
     }
-    void ToggleSound(){mute=!mute;AudioListener.volume=mute?0:1;Toast(mute?"Audio off":"Audio on");}
+    void ToggleSound(){mute=!mute;AudioListener.volume=mute?0:master;Toast(mute?"Audio off":"Audio on");}
 }

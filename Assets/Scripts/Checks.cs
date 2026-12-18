@@ -14,7 +14,9 @@ public partial class Harbor{
         for(int i=0;i<4;i++)yield return null;
         yield return new WaitForEndOfFrame();
         var tex=ScreenCapture.CaptureScreenshotAsTexture();
-        File.WriteAllBytes(Path.Combine(Application.dataPath,"../../Playtest04/"+name+".png"),tex.EncodeToPNG());
+        var dir=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Playtest05"));
+        Directory.CreateDirectory(dir);
+        File.WriteAllBytes(Path.Combine(dir,name+".png"),tex.EncodeToPNG());
         Destroy(tex);
     }
     IEnumerator Check(){
@@ -52,7 +54,16 @@ public partial class Harbor{
             Application.Quit();yield break;
         }
         yield return Shot("title");
+        ScreenPage("controls");yield return Shot("controls");
+        fov=84;ApplyControls();Must(cam.fieldOfView==84,"camera FOV applied");fov=70;
+        ScreenPage("credits");yield return Shot("credits");ScreenPage("menu");
+        Vector3 velocity=Approach(Vector3.zero,Vector3.right*4,true,1f/60);
+        Must(velocity.x>0&&velocity.x<4&&Approach(velocity,Vector3.zero,true,1f/60)==Vector3.zero,"progressive walking and braking");
         StartGame();
+        var design=Resources.Load<PinebayLayout>("PinebayLayout");
+        var built=city.root.Find("Pinebay • Authored");
+        Must(design && built && built.childCount==design.items.Count && design.items.Count>0,"world uses authored Pinebay layout");
+        if(design&&built)Must(design.items.Select((p,i)=>(p.position-built.GetChild(i).position).sqrMagnitude<.0001f).All(v=>v),"placements match editor coordinates");
         Aim();Must(action=="search","aim on spawn");
         Must(state.finds.All(o=>o.source>0),"no street spawns");
         notice="";
@@ -150,8 +161,20 @@ public partial class Harbor{
         Teleport(V(4,0,-4));yaw=67;pitch=-8;state.hour=16.78f;LightWorld();Look();Aim();
         yield return Shot("avenue");
         float start=Time.realtimeSinceStartup;
-        for(int frame=0;frame<48;frame++)yield return null;
-        Debug.Log("48 frames on main avenue: "+(Time.realtimeSinceStartup-start));
+        var times=new float[240];
+        var sample=new FrameTiming[1];
+        double cpu=0,gpu=0;int samples=0;
+        for(int frame=0;frame<times.Length;frame++){
+            FrameTimingManager.CaptureFrameTimings();
+            yield return null;
+            times[frame]=1000*Time.unscaledDeltaTime;
+            if(FrameTimingManager.GetLatestTimings(1,sample)>0){
+                cpu+=sample[0].cpuFrameTime;gpu+=sample[0].gpuFrameTime;samples++;
+            }
+        }
+        var seconds=Time.realtimeSinceStartup-start;
+        System.Array.Sort(times);
+        Debug.Log($"PROFILE Avenue {Screen.width}x{Screen.height} {times.Length/seconds:F1} fps p50 {times[120]:F2} p95 {times[227]:F2} p99 {times[237]:F2} ms CPU {cpu/Mathf.Max(1,samples):F2} GPU {gpu/Mathf.Max(1,samples):F2} ms n={samples} alloc {UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong()/1048576} MiB active {FindObjectsByType<Transform>(FindObjectsSortMode.None).Length}");
         state.hour=9;LightWorld();
         Teleport(Table+Vector3.back*2.7f);yaw=0;pitch=2;Look();Aim();Must(action=="blackjack","table");
         yield return Shot("interior");
@@ -202,6 +225,7 @@ public partial class Harbor{
         state.truck=V(0,0,0);state.heading=90;speed=slide=steer=yawKick=recoil=0;
         for(int i=0;i<35;i++)Simulate(.016f,V(1,0,1));
         Must(state.heading>94&&state.truck.z>0,"steer through turn");
+        DriveChecks();
         Teleport(V(-40,0,-12));
         state.truck=V(108,0,Lane(0));float startX=trafficX[0];
         for(int i=0;i<300;i++)Avenues(.02f);
@@ -231,6 +255,7 @@ public partial class Harbor{
         }
         Must(state.runsDelivered==1,"lunch via world positions");
         notice="";View(V(10.24f,0,-4),V(13,1.08f,-7.72f));yield return Shot("cart");
+        View(V(35,.04f,-32.5f),V(57,2.38f,-32.5f));yield return Shot("courtyard");
         View(V(23,.04f,95.7f),V(26,1.18f,99.7f));yield return Shot("cafe");
         View(V(54,0,95),V(58,1.28f,92));yield return Shot("marketday");
         View(V(23,0,-22.3f),V(26,1.4f,-23));yield return Shot("phonecall");

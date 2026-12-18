@@ -1,5 +1,4 @@
 * text=auto
-
 # Unity YAML
 *.unity    text eol=lf merge=unityyamlmerge
 *.prefab   text eol=lf merge=unityyamlmerge
@@ -8,18 +7,19 @@
 *.anim     text eol=lf merge=unityyamlmerge
 *.controller text eol=lf merge=unityyamlmerge
 *.meta     text eol=lf
-
 *.cs     text diff=csharp
 *.shader text
-
 # Binary
 *.bytes binary
 *.png   binary
 *.jpg   binary
 *.ttf   binary
 *.otf   binary
-*.wav   binary
-*.mp3   binary
-*.ogg   binary
-*.fbx   binary
-*.glb   binary
+*.wav filter=lfs diff=lfs merge=lfs -text
+*.mp3 filter=lfs diff=lfs merge=lfs -text
+*.ogg filter=lfs diff=lfs merge=lfs -text
+*.fbx filter=lfs diff=lfs merge=lfs -text
+*.glb filter=lfs diff=lfs merge=lfs -text
+*.flac filter=lfs diff=lfs merge=lfs -text
+*.gltf filter=lfs diff=lfs merge=lfs -text
+*.blend filter=lfs diff=lfs merge=lfs -text
