@@ -1,0 +1,256 @@
+using UnityEngine;
+using System.IO;
+using System.Collections;
+using System.Linq;
+using static TownState;
+using static Scenery;
+
+public partial class Harbor{
+    void Must(bool ok,string desc){
+        if(!ok){Debug.LogError("FAIL "+desc);Application.Quit(3);}
+        else Debug.Log("PASS "+desc);
+    }
+    IEnumerator Shot(string name){
+        for(int i=0;i<4;i++)yield return null;
+        yield return new WaitForEndOfFrame();
+        var tex=ScreenCapture.CaptureScreenshotAsTexture();
+        File.WriteAllBytes(Path.Combine(Application.dataPath,"../../Playtest04/"+name+".png"),tex.EncodeToPNG());
+        Destroy(tex);
+    }
+    IEnumerator Check(){
+        if(args.Contains("--local-server")||args.Contains("--local-guest")){
+            bool master=args.Contains("--local-server");
+            if(master)HostGame(true);else{code="123456";address="127.0.0.1";JoinGame();}
+            float deadline=Time.unscaledTime+32;
+            while((!inGame||(master&&peers.All(q=>!q.ready)))&&Time.unscaledTime<deadline)yield return null;
+            Must(inGame&&Online,"Connected");
+            if(!inGame)yield break;
+            Request("take",1);
+            while(Time.unscaledTime<deadline&&state.BagCount<1)yield return null;
+            yield return new WaitForSecondsRealtime(1.3f);
+            Must(state.BagCount==1&&state.finds.Count(o=>o.id==1)==1,"one shared pickup");
+            if(!master){
+                Teleport(state.Tail-Vector3.right*1.6f);yield return new WaitForSecondsRealtime(.32f);
+                Request("loadall");yield return new WaitForSecondsRealtime(.41f);ToggleSeat();
+            }
+            while(Time.unscaledTime<deadline&&driver<0)yield return null;
+            Must(driver==1&&state.CargoCount==1,"shared truck and guest driver");
+            if(master){
+                Teleport(state.truck+Vector3.forward*2);ToggleSeat();
+                Must(Riding,"host riding shotgun");yield return new WaitForSecondsRealtime(.4f);
+                while(controls.z<.5f&&Time.unscaledTime<deadline&&driver==1)yield return null;
+                Must(controls.z>.5f,"received guest throttle");
+                Simulate(.08f,controls);Simulate(.08f,controls);
+                yield return new WaitForSecondsRealtime(1.7f);
+            }else{
+                while(Time.unscaledTime<deadline&&passenger!=0)yield return null;
+                controls=Vector3.forward;
+                yield return new WaitForSecondsRealtime(1.1f);Must(passenger==0,"passenger visible to driver");
+            }
+            Must(state.truck.x>24.04f,"replicated motion");
+            if(!master)Must(trafficTarget!=null&&trafficTarget.Length==Cars,"replicated traffic");
+            Application.Quit();yield break;
+        }
+        yield return Shot("title");
+        StartGame();
+        Aim();Must(action=="search","aim on spawn");
+        Must(state.finds.All(o=>o.source>0),"no street spawns");
+        notice="";
+        yield return Shot("town");
+        Interact();yield return Shot("search");ScreenPage("");Request("take",1);Must(state.BagCount==1,"take");
+        notice="";yield return new WaitForSecondsRealtime(.44f);yield return Shot("hands");
+        var fan=new Find{id=++state.seq,kind=5,wear=80,bag=true};state.finds.Add(fan);HoldItem(fan.id);yield return new WaitForSecondsRealtime(.46f);yield return Shot("fan");state.finds.Remove(fan);HoldItem(1);ScreenPage("bag");yield return Shot("bag");
+        ScreenPage("phone");yield return Shot("phone");
+        ScreenPage("map");yield return Shot("map");ScreenPage("jobs");yield return Shot("jobs");
+        ScreenPage("market");yield return Shot("stocks");
+        Request("buy",1);Request("trade",1);Request("deposit");Request("withdraw");
+        Must(state.wallet==200&&state.Equity==0,"bank and market");
+        ScreenPage("");
+        Request("take",2);Request("take",3);
+        Teleport(state.Tail-Vector3.right*1.41f);yaw=-90;Look();Aim();Must(action=="bed","tailgate");
+        Request("loadall");Must(state.CargoCount==3&&state.BagCount==0,"load truck");
+        Must(!state.InPawnZone,"start outside unloading zone");
+        state.Act("sellbed",0,Pawn,Vector3.zero);Must(state.CargoCount==3,"reject remote sale");
+        yield return new WaitForSecondsRealtime(.6f);
+        ScreenPage("bed");yield return Shot("bed");ScreenPage("");
+        ToggleSeat();Must(Driving,"enter truck");notice="";
+        Track("Pine Pawn",Pawn);
+        for(int i=0;i<104;i++)Simulate(.016f,V(state.heading>218?-1:0,0,1));
+        Chase();yield return Shot("drive");
+        for(int i=0;i<60;i++)Simulate(.016f,Vector3.up);
+        Debug.Log("Parked "+state.truck+" heading "+state.heading);
+        Must(state.truck.x>30&&speed==0,"drive and brake");
+        ToggleSeat();Must(!Driving&&body.enabled,"exit truck");
+        Must(state.InPawnZone,"drive into unloading zone");
+        Physics.SyncTransforms();yaw=0;
+        for(int i=0;i<200&&pos.z<5;i++)body.Move(V(0,-.045f,.095f));
+        for(int i=0;i<210&&Mathf.Abs(pos.x-Pawn.x)>.08f;i++)body.Move(V(Mathf.Sign(Pawn.x-pos.x)*.09f,-.04f,0));
+        Must(Mathf.Abs(pos.x-Pawn.x)<.2f,"walk clear of parked truck");
+        for(int i=0;i<140;i++){
+            body.Move(V(0,-.045f,.105f));
+            if(i%15==0)yield return null;
+            if(pos.z>=Pawn.z+.35f)break;
+        }
+        Must(pos.z>12 && pos.y>-.6f,"walk to shop");
+        pitch=1;Look();Aim();
+        Must(action=="pawn","pawn counter");
+        notice="";yield return Shot("counter");ScreenPage("pawn");yield return Shot("pawn");
+        Request("job",1);Must(state.wallet==332&&state.sold==1,"order");
+        Request("sellbed");Must(state.CargoCount==0&&state.sold==3,"truckload sale");
+        ScreenPage("");
+        for(int i=0;i<Desks.Length;i++){
+            int side=1;
+            Teleport(Desks[i]-Vector3.forward*side*5.6f);yaw=side==1?0:180;
+            for(int j=0;j<39;j++)body.Move(V(0,-.038f,.1f*side));
+            Look();Aim();Must(action=="store"&&target==i,"walk inside "+StoreNames[i]);
+            if(i==0){notice="";yield return Shot("mart");Interact();yield return Shot("shop");ScreenPage("");}
+        }
+        for(int i=0;i<Bins.Length;i++){
+            int side=i==7||i==4||i==5||i==0?1:i==6?-1:0;
+            Vector3 offset=side==0?Vector3.forward*(i==1||i==3?1.52f:-1.52f):Vector3.right*side*1.52f;
+            Teleport(Bins[i]+offset);yaw=Quaternion.LookRotation(-offset).eulerAngles.y;Look();Aim();
+            Must(action=="search"&&target==i,"reachable "+BinNames[i]);
+        }
+        var legacy=Fresh();legacy.Act("take",1,Spawn,Vector3.zero);legacy.version=1;legacy.wallet=1999;
+        legacy.Upgrade();Must(legacy.version==3&&legacy.BagCount==1&&legacy.wallet==1999&&legacy.finds.All(o=>o.bag||o.source>0),"old town upgrade");
+        var migrated=Fresh();
+        migrated.version=2;migrated.owned=true;migrated.truck=Vector3.zero;
+        migrated.builds.Add(new Structure{kind=4,pos=V(22,0,-16)});
+        migrated.finds[0].cargo=true;migrated.finds[0].source=0;
+        migrated.finds[1].source=0;migrated.finds[1].pos=Vector3.zero;
+        migrated.Upgrade();migrated.Upgrade();
+        Must(migrated.owned&&migrated.builds[0].pos==Center&&migrated.truck.x==24&&migrated.CargoCount==1&&migrated.finds[1].pos==Bins[0],"0.2 relocation and cargo");
+        var tempState=Fresh();tempState.wallet=1500;
+        tempState.Act("shop",0,Desks[0],Vector3.zero);tempState.Act("shop",0,Desks[1],Vector3.zero);
+        Must(tempState.Capacity==9&&tempState.CargoMax==12&&tempState.wallet==1085,"shop upgrades");
+        tempState.Act("shop",0,Desks[3],Vector3.zero);
+        Must(tempState.day==2&&tempState.hour==8,"motel");
+        tempState.Act("shop",0,Desks[2],Vector3.zero);Must(tempState.bank==1035&&tempState.wallet==0,"bank desk");
+        tempState.Act("shop",1,Desks[2],Vector3.zero);
+        var audioGear=tempState.finds.First(o=>o.kind==10||o.kind==7||o.kind==3||o.kind==13);
+        tempState.Act("take",audioGear.id,audioGear.pos,Vector3.zero);
+        tempState.Act("shop",0,Desks[5],Vector3.zero);Must(audioGear.wear==100,"repair shop");
+        int before=tempState.wallet;tempState.Act("shop",1,Desks[4],Vector3.zero);
+        Must(tempState.wallet==before+audioGear.Price*2,"audio sale");
+        foreach(var f in tempState.finds.Take(3))tempState.Act("take",f.id,f.pos,Vector3.zero);
+        tempState.Act("loadall",0,tempState.Tail,Vector3.zero);tempState.truck=Desks[6]+Vector3.back*8;
+        before=tempState.wallet+tempState.CargoValue+110;tempState.Act("shop",0,Desks[6],Vector3.zero);
+        Must(tempState.wallet==before&&tempState.CargoCount==0,"dock delivery");
+        markerName="";notice="";
+        state.truck=V(24,0,-12);state.heading=270;city.PlacePickup(state.truck,Heading);
+        Teleport(V(298,0,65));yaw=-22;pitch=-5;Look();Aim();yield return Shot("suburb");
+        Teleport(Bins[7]+Vector3.right*10);yaw=-86;pitch=2;Look();Aim();yield return Shot("woods");
+        Teleport(V(-413,0,77));yaw=-55;pitch=-15;Look();Aim();yield return Shot("river");
+        Teleport(V(-3,0,-4));yaw=77;pitch=-9;Look();Aim();city.Crowd(pos,Time.time);yield return Shot("street");
+        Track("Lucky Gull",Table);ScreenPage("map");yield return Shot("gps");ScreenPage("");markerName="";
+        Teleport(V(81,0,86));yaw=18;pitch=-23;Look();Aim();yield return Shot("downtown");
+        Teleport(V(112,0,124));yaw=19;pitch=-18;Look();Aim();notice="";
+        yield return Shot("lucky");
+        Teleport(V(83,0,127));yaw=63;pitch=-28;Look();Aim();yield return Shot("hotel");
+        Teleport(V(4,0,-4));yaw=67;pitch=-8;state.hour=16.78f;LightWorld();Look();Aim();
+        yield return Shot("avenue");
+        float start=Time.realtimeSinceStartup;
+        for(int frame=0;frame<48;frame++)yield return null;
+        Debug.Log("48 frames on main avenue: "+(Time.realtimeSinceStartup-start));
+        state.hour=9;LightWorld();
+        Teleport(Table+Vector3.back*2.7f);yaw=0;pitch=2;Look();Aim();Must(action=="blackjack","table");
+        yield return Shot("interior");
+        Request("deal",10);ScreenPage("blackjack");yield return Shot("cards");
+        if(state.wager!=0)Request("stand");Must(state.wager==0,"settle");
+        Request("spin",10);Must(state.spinId==1,"spin");ScreenPage("slots");yield return Shot("slots");
+        Teleport(Lot);Request("lot");Must(!state.owned,"unaffordable");
+        state.wallet=2500;Request("lot");Must(state.owned&&state.wallet==1700,"lot");
+        Teleport(Center+Vector3.forward*7);yaw=180;Look();
+        Request("build",4,Center);Request("build",3,Center+Vector3.right*5);
+        Must(state.builds.Count==2,"construction");
+        ScreenPage("");Aim();yield return Shot("built");
+        var copy=JsonUtility.FromJson<TownState>(JsonUtility.ToJson(state));
+        Must(copy.wallet==state.wallet&&copy.owned&&copy.builds.Count==2,"save roundtrip");
+        var watch=state.finds.Find(o=>o.Watch);
+        state.Act("take",watch.id,watch.pos,Vector3.zero);
+        state.Act("verify",watch.id,Pawn,Vector3.zero);
+        Must(watch.checkedOut&&watch.Price==watch.grade,"appraisal");
+        int cash=state.wallet;
+        state.Act("sell",watch.id,Pawn,Vector3.zero);
+        state.Act("sell",watch.id,Pawn,Vector3.zero);
+        Must(state.wallet==cash+watch.grade,"single sale");
+        state.hour=23.999f;state.Advance(1);
+        Must(state.day==2&&state.finds.Any(o=>o.Watch),"midnight restock");
+        var temp=Path.Combine(Application.temporaryCachePath,"pinebay-check-"+System.Guid.NewGuid().ToString()+".json");
+        try{
+            File.WriteAllText(temp,"{}");File.WriteAllText(temp+".next",JsonUtility.ToJson(new SaveSlot{town=state,position=pos,yaw=yaw}));
+            File.Replace(temp+".next",temp,temp+".old");
+            var slot=JsonUtility.FromJson<SaveSlot>(File.ReadAllText(temp));
+            Must(slot.town.day==2&&slot.town.wallet==state.wallet&&slot.town.builds.Count==2,"disk save");
+        }finally{File.Delete(temp);File.Delete(temp+".old");}
+        state.truck=V(40,0,0);state.heading=180;steer=0;
+        bool bounce=false;
+        for(int i=0;i<160;i++){
+            Simulate(.016f,Vector3.forward);
+            if(speed<-.5f){bounce=true;break;}
+        }
+        Must(bounce&&state.truck.z<10&&shake>0,"truck rebounds and impact feedback");
+        float z=state.truck.z;
+        for(int i=0;i<50;i++)Simulate(.016f,Vector3.back);
+        Must(speed<0&&state.truck.z<z-1,"reverse out of collision");
+        state.truck=V(0,0,0);state.heading=180;speed=slide=steer=yawKick=recoil=0;
+        var post=new GameObject("Test bollard").AddComponent<BoxCollider>();post.size=V(.15f,2,.15f);post.transform.position=V(1.23f,1,9);
+        Physics.SyncTransforms();bounce=false;
+        for(int i=0;i<160;i++){Simulate(.016f,Vector3.forward);if(speed<-.5f){bounce=true;break;}}
+        Must(bounce&&state.truck.z<6.56f,"front corner catches 15cm pole");
+        post.enabled=false;Destroy(post.gameObject);
+        state.truck=V(0,0,0);state.heading=90;speed=slide=steer=yawKick=recoil=0;
+        for(int i=0;i<35;i++)Simulate(.016f,V(1,0,1));
+        Must(state.heading>94&&state.truck.z>0,"steer through turn");
+        Teleport(V(-40,0,-12));
+        state.truck=V(108,0,Lane(0));float startX=trafficX[0];
+        for(int i=0;i<300;i++)Avenues(.02f);
+        Must(trafficX[0]>startX+15&&trafficX[0]<103&&pace[0]<.3f,"taxi yields behind pickup");
+        state.truck=V(112,0,-16);float waiting=trafficX[0];
+        for(int i=0;i<70;i++)Avenues(.02f);
+        Must(trafficX[0]>waiting+1,"taxi pulls away");
+        NeighborChecks();
+        state.hour=10;LightWorld();state.truck=V(24,0,-12);state.heading=270;
+        city.PlacePickup(state.truck,Heading);
+        ScreenPage("");notice="";markerName="";
+        void View(Vector3 at,Vector3 target){
+            Teleport(at);
+            Vector3 angles=Quaternion.LookRotation(target-(pos+Vector3.up*1.59f)).eulerAngles;
+            yaw=angles.y;pitch=angles.x;city.Crowd(pos,432);Physics.SyncTransforms();Look();Aim();
+        }
+        for(int i=0;i<NeighborSites.Length;i++){
+            Vector3 site=NeighborSites[i];
+            float side=i==0||i==1||i==5?1:-1;
+            View(V(site.x,0,site.z+side*2.39f),site+Vector3.up*1.31f);
+            Must(action=="neighbor"&&target==i,"meet "+NeighborNames[i]);
+            yield return new WaitForSecondsRealtime(.32f);
+            yield return Shot("meet"+i);
+            if(i==0){Interact();yield return Shot("ray");ScreenPage("");Request("errand",0);notice="";}
+            if(i==1)Request("errand",1);
+            if(i==3)Request("errand",2);
+        }
+        Must(state.runsDelivered==1,"lunch via world positions");
+        notice="";View(V(10.24f,0,-4),V(13,1.08f,-7.72f));yield return Shot("cart");
+        View(V(23,.04f,95.7f),V(26,1.18f,99.7f));yield return Shot("cafe");
+        View(V(54,0,95),V(58,1.28f,92));yield return Shot("marketday");
+        View(V(23,0,-22.3f),V(26,1.4f,-23));yield return Shot("phonecall");
+        View(V(124,0,133),V(126,1.25f,137));yield return Shot("dancers");
+        View(V(-413,0,81),V(-422,1,77));yield return Shot("boats");
+        var actor=city.neighbors[4];
+        bool finite=true;
+        foreach(Motion m in System.Enum.GetValues(typeof(Motion))){
+            actor.Play(m,1,true);
+            for(int j=0;j<90;j++){
+                actor.Sample(1f/30);
+                var tip=actor.Joint(6).position;
+                finite&=Vector3.Distance(tip,actor.transform.position)<2.4f;
+                finite&=Mathf.Abs(Vector3.Distance(actor.Joint(8).position,actor.Joint(9).position)-.2744f)<.015f;
+            }
+        }
+        Must(finite,"sample 18 imported skeletal tracks");
+        actor.Play(Motion.Dance,1,true);
+        var hand=actor.Joint(10).position;actor.Sample(.43f);
+        Must(Vector3.Distance(hand,actor.Joint(10).position)>.08f,"dancer hand motion");
+        Debug.Log("DONE PINEBAY");Application.Quit();
+    }
+}

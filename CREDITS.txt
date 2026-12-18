@@ -1,0 +1,26 @@
+SIDE HUSTLE   /   PINEBAY   /   3D ASSETS
+
+All packs listed below were created by Quaternius (@Quaternius).
+https://quaternius.com/
+CC0 1.0 Universal    https://creativecommons.org/publicdomain/zero/1.0/
+Adaptations include mesh conversion, colour, scale, placement and shaders.
+
+Realistic Car Pack - Nov 2018
+NormalCar1 NormalCar2 SportsCar SUV Taxi Cop SportsCar2
+
+Ultimate Textured Building Pack - Dec 2019
+2Story_Balcony_Mat 2Story_Center_Mat 2Story_GableRoof_Mat 3Story_Balcony_Mat 4Story_Center_Mat 4Story_Wide_2Doors_Mat 4Story_Wide_2Doors_Roof_Mat 6Story_Stack_Mat 2Story_Wide_Mat 1Story_GableRoof_Mat 2Story_Columns_Mat
+
+Ultimate House Interior Pack - June 2020
+Houseplant_6 Houseplant_8 Houseplant_4 Trashcan_Green Trashcan_Cylindric Couch_Medium1 Light_Chandelier Chair_1 Table_RoundSmall
+
+Ultimate Food Pack - Oct 2019
+Bread Apple_Green Pizza Soda Donut1 Orange Burger Bottle1
+
+Stylized Nature MegaKit[Standard]
+CommonTree_1 CommonTree_2 Pine_2 Pine_4 Bush_Common_Flowers Rock_Medium_1 Fern_1
+
+Stylized Nature MegaKit textures
+Leaves_NormalTree_C, Leaf_Pine_C, Leaves, Flowers
+
+Fonts are covered by Barlow-OFL.txt and Lato-OFL.txt.

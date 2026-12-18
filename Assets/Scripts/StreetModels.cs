@@ -1,0 +1,72 @@
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using static UnityEngine.Mathf;
+
+// Only the selected, credited OBJ geometry is present in the player.
+// Read each model once and reuse the mesh, texture and materials across blocks.
+public partial class Scenery {
+    readonly Dictionary<string,(Mesh mesh,Material[] mats)> streetModels=new Dictionary<string,(Mesh,Material[])>();
+    void LoadStreetModels(string name="Streets"){
+        var bank=Resources.Load<TextAsset>(name);
+        var mats=new Dictionary<string,Material>{{"",townMat}};
+        using var r=new BinaryReader(new MemoryStream(bank.bytes));
+        int count=r.ReadInt32();
+        for(int i=0;i<count;i++){
+            string key=r.ReadString();
+            int len=r.ReadInt32(),parts=r.ReadInt32();
+            var mesh=new Mesh{name=key};
+            var vertices=new Vector3[len];var normals=new Vector3[len];
+            var tex=new Vector2[len];var colors=new Color32[len];
+            Vector3 Vec()=>V(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
+            for(int j=0;j<len;j++){
+                vertices[j]=Vec();normals[j]=Vec();
+                tex[j]=new Vector2(r.ReadSingle(),r.ReadSingle());
+                colors[j]=new Color32(r.ReadByte(),r.ReadByte(),r.ReadByte(),r.ReadByte());
+            }
+            mesh.vertices=vertices;mesh.normals=normals;mesh.colors32=colors;mesh.uv=tex;
+            mesh.subMeshCount=parts;
+            var materials=new Material[parts];
+            for(int j=0;j<parts;j++){
+                string texture=r.ReadString();
+                if(!mats.TryGetValue(texture,out var mat)){
+                    mat=new Material(Resources.Load<Shader>("Canopy"));
+                    mat.SetTexture("_BaseMap",Resources.Load<Texture2D>(texture));
+                    mats.Add(texture,mat);
+                }
+                materials[j]=mat;
+                int[] ix=new int[r.ReadInt32()];
+                for(int k=0;k<ix.Length;k++)ix[k]=r.ReadUInt16();
+                mesh.SetTriangles(ix,j);
+            }
+            mesh.RecalculateBounds();mesh.UploadMeshData(true);
+            streetModels.Add(key,(mesh,materials));
+        }
+        Debug.Log("Pinebay street models loaded: "+count);
+    }
+    Transform Model(string key,Vector3 p,float yaw,float scale,Transform parent=null,bool centered=true){
+        var model=streetModels[key];
+        var b=model.mesh.bounds;
+        var t=Group(key,p,yaw,parent);
+        t.localScale=Vector3.one*scale;
+        if(centered)t.localPosition-=t.localRotation*V(b.center.x,b.min.y,b.center.z)*scale;
+        t.gameObject.AddComponent<MeshFilter>().sharedMesh=model.mesh;
+        t.gameObject.AddComponent<MeshRenderer>().sharedMaterials=model.mats;
+        return t;
+    }
+    void Townhouse(float x,float z,int s,string key,float width){
+        var b=streetModels[key].mesh.bounds;
+        float scale=Min(width/b.size.x,3.54f),depth=b.size.z*scale;
+        var at=V(x,.11f,z-s*depth*.5f);
+        Model(key,at,s>0?0:180,scale);
+        float h=b.size.y*scale;
+        m.Solid(at+V(0,h*.46f,-s*.2f),V(b.size.x*scale*.94f,h*.92f,depth-.55f));
+    }
+    static readonly string[] parked={"NormalCar1","NormalCar2","Taxi","SUV","Taxi","SportsCar","Cop","SportsCar2"};
+    static readonly string[] groceries={"Bread","Apple_Green","Orange","Soda","Donut1","Burger","Bottle1","Pizza"};
+    void Merchandise(Transform parent,Vector3 at,int index){
+        var key=groceries[index%groceries.Length];
+        var dim=streetModels[key].mesh.bounds.size;
+        Model(key,at,15*(index%5-2),Min(.48f/Max(dim.x,dim.z),.49f/dim.y),parent);
+    }
+}

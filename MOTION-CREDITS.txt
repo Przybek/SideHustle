@@ -1,0 +1,27 @@
+PINEBAY   /   MOTION
+Universal Animation Libraries 1 and 2, Standard edition by Quaternius
+https://quaternius.com/animviewer.html
+CC0 1.0 Universal    https://creativecommons.org/publicdomain/zero/1.0/
+Adapted skeleton and animation samples. Retained 23 bones for the Pinebay outfits.
+
+UAL 1
+Idle_Loop
+Idle_Talking_Loop
+Walk_Loop
+Walk_Formal_Loop
+Jog_Fwd_Loop
+Sprint_Loop
+Sitting_Idle_Loop
+Sitting_Talking_Loop
+Dance_Loop
+Fixing_Kneeling
+PickUp_Table
+Interact
+Jump_Loop
+
+UAL 2
+Idle_FoldArms_Loop
+Idle_TalkingPhone_Loop
+Walk_Carry_Loop
+Yes
+Idle_No_Loop

@@ -1,0 +1,25 @@
+PINEBAY   /   STREET LIFE
+
+CC0 1.0 Universal    https://creativecommons.org/publicdomain/zero/1.0/
+Models converted, resized and recoloured for the game. Original water tiles removed.
+KayKit vertex colours sampled from restaurantbits_texture.png.
+
+kit-cidade-lowpoly-main
+Kayque Rotondo and Cláudia Dias Roxinol
+https://github.com/kayquer/kit-cidade-lowpoly
+ponto_onibus bicicletario bicicleta lixeira_seletiva banco_praca vaso_planta bebedouro orelhao caminhao barco_pesca canoa boia_rio garca
+
+KayKit_Restaurant_Bits_1.0_FREE
+Kay Lousberg
+https://www.kaylousberg.com/
+crate_buns crate_lettuce crate_carrots crate_tomatoes crate_potatoes crate_onions chair_A chair_B table_round_A_small_decorated ketchup mustard menu pot_A_stew
+
+Ultimate Food Pack - Oct 2019
+Quaternius
+https://quaternius.com/
+Hotdog Croissant Fries BurgerLarge Bottle2
+
+Cute Fish Pack - Feb 2020
+Quaternius
+https://quaternius.com/
+Boat

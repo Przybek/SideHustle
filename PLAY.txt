@@ -1,0 +1,53 @@
+SIDE HUSTLE  /  PINEBAY 0.4
+Windows x64
+
+Extract the entire ZIP. Run Side Hustle.exe with the data and runtime folders beside it.
+
+YOUR FIRST RUN
+1. Open M, choose Finds and select Moving day. Walk to the crate, press E and pack the radio. Open Tab > QuickJob > Pine Pawn to check the current order.
+2. Select Track pickup or use M > Town > Pickup. Go to the tailgate while the cab is empty. Press G to load as much of the bag as fits. E lets you move individual items. Loading the bed marks Pine Pawn unless another destination is selected.
+3. Press F near the cab. Drive to Pine Pawn in Old Town. Brake in front of the shop until the prompt says Park at Pine Pawn, then press F to get out.
+4. Walk inside and press E at the counter. Fill any special order first. Selling a truckload of at least four remaining items pays an extra $75.
+
+NEIGHBORHOOD JOBS
+Start with Ray at the hot dog cart near the moving van. Face him and press E. Tab > QuickJob > Local runs shows all three routes. See JOBS.txt for payouts and co-op rules.
+
+GETTING AROUND
+The minimap points north. The arrow shows your heading. Orange lines follow the grid of streets. Dots connect you and the destination to the nearest street. Watch for traffic and parked cars.
+T  Pickup     $  Pine Pawn     7  Lucky Gull     L  Lot 07
+Green dots mark available finds, dark dots show shops and purple dots show teammates.
+Use M to switch between Town, Shops and Finds. Click a pin or a list entry to track it.
+
+ON FOOT
+WASD    Move        Mouse       Look          Left Shift    Sprint
+Space   Jump        E           Interact      I             Bag / drop
+H       Stow/show   Q           Cycle gear    Tab           Phone
+M       Street map  Esc         Back / menu   F8 / F11      Sound / fullscreen
+
+IN THE PICKUP
+W / S   Forward / reverse     A / D   Steer      Space   Brake
+C       Look back             Hold right mouse and move to orbit the camera.
+F       Enter or exit when stopped. A friend can take the passenger seat.
+
+WHERE TO GO
+Old Town      Wave Records pays double for guitars, amps and speakers in your bag. Tide Auto sells a cargo rack and resprays.
+Downtown      Fresh Mart sells bag upgrades and surplus boxes. Visit Vault Bank or play blackjack and slots on the ground floor of Lucky Gull. Casino games use fictional money only.
+West Docks    Search the salvage yard and pier. At Dock Exchange, park within 18 m of the counter to sell three items from the truck for their value plus $110.
+South End     Drift Supplies repairs worn gear in your bag.
+Pine Woods    Check the ranger cabin and camp lockers. Pine Pawn can appraise an Auremont watch for $150.
+Oak Heights   Bayside Motel skips to 8 AM for the entire crew. Finds restock at midnight. Buy Lot 07 at the sign for $800.
+
+BUILDING
+Press B at your lot to enter or leave build mode. Use 1-8 or the wheel to select a plan and R to rotate. Left-click to build. Right-click to salvage for half the cost. A shed adds six bag slots. A workbench lets you repair gear.
+
+LOCAL CO-OP
+Use the same 0.4 build on a trusted LAN. Choose Local co-op > Host your town. Share the local IPv4 address and six-digit PIN with up to three friends. They choose Local co-op, enter those details and click Join town.
+The crew shares money, gear, one two-seat pickup, casino bets and buildings. Guests can spend cash and salvage buildings. The host must stay connected. Menus leave the town running in co-op. The game uses TCP port 28163.
+
+SAVES
+Solo and hosting use the same autosave. Choose Esc > Save and return to menu before quitting. Joining another town leaves your own save alone.
+%USERPROFILE%\AppData\LocalLow\Harbor Arcade\Side Hustle\pinebay-v3.json
+
+Version 0.4 continues your 0.3 save. If v3 is absent, the game loads v2 first or falls back to v1. The original files stay separate. You and the pickup restart in Old Town, and your buildings move to Lot 07. Loose v2 drops move to Moving day. In v1, items outside the bag reset with the new crate stock.
+
+
