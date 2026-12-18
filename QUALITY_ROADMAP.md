@@ -1,0 +1,334 @@
+# SIDE HUSTLE — Development Roadmap & Checklist
+
+**Główna lista projektu · 0.5 Foundations · 18.12.2026**
+
+| Gotowe | W toku | Otwarte bez wdrożenia |
+|---|---|---|
+| 28 | 58 | 14 |
+
+Zaznaczenie oznacza sprawdzone kryterium w opisanym zakresie. Częściowe wdrożenia pozostają odznaczone. Numer SH jest stały. Po każdej sesji zaktualizuj właściwe wiersze, liczniki, [dowody QA](QA_REPORT.md), [usterki](KNOWN_ISSUES.md) i [stan prac](NEXT_SESSION.md).
+
+**Teraz** — krok 1, SH-025–029. Odzyskiwanie auta przy pełnej blokadzie, fizyczne przedmioty i przewóz. [Edytor 2D](EDITOR_2D.md) i [pomocniczy plan techniczny](IMPLEMENTATION_PLAN.md) rozwijają poszczególne wymagania.
+
+A step-by-step summary of everything that needs to be done, based on the Major Quality Overhaul (sections 1–12) and Autonomous Development (sections 13–32) documents.
+
+Guiding principle: quality over quantity. One excellent district, one polished car, one good pawn shop and 30 interesting items beat a huge empty map, 20 unfinished cars and 500 boring items.
+
+Target: the first 15–30 minutes of gameplay are genuinely fun, and the game looks like a professional indie title that people would buy on Steam and recommend to friends.
+
+---
+
+## Step 0 — Setup and audit
+
+### Tooling and safety
+
+- [x] **SH-001** Put the project under version control (Git with a Unity `.gitignore`, and Git LFS for large models and audio).
+- [x] **SH-002** Tag the current v0.4 as a working baseline before any rebuild. Kopia i commit bazowy poprzedzają przebudowę. Tag `v0.4` przypisano później do dokładnie tego commitu.
+- [x] **SH-003** Check that the Unity MCP connection (CoplayDev) works and list the tools it provides.
+- [x] **SH-004** If MCP lacks a capability, build custom Editor tools or diagnostic scripts to cover it.
+
+### Project audit
+
+- [x] **SH-005** Review the whole project: architecture, scenes, models, materials, scripts, physics, audio, UI and gameplay.
+- [x] **SH-006** Run the game, take screenshots from the player's perspective and check the Console.
+- [x] **SH-007** List the following:
+  - mechanics that work technically but feel bad
+  - placeholders
+  - physics and collision bugs
+  - weak procedural generation
+  - style inconsistencies
+  - causes of boring gameplay
+  - unnecessary or unfinished systems
+- [x] **SH-008** Inventory the asset packs already downloaded or imported, so nothing gets downloaded twice.
+
+### Continuity docs (keep these short and update them every session)
+
+- [x] **SH-009** `AGENTS.md`: permanent rules for working on the project
+- [x] **SH-010** `GAME_VISION.md`
+- [x] **SH-011** `ART_DIRECTION.md`
+- [x] **SH-012** `QUALITY_ROADMAP.md`
+- [x] **SH-013** `ASSET_INVENTORY.md`
+- [x] **SH-014** `THIRD_PARTY_LICENSES.md`
+- [x] **SH-015** `QA_REPORT.md`
+- [x] **SH-016** `KNOWN_ISSUES.md`
+- [x] **SH-017** `NEXT_SESSION.md`
+
+---
+
+## Step 1 — Physics, controls and basic interactions (v0.5 Foundations)
+
+### Vehicle physics. Find the real reason cars lock up after collisions instead of masking it with teleports.
+
+- [x] **SH-018** Check the Rigidbody, colliders, WheelColliders or suspension, friction, center of mass, masses, damping, collision detection mode, fixed timestep, collision layers and control logic.
+- [ ] **SH-019** `W TOKU` Make acceleration and braking feel natural.
+- [ ] **SH-020** `W TOKU` Get the suspension working.
+- [ ] **SH-021** `W TOKU` Make the car behave sensibly in collisions.
+- [x] **SH-022** Make sliding depend on the surface.
+- [ ] **SH-023** `W TOKU` Add weight transfer when turning.
+- [ ] **SH-024** `W TOKU` Make the car able to drive on hills and uneven terrain.
+- [ ] **SH-025** `W TOKU` Add a recovery system for cases where the car is genuinely stuck.
+
+### Item physics
+
+- [ ] **SH-026** `W TOKU` Let the player pick up, rotate, inspect up close, put down, throw, shelve and drop items.
+- [ ] **SH-027** `W TOKU` Make cargo physical: items get loaded onto the truck bed and can fall off.
+- [ ] **SH-028** `W TOKU` Make behavior depend on mass, size and material.
+- [ ] **SH-029** `W TOKU` Eliminate the following:
+  - clipping
+  - physics explosions
+  - items being randomly launched
+  - jitter
+  - collision misses at high speed
+  - Rigidbodies stopping for no reason
+
+### Character controls and game feel
+
+- [ ] **SH-030** `W TOKU` Polish movement, acceleration and stopping, jumping and the camera.
+- [ ] **SH-031** `W TOKU` Polish hand animations, pulling out the phone, picking up and throwing, opening doors and getting into the car.
+- [ ] **SH-032** `W TOKU` Add subtle feedback through animation, audio and physical reactions.
+- [ ] **SH-033** `W TOKU` Avoid excessive camera shake, aggressive head bob and input lag, and make them adjustable.
+
+### Architecture
+
+- [ ] **SH-034** `W TOKU` Move the map from runtime procedural generation to editable Unity scenes and prefabs.
+- [x] **SH-035** Design systems so multiplayer stays possible later.
+
+### Acceptance
+
+- [x] **SH-036** Test at least 20 representative vehicle collisions.
+- [ ] **SH-037** `W TOKU` A normal fender bender never permanently locks the controls.
+- [x] **SH-038** Items can be transported stably.
+- [ ] **SH-039** `W TOKU` There are no recurring game-breaking physics bugs.
+
+---
+
+## Step 2 — Terrain, map and lighting (v0.6 Pinebay)
+
+### World design. Pinebay is a distinctive American small town. Polish one representative district first, then expand.
+
+- [x] **SH-040** Plan the districts:
+  - South End: pawn shops, alleys, stores
+  - Oak Heights: hilly suburbs, driveways, garages
+  - Industrial District: warehouses, workshops, scrapyards, abandoned buildings
+  - Waterfront: harbor, piers, boats, restaurants, fishing
+  - Forest Hills: forest, winding roads, cabins, hidden spots
+  - Downtown: the town center
+- [ ] **SH-041** Give the terrain natural shape: hills, valleys, slopes and embankments.
+- [ ] **SH-042** Make roads follow the terrain, with winding roads, driveways, intersections, roundabouts and varied widths.
+- [ ] **SH-043** `W TOKU` Place buildings irregularly, give them proper foundations and use variants instead of repeated copies.
+- [ ] **SH-044** `W TOKU` Connect sidewalks, and make sure NPCs and vehicles can navigate everywhere.
+- [ ] **SH-045** `W TOKU` Add landmarks, parks, alleys and parking lots.
+- [ ] **SH-046** `W TOKU` Add street props: fences, dumpsters, signs, hydrants, benches and billboards.
+- [ ] **SH-047** `W TOKU` Use varied vegetation instead of a flat green surface.
+- [ ] **SH-048** `W TOKU` Furnish the interiors of accessible buildings.
+- [ ] **SH-049** `W TOKU` Add environmental storytelling: abandoned items, old ads, neglected garages, wealth differences between districts.
+- [ ] **SH-050** `W TOKU` Rule out the following:
+  - floating objects
+  - invisible walls
+  - random clutter
+  - huge empty lawns
+  - unnatural map edges
+  - empty interiors
+
+### Art direction and lighting
+
+- [x] **SH-051** Write `ART_DIRECTION.md` covering the palette, materials, character proportions, architecture, vegetation, vehicles, items, lighting, VFX and UI.
+- [ ] **SH-052** `W TOKU` Aim for stylized low-poly with a comedic tone, but not Roblox-like.
+- [ ] **SH-053** `W TOKU` Unify asset scale, materials and colors.
+- [ ] **SH-054** `W TOKU` Set up GI, shadows, AO, reflection probes, tonemapping, color grading, fog, sky and clouds.
+- [ ] **SH-055** `W TOKU` Improve the water and grass, add wind on vegetation and show wear on items.
+- [ ] **SH-056** `W TOKU` Add a day/night cycle, street lights and lit interiors at night.
+- [ ] **SH-057** `W TOKU` Don't fix the look with saturation or bloom alone.
+- [x] **SH-058** Don't switch the render pipeline without a risk analysis.
+- [ ] **SH-059** `W TOKU` Make sure the game looks good during normal play, not only in staged screenshots.
+
+---
+
+## Step 3 — Audio and particle systems (v0.7 Feel)
+
+### Audio. Use real recordings only, with no synthetic beeps or sine waves.
+
+- [ ] **SH-060** Source sounds from Sonniss GDC bundles, Freesound (CC0 preferred, CC BY with attribution), Kenney, Pixabay, OpenGameArt and ZapSplat.
+- [ ] **SH-061** Vehicle sounds:
+  - ignition, shutdown and idle
+  - load and RPM layers, gear shifts
+  - tire roll, skids and brakes
+  - suspension and undercarriage hits
+  - horn, doors, tailgate and shifting cargo
+- [ ] **SH-062** Ambience: distant traffic, passing cars, birds, wind, leaves, water, rain, distant chatter, shops, industry, and separate day and night moods.
+- [ ] **SH-063** Interaction sounds:
+  - footsteps per surface (asphalt, grass, wood, metal, gravel)
+  - pickup and drop
+  - metal, wood, plastic and glass impacts
+  - drawers and doors, searching containers, packing
+  - phone, transactions, counting money
+  - fishing and repairs
+- [ ] **SH-064** `W TOKU` Systems:
+  - Audio Mixer with volume groups
+  - 3D spatial audio and Doppler
+  - recording variants and pitch randomization
+  - environment reverb and voice limiting
+  - proper loops and smooth layer transitions
+- [x] **SH-065** Mark any sound that hasn't actually been listened to as "needs listening check".
+
+### Particles and feedback
+
+- [ ] **SH-066** Add effects: wheel dust, exhaust, tire smoke and skid marks, sparks, debris, water splashes, rain, leaves, dust in abandoned buildings, digging and fishing effects, and a subtle "valuable find" effect.
+- [ ] **SH-067** Trigger every effect from real events, surfaces and intensity, never randomly.
+- [ ] **SH-068** `W TOKU` Link physics, audio and VFX together. A crash should produce a sound, particles, a vehicle reaction, a subtle camera reaction and a cargo reaction.
+- [ ] **SH-069** Use pooling and emission limits.
+
+---
+
+## Step 4 — Core gameplay loop (v0.8 Hustle)
+
+Loop: discover an opportunity → decide → acquire the item → transport it → appraise it → sell or invest → grow your wealth → unlock new options
+
+- [ ] **SH-070** `W TOKU` Get rid of "go to A, press E, return to B" tasks.
+- [ ] **SH-071** `W TOKU` Item properties: condition, authenticity, rarity, brand, demand, weight, size, repairability, history, and different prices from different buyers.
+- [ ] **SH-072** `W TOKU` Money-making systems, polishing the best ones first:
+  - flipping used items
+  - garage sales
+  - storage auctions where you buy blind
+  - deal hunting and haggling
+  - electronics repair
+  - watch and jewelry authentication
+  - fishing and scrap
+  - transport jobs
+  - resident requests
+  - rare collectibles
+  - your own business
+- [ ] **SH-073** Make the player feel curiosity, surprise, risk and satisfaction, and laugh at physics moments.
+- [ ] **SH-074** `W TOKU` Let the player make mistakes, find great deals, take risks and use their own knowledge.
+- [ ] **SH-075** `W TOKU` Add limited-time opportunities, random world events and price differences between sellers.
+- [ ] **SH-076** `W TOKU` Let some tasks emerge from the world instead of from a mission list.
+- [ ] **SH-077** Balance the economy for many hours of progression. For example, there shouldn't be a guaranteed $2,500 watch on day one.
+
+### The first 30 minutes
+
+- [ ] **SH-078** `W TOKU` The player understands their situation quickly and has control almost immediately.
+- [ ] **SH-079** `W TOKU` They find their first opportunity and interact physically with items.
+- [ ] **SH-080** `W TOKU` They make a meaningful decision, use the vehicle and earn their first money.
+- [ ] **SH-081** `W TOKU` They discover a bigger opportunity and see an attractive long-term goal.
+- [ ] **SH-082** `W TOKU` There are no long tutorials or walls of text. Mechanics are taught through natural situations.
+- [ ] **SH-083** `W TOKU` Design moments players will remember or show their friends.
+
+---
+
+## Step 5 — Characters, animations and NPCs
+
+- [ ] **SH-084** Replace the current characters with polished stylized models (Quaternius Universal Base Characters, Ultimate Modular Characters, Animated Women).
+- [ ] **SH-085** `W TOKU` Use the Universal Animation Library 1 and 2 and Mixamo.
+- [ ] **SH-086** `W TOKU` Add hair, clothing, backpacks, accessories, work outfits and streetwear, selected to fit the style.
+- [ ] **SH-087** `W TOKU` NPC behavior:
+  - natural movement
+  - varied body types and outfits
+  - reactions to the player and to events
+  - daily routines
+  - being in places that fit their role
+  - distinctive behaviors
+- [ ] **SH-088** `W TOKU` Add idle animations, gestures, head turning and smooth transitions.
+
+---
+
+## Step 6 — UI and UX
+
+- [ ] **SH-089** `W TOKU` Replace the "web app in the middle of the screen" look with a professional game UI.
+- [ ] **SH-090** `W TOKU` Use compact NPC dialogues that don't cover the world, with character animation and reactions.
+- [ ] **SH-091** `W TOKU` Give the pause menu a distinctive style.
+- [ ] **SH-092** `W TOKU` Make the phone a real gameplay tool, with smooth pull-out animations and these apps: Marketplace, Messages, Map, Contacts, Bank, Jobs, Listings and Item Info.
+- [x] **SH-093** Show items visually in the inventory.
+- [ ] **SH-094** `W TOKU` Keep notifications short, the HUD minimal, and typography, colors and icons consistent.
+- [ ] **SH-095** `W TOKU` Settings: volume, mouse sensitivity, FOV, camera shake and head bob, clear key bindings, and support for different resolutions.
+- [x] **SH-096** Add a Credits / Third-Party Assets screen.
+
+---
+
+## Step 7 — Content expansion → v0.9 Friends → v1.0 Demo
+
+- [ ] **SH-097** Expand to more districts using the proven approach from the first one.
+- [ ] **SH-098** `W TOKU` Add more items, vehicles, locations and opportunities, keeping quality first.
+- [ ] **SH-099** `W TOKU` Build proper online co-op with synced physics and proximity voice chat.
+- [ ] **SH-100** Deliver a polished, demo-ready first 30 minutes, then prepare for Steam.
+
+---
+
+## Ongoing rules (every session)
+
+Work loop: analyze → run the game → find the biggest problem → design → implement → run again → test → screenshot → evaluate → fix → retest → save progress → next problem.
+
+Don't stop after a plan, a first implementation, a successful compile, a few assets or one fixed bug.
+
+If the result still looks mediocre, keep going.
+
+### After each stage
+
+Run the game, playtest, check the Console, take player-view screenshots, compare before and after, measure performance, fix regressions and log the results.
+
+Never claim something works based on compilation alone. If something couldn't be tested visually or by ear, say so.
+
+### Assets and licenses
+
+Use only CC0, CC BY, MIT or other licenses that clearly allow commercial use.
+
+Never use NonCommercial, Editorial, Personal-use or unclear-license assets.
+
+Check every asset for license, quality, style, scale, orientation, pivot, materials, pipeline compatibility, colliders, Rigidbody, animations, performance and LODs.
+
+Turn every asset into a configured prefab. A downloaded pack doesn't count as integrated.
+
+Record each asset in `THIRD_PARTY_LICENSES.md`: name, author, source, license and version, license link, attribution, modifications and location. Keep the original license files.
+
+If a download needs a login, CAPTCHA or payment, list the missing files and move on. Never bypass access restrictions.
+
+### Automated QA tools
+
+Test scenes, vehicle collision tests, slope driving tests and cargo transport tests.
+
+Checks for prefabs, missing materials, missing scripts and invalid colliders.
+
+NPC navigation, economy and save/load tests.
+
+Screenshots from fixed positions, plus error and performance logging.
+
+An optional test agent that plays the core loop.
+
+Automated tests catch bugs. They don't prove the game is fun.
+
+### Performance
+
+Set up a test configuration and measure FPS, frame time, CPU, GPU, memory and active object count.
+
+The target is a stable 60 FPS at 1080p on an RTX 4060 Ti-class PC.
+
+Never claim the target is met without measurements.
+
+### Self-assessment (0–10) after each major iteration
+
+Rate graphics, art direction, world design, lighting, physics, controls, game feel, audio, particles, animations, NPCs, gameplay, progression, UI/UX, performance and stability.
+
+Back every score with evidence and don't inflate scores.
+
+9/10 is the aspiration. Weak categories go into the task queue.
+
+### Safety
+
+Keep rollback possible and use Git checkpoints.
+
+Don't delete data, scenes or assets without a reason, and don't overwrite the user's changes.
+
+No paid dependencies, no spending money, and no publishing or uploading private content without consent.
+
+No random libraries or untrusted scripts. Verify package sources.
+
+### End of each session. Record the following in `NEXT_SESSION.md`:
+
+what changed
+
+what was actually tested and the results
+
+what still looks or works badly
+
+which assets are needed
+
+what to do next

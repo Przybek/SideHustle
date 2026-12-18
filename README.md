@@ -1,12 +1,18 @@
-# Side Hustle · Pinebay 0.4
+# Side Hustle · Pinebay 0.5
+
+**[Roadmap · 100 zadań](QUALITY_ROADMAP.md)** · [Co dalej](NEXT_SESSION.md) · [Testy](QA_REPORT.md) · [Edycja mapy w 2D](EDITOR_2D.md)
 
 Open this project in Unity 6000.3.2f1 with Windows build support. Open `Assets/Pinebay.unity` and press Play. The scene starts with Harbor and assembles the city at runtime. See [PLAY.txt](PLAY.txt) for controls, neighborhoods, LAN setup and save migration.
 
+## Pinebay 2D
+
+Open **Side Hustle > Pinebay > Open 2D editor** in Edit Mode. Drag a prefab onto the plan and press **Save**. **Exit 2D** restores the workspace. The authored layer is stored in `Assets/Resources/PinebayLayout.asset`. The project includes the layout, real Unity prefab assets and the preview atlas. The initial capture only runs on explicit request when no layout exists. Read [the editor guide](EDITOR_2D.md) and [the roadmap](QUALITY_ROADMAP.md).
+
 ## Build and package
 
-**Side Hustle > Build Windows** runs `MakeTown.Build`. It regenerates the startup scene, configures URP and writes `../SideHustle-0.4-Windows/Side Hustle.exe`. **Side Hustle > Prepare scene** regenerates the startup scene without building the player. Keep custom world changes in the source files because these commands replace the scene.
+**Side Hustle > Build Windows** runs `MakeTown.Build`. It keeps the saved startup scene, configures URP and writes `../SideHustle-0.5-Windows/Side Hustle.exe`. **Side Hustle > Prepare scene** creates the startup scene only if missing. Save changes to the layout and the scene before building.
 
-Copy `CREDITS.txt`, `PLAY.txt`, `Lato-OFL.txt` and `Barlow-OFL.txt` into the player directory. Package the executable alongside its data, libraries and runtime folders. Exclude folders marked `DoNotShip`.
+Include `CREDITS.txt`, `LIFE-CREDITS.txt`, `MOTION-CREDITS.txt`, `THIRD_PARTY_LICENSES.md`, `PLAY.txt`, `JOBS.txt`, `Lato-OFL.txt` and `Barlow-OFL.txt` alongside the executable, data, libraries and runtime folders. Exclude folders marked `DoNotShip`.
 
 ## Source guide
 
@@ -19,7 +25,7 @@ Copy `CREDITS.txt`, `PLAY.txt`, `Lato-OFL.txt` and `Barlow-OFL.txt` into the pla
 
 ## Local checks
 
-Create `../Playtest04` beside the Windows build directory. Run the player with `--playtest` for the scripted checks and screenshots in `Checks.cs`. Keep the window visible for captures. For the separate loopback check, start one copy with `--playtest --local-server` and a second with `--playtest --local-guest`. These modes use an isolated town and skip normal saves.
+Create `../Playtest05` beside the Windows build directory. Run the player with `--playtest` for the scripted checks and screenshots in `Checks.cs`. Keep the window visible for captures. For the separate loopback check, start one copy with `--playtest --local-server` and a second with `--playtest --local-guest`. These modes use an isolated town and skip normal saves.
 
 ## 3D assets
 
@@ -36,5 +42,5 @@ The two added asset banks are part of the project. Rebuild only when changing th
 1. Zainstaluj Unity **6000.3.2f1** (Unity Hub) z modułem Windows Build Support.
 2. `git clone` repozytorium, otwórz folder w Unity Hub → *Add project from disk*. Pierwsze otwarcie odbudowuje `Library/`, więc potrwa kilka minut.
 3. Pracuj na własnej gałęzi (`git switch -c nazwa-zmiany`) i wystawiaj Pull Request do `main`.
-4. Scena `Pinebay.unity` jest generowana przez **Side Hustle > Prepare scene**. Zmiany świata wprowadzaj w skryptach, nie ręcznie w scenie, żeby uniknąć konfliktów.
+4. Otwórz `Assets/Pinebay.unity`. Edytuj mapę przez **Side Hustle → Pinebay → Open 2D editor**. Zapisuj `PinebayLayout.asset` razem z nowymi prefabami. Build zachowuje istniejącą scenę.
 5. Zawsze commituj pliki `.meta` razem z assetami.

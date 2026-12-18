@@ -1,7 +1,10 @@
-SIDE HUSTLE  /  PINEBAY 0.4
+SIDE HUSTLE  /  PINEBAY 0.5
 Windows x64
 
 Extract the entire ZIP. Run Side Hustle.exe with the data and runtime folders beside it.
+
+Controls in the title menu or the pause screen adjusts field of view, mouse sensitivity, head bob, crash shake and volume. Done saves your choices. F8 toggles mute.
+Use the same 0.5 build and the same map for everyone in a local session.
 
 YOUR FIRST RUN
 1. Open M, choose Finds and select Moving day. Walk to the crate, press E and pack the radio. Open Tab > QuickJob > Pine Pawn to check the current order.
@@ -49,5 +52,3 @@ Solo and hosting use the same autosave. Choose Esc > Save and return to menu bef
 %USERPROFILE%\AppData\LocalLow\Harbor Arcade\Side Hustle\pinebay-v3.json
 
 Version 0.4 continues your 0.3 save. If v3 is absent, the game loads v2 first or falls back to v1. The original files stay separate. You and the pickup restart in Old Town, and your buildings move to Lot 07. Loose v2 drops move to Moving day. In v1, items outside the bag reset with the new crate stock.
-
-
