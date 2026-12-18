@@ -1,10 +1,10 @@
 # SIDE HUSTLE — Development Roadmap & Checklist
 
-**Główna lista projektu · 0.5 Foundations · 18.12.2026**
+**Główna lista projektu · 0.7 Toon UI · 19.12.2026**
 
 | Gotowe | W toku | Otwarte bez wdrożenia |
 |---|---|---|
-| 30 | 57 | 13 |
+| 31 | 56 | 13 |
 
 Zaznaczenie oznacza sprawdzone kryterium w opisanym zakresie. Częściowe wdrożenia pozostają odznaczone. Numer SH jest stały. Po każdej sesji zaktualizuj właściwe wiersze, liczniki, [dowody QA](QA_REPORT.md), [usterki](KNOWN_ISSUES.md) i [stan prac](NEXT_SESSION.md).
 
@@ -234,12 +234,12 @@ Loop: discover an opportunity → decide → acquire the item → transport it �
 ## Step 6 — UI and UX
 
 - [x] **SH-089** Replace the "web app in the middle of the screen" look with a professional game UI. 0.6: koniec kremowych modali z Close. Cieniowanie nad światem, naklejki, klawisze akcji, ekran wymiany z listą i inspekcją. Dowód: Playtest06 search, pawn, bag, ray, shop, map, cards.
-- [ ] **SH-090** `W TOKU` Use compact NPC dialogues that don't cover the world, with character animation and reactions. 0.6: dolny pas, maszyna do pisania, numerowane wybory 1–3, karta zlecenia. Brak reakcji i animacji postaci.
+- [ ] **SH-090** `W TOKU` Use compact NPC dialogues that don't cover the world, with character animation and reactions. 0.6: dolny pas, maszyna do pisania, numerowane wybory 1–3, karta zlecenia. 0.7: karta mowy z przechyloną plakietką imienia, wybory jako pigułki, karta GIG OFFER / CURRENT GIG. Brak reakcji i animacji postaci.
 - [x] **SH-091** Give the pause menu a distinctive style. 0.6: lewe cieniowanie, duży tytuł, nawigacja W/S i Enter, wspólny styl z ustawieniami. Dowód: pause.png.
-- [ ] **SH-092** `W TOKU` Make the phone a real gameplay tool, with smooth pull-out animations and these apps: Marketplace, Messages, Map, Contacts, Bank, Jobs, Listings and Item Info.
+- [ ] **SH-092** `W TOKU` Make the phone a real gameplay tool, with smooth pull-out animations and these apps: Marketplace, Messages, Map, Contacts, Bank, Jobs, Listings and Item Info. 0.7: telefon wysuwa się z animacją; działają Flippr (Marketplace, zakładki Browse / My Junk / Wishlist), Texts, Map, Gigs, Bank-ish, Stonks, Brickly i Hot Tips, karta bieżącego zlecenia oraz lista okazji dnia. Item Info jest w plecaku. Brak Contacts i odpowiadania na wiadomości. Dowód: Playtest07 phone, jobs, stocks.
 - [x] **SH-093** Show items visually in the inventory.
-- [ ] **SH-094** `W TOKU` Keep notifications short, the HUD minimal, and typography, colors and icons consistent. 0.6: powiadomienie u góry, prompt przy celowniku, licznik gotówki z różnicą, pipsy torby. Wnętrza aplikacji telefonu nadal w starym stylu.
-- [ ] **SH-095** `W TOKU` Settings: volume, mouse sensitivity, FOV, camera shake and head bob, clear key bindings, and support for different resolutions. 0.6: dodano odwrócenie myszy, tryb okna i rozdzielczość. Brak zmiany klawiszy.
+- [x] **SH-094** Keep notifications short, the HUD minimal, and typography, colors and icons consistent. 0.7: jeden zestaw toon (Toon.cs) na wszystkich ekranach: Rubik, kremowe karty z obrysem, naklejka gotówki, zakładki hubu, pasek klawiszy, wspólna paleta i glify. HUD to minimapa, gotówka i prompt. Dowód: Playtest07 town, drive, bag, phone, map, jobs, pause, controls, slots, cards, credits, title.
+- [ ] **SH-095** `W TOKU` Settings: volume, mouse sensitivity, FOV, camera shake and head bob, clear key bindings, and support for different resolutions. 0.6: dodano odwrócenie myszy, tryb okna i rozdzielczość. 0.7: nowy ekran z suwakami i przełącznikami. Brak zmiany klawiszy i układu dla proporcji innych niż 16:9.
 - [x] **SH-096** Add a Credits / Third-Party Assets screen.
 
 ---

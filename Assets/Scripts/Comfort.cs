@@ -39,75 +39,93 @@ public partial class Harbor
         return Vector3.MoveTowards(current,target,dt*rate);
     }
     bool invertY;
-    // Settings share the pause menu layout: left shade over the live town, big condensed title.
+    // Settings: one cream card, chunky sliders and segmented toggles.
     void ComfortMenu(){
-        Shade(new Rect(0,0,900,810),true);
-        float x=66-28*(1-EaseIn);
-        T(x,52,560,40,"PINEBAY    /    SETTINGS",21,yellow,true);
-        T(x-4,86,570,86,"SETTINGS",72,foam,true);
+        if(inGame)Backdrop(.55f);
+        float cx=330,cy=48+18*(1-EaseIn),cw=780,ch=704;
+        Slab(cx,cy,cw,ch,cCream,28,4,8);
+        IconSquare(cx+34,cy+28,54,"b9a7e8","gear");
+        D(cx+104,cy+20,400,48,"Settings",38);
+        B(cx+106,cy+64,500,22,"Saved the moment you leave this screen.",15,cMuted);
         float Slider(int index,string name,float value,float min,float max,string caption){
-            float y=184+index*62;
-            T(x,y,330,30,name.ToUpperInvariant(),22,foam,true);
-            T(x+330,y,226,30,caption,21,yellow,true,2);
-            var track=new Rect(x,y+30,556,26);
+            float y=cy+112+index*62;
+            D(cx+40,y,260,44,name,19);
+            var track=new Rect(cx+300,y+14,330,18);
             var ev=Event.current;
             int id=GUIUtility.GetControlID(FocusType.Passive);
-            if(ev.type==EventType.MouseDown&&ev.button==0&&track.Contains(ev.mousePosition)) {GUIUtility.hotControl=id;ev.Use();}
+            var grab=new Rect(track.x-14,track.y-14,track.width+28,track.height+28);
+            if(ev.type==EventType.MouseDown&&ev.button==0&&grab.Contains(ev.mousePosition)){GUIUtility.hotControl=id;ev.Use();}
             if(GUIUtility.hotControl==id){
                 value=Lerp(min,max,(ev.mousePosition.x-track.x)/track.width);
                 if(ev.rawType==EventType.MouseUp){GUIUtility.hotControl=0;if(ev.type!=EventType.Used)ev.Use();}
             }
-            float fill=InverseLerp(min,max,value)*track.width;
-            bool over=track.Contains(ev.mousePosition)||GUIUtility.hotControl==id;
-            Round(track.x,track.y+9,track.width,9,"05080e",5,.55f);
-            if(fill>0)Round(track.x,track.y+9,fill,9,yellow,5);
-            Round(track.x+fill-11,track.y+2,22,22,ink,11);
-            Round(track.x+fill-8,track.y+5,16,16,over?yellow:foam,8);
+            float t=InverseLerp(min,max,value);
+            bool over=grab.Contains(ev.mousePosition)||GUIUtility.hotControl==id;
+            Meter(track.x,track.y,track.width,track.height,t,cSun);
+            float kx=track.x+t*track.width;
+            Round(kx-15,track.y-6+3,30,30,cShadow,15,.6f);
+            Round(kx-15,track.y-6,30,30,cLine,15);
+            Round(kx-11.5f,track.y-2.5f,23,23,over?cSun:"ffffff",11.5f);
+            float vx=cx+654;
+            Chip(ref vx,y+6,caption,false,14,cPaper,false,false);
             return value;
         }
-        bool Toggle(int row,string name,string value){
-            float y=184+row*62+8;
-            var r=new Rect(x-6,y-4,568,44);
-            bool over=r.Contains(Event.current.mousePosition);
-            if(over)Round(x-8,y-4,572,44,"000000",8,.25f);
-            T(x,y,330,36,name.ToUpperInvariant(),22,foam,true);
-            T(x+300,y,256,36,"<    "+value+"    >",21,over?yellow:mint,true,2);
-            bool hit=GUI.Button(r,"",GUIStyle.none);if(hit)Sound();return hit;
+        bool Toggle(int row,string name,string[] options,int current){
+            float y=cy+112+row*62;
+            D(cx+40,y,260,44,name,19);
+            float x=cx+300,segW=330f/options.Length;
+            Round(x-3,y+2-3,336,46,cLine,23);Round(x,y+2,330,40,cCream2,20);
+            bool hit=false;
+            for(int i=0;i<options.Length;i++){
+                var r=new Rect(x+i*segW,y+2,segW,40);
+                bool on=i==current,over=Over(r);
+                if(on){Round(x+i*segW+3,y+5,segW-6,34,cLine,17);Round(x+i*segW+5,y+7,segW-10,30,cSun,15);}
+                else if(over)Round(x+i*segW+5,y+7,segW-10,30,"ffffff",15,.6f);
+                D(x+i*segW,y+1,segW,40,options[i],15,on?cLine:cMuted,1);
+                if(GUI.Button(r,"",GUIStyle.none)&&!on){Sound();hit=true;}
+            }
+            return hit;
         }
         fov=RoundToInt(Slider(0,"Field of view",fov,55,100,RoundToInt(fov)+"°"));
-        sensitivity=Slider(1,"Mouse sensitivity",sensitivity,.2f,3,sensitivity.ToString("0.00")+"×");
+        sensitivity=Slider(1,"Mouse sensitivity",sensitivity,.2f,3,sensitivity.ToString("0.00",System.Globalization.CultureInfo.InvariantCulture)+"×");
         sway=Slider(2,"Head bob",sway,0,1,RoundToInt(sway*100)+"%");
         impactMotion=Slider(3,"Crash shake",impactMotion,0,1,RoundToInt(impactMotion*100)+"%");
-        master=Slider(4,"Master volume",master,0,1,mute?"Muted  /  F8":RoundToInt(master*100)+"%");
-        if(Toggle(5,"Invert mouse",invertY?"On":"Off"))invertY=!invertY;
+        master=Slider(4,"Master volume",master,0,1,mute?"Muted":RoundToInt(master*100)+"%");
+        if(Toggle(5,"Invert mouse",new[]{"Off","On"},invertY?1:0))invertY=!invertY;
         bool windowed=Screen.fullScreenMode==FullScreenMode.Windowed;
-        if(Toggle(6,"Display",windowed?"Windowed":"Fullscreen"))
+        if(Toggle(6,"Display",new[]{"Fullscreen","Windowed"},windowed?1:0))
             Screen.fullScreenMode=windowed?FullScreenMode.FullScreenWindow:FullScreenMode.Windowed;
         var modes=System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Distinct(System.Linq.Enumerable.Select(Screen.resolutions,m=>new Vector2Int(m.width,m.height))));
         int current=System.Array.IndexOf(modes,new Vector2Int(Screen.width,Screen.height));
-        if(Toggle(7,"Resolution",Screen.width+" x "+Screen.height)&&modes.Length>0){
-            var next=modes[(current+1+modes.Length)%modes.Length];
-            Screen.SetResolution(next.x,next.y,Screen.fullScreenMode);
-        }
-        float hx=x;
-        if(Hint(ref hx,748,"ESC","Back",KeyCode.None,true))ScreenPage(inGame?"pause":"menu");
-        if(Hint(ref hx,748,"R","Reset defaults",KeyCode.R)){fov=70;sensitivity=1;sway=.68f;impactMotion=.65f;master=.8f;mute=false;invertY=false;}
+        float ry=cy+112+7*62;
+        D(cx+40,ry,260,44,"Resolution",19);
+        if(ToonBtn(cx+300,ry+4,44,38,"<",cCream,20)&&modes.Length>0){var p=modes[(current-1+modes.Length*2)%modes.Length];Screen.SetResolution(p.x,p.y,Screen.fullScreenMode);}
+        D(cx+352,ry,226,44,Screen.width+" × "+Screen.height,19,cLine,1);
+        if(ToonBtn(cx+586,ry+4,44,38,">",cCream,20)&&modes.Length>0){var p=modes[(current+1)%modes.Length];Screen.SetResolution(p.x,p.y,Screen.fullScreenMode);}
+        Note(cx+40,cy+ch-62,500,mute?"sound muted · F8 toggles":"F8 mutes everything, anytime",14,cMuted,-2);
+        if(ToonBtn(cx+cw-230,cy+ch-74,196,50,"Reset defaults",cCream,17,KeyCode.R,"R")){fov=70;sensitivity=1;sway=.68f;impactMotion=.65f;master=.8f;mute=false;invertY=false;}
+        int k=KeyBar(24,764,"Esc","Back","R","Reset");
+        if(k==0)ScreenPage(inGame?"pause":"menu");
+        if(k==1){fov=70;sensitivity=1;sway=.68f;impactMotion=.65f;master=.8f;mute=false;invertY=false;}
         ApplyControls();
     }
     void Acknowledgements(){
-        Shade(new Rect(0,0,980,810),true);
-        T(92,92,578,66,"CREDITS",52,yellow,true);
-        T(94,159,553,34,"Third-party assets    /    Side Hustle",21,foam);
-        void Row(float y,string title,string credit){
-            T(94,y,570,35,title,24,mint,true);
-            T(94,y+33,574,52,credit,18,foam);
+        Slab(70,70,900,640,cCream,28,4,8);
+        IconSquare(104,98,54,cSun,"star");
+        D(176,90,500,48,"Credits",38);
+        B(178,134,600,22,"Side Hustle  ·  third-party assets",15,cMuted);
+        void Row(float y,string title,string credit,string fill){
+            Slab(104,y,832,88,cPaper,16,3,3);
+            Round(116,y+12,8,64,fill,4);
+            D(138,y+6,780,32,title,20);
+            Txt(138,y+38,780,46,credit,14,"4a4050",roundFont,3,true);
         }
-        Row(218,"QUATERNIUS","Vehicles, architecture, food, interiors, vegetation and animation libraries 1 & 2    /    CC0 1.0");
-        Row(318,"KAYQUE ROTONDO  +  CLÁUDIA DIAS ROXINOL","Street furniture and waterfront props    /    CC0 1.0");
-        Row(415,"KAY LOUSBERG","KayKit Restaurant Bits    /    CC0 1.0");
-        Row(514,"TYPEFACES","Lato by Łukasz Dziedzic and collaborators. Barlow by Jeremy Tribby and the Barlow Project Authors. SIL OFL 1.1.");
-        T(94,607,572,35,"Full notices in THIRD_PARTY_LICENSES.md",17,sub);
-        float hx=94;
-        if(Hint(ref hx,676,"ESC","Back",KeyCode.None,true))ScreenPage("menu");
+        Row(180,"Quaternius","Vehicles, architecture, food, interiors, vegetation and animation libraries 1 & 2  ·  CC0 1.0",cLeaf);
+        Row(282,"Kayque Rotondo + Cláudia Dias Roxinol","Street furniture and waterfront props  ·  CC0 1.0",cSky);
+        Row(384,"Kay Lousberg","KayKit Restaurant Bits  ·  CC0 1.0",cOrange);
+        Row(486,"Typefaces","Rubik by Hubert & Fischer. Lato by Łukasz Dziedzic. Barlow by Jeremy Tribby and the Barlow Project Authors. SIL OFL 1.1.",cGrape);
+        Note(104,590,600,"full notices in THIRD_PARTY_LICENSES.md",15,cMuted,-2);
+        int k=KeyBar(24,764,"Esc","Back");
+        if(k==0)ScreenPage("menu");
     }
 }

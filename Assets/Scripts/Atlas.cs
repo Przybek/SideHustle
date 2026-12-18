@@ -138,49 +138,54 @@ public partial class Harbor {
         GUI.matrix=saved;
     }
     void Mini(){
-        Round(22,578,244,211,ink,8,.35f);
-        Round(22,574,244,211,ink,8);
-        Atlas(new Rect(27,579,234,140),pos,Driving?.88f:1.55f,true);
-        Disc(244,596,23,ink,"N");
-        RectF(27,719,234,3,yellow);
-        Disc(47,753,28,yellow,"M",18,ink);
-        T(70,728,188,25,Borough.Area(pos).ToUpperInvariant(),20,foam,true);
-        T(70,753,180,25,"DAY "+state.day+"     "+state.Clock,15,sub);
+        Slab(24,580,240,204,cCream,18,3.5f,6);
+        Round(32,588,224,136,cLine,10);
+        Atlas(new Rect(35,591,218,130),pos,Driving?.88f:1.55f,true);
+        Dot(238,608,22,cCream,2.5f);D(227,597,22,22,"N",12,cLine,1);
+        KeyTag(36,738,"M",34,cSun);
+        D(80,730,180,28,Borough.Area(pos),18);
+        B(80,754,180,22,"Day "+state.day+"  ·  "+Clock12,13,cMuted);
         if(markerName!=""){
-            Round(22,534,244,36,ink,5);
-            RectF(22,534,5,36,orange);
-            T(34,534,158,36,markerName,16);
-            T(188,534,68,36,RoundToInt(Distance(marker))+" m",17,yellow,true,2);
+            Slab(24,532,240,36,cPaper,14,3,4);
+            Round(24,532,8,36,cBerry,4);
+            Txt(42,532,150,36,markerName,14,cLine,roundFont,0,false);
+            D(186,532,68,36,RoundToInt(Distance(marker))+" m",15,cLeafDk,2);
         }
     }
     void MapApp(){
+        Backdrop();
+        Header(true);
         bool shops=mapTab==1,loot=mapTab==2;
         Vector3[] places=shops?Desks:loot?Bins:new[]{Pawn,Table,Lot,Yard,Pier,state.truck};
         string[] names=shops?StoreNames:loot?BinNames:new[]{"Pine Pawn","Lucky Gull","Lot 07","Salvage","Pier","Pickup"};
-        float lift=14*(1-EaseIn);
-        Round(81,141+lift,802,620,"05080e",12,.5f);
-        Round(80,131+lift,802,620,ink,12);
-        Decal(92,52+lift,"PINEBAY STREET MAP",34,yellow,ink,-2);
-        ShadowText(724,62+lift,630,40,(Borough.Area(pos)+"     "+state.Clock).ToUpperInvariant(),21,foam);
-        Round(884,131+lift,476,620,"0d1420",12,.9f);
-        Atlas(new Rect(87,138+lift,788,606),Vector3.zero,.86f,false,places,names);
-        for(int i=0;i<3;i++)if(Btn(894+i*153,143,145,44,new[]{"Town","Shops","Finds"}[i],mapTab==i,yellow,18))mapTab=i;
-        for(int i=0;i<places.Length;i++){
-            float y=202+i*53;
-            var hit=new Rect(894,y,451,51);
+        float lift=14*(1-EaseIn),cy=124+lift;
+        Slab(28,cy,1384,630,cCream,26,4,8);
+        Round(46,cy+18,860,594,cLine,16);
+        Atlas(new Rect(50,cy+22,852,586),Vector3.zero,.86f,false,places,names);
+        float lx=930,lw=462;
+        IconSquare(lx,cy+20,50,AppFills[3],"pin");
+        D(lx+66,cy+14,380,42,"Pinebay Map",32);
+        B(lx+68,cy+52,380,22,Borough.Area(pos)+"  ·  "+Clock12,15,cMuted);
+        float tx=lx;
+        string[] tabs={"Town","Shops","Finds"};
+        for(int i=0;i<3;i++)if(Chip(ref tx,cy+90,tabs[i],mapTab==i,17)){mapTab=i;}
+        for(int i=0;i<places.Length&&i<9;i++){
+            float y=cy+140+i*50;
+            var hit=new Rect(lx,y,lw-18,44);
             bool empty=loot&&!state.finds.Exists(o=>o.source==i+1);
-            bool on=hit.Contains(Event.current.mousePosition);
-            if(on)Round(890,y+1,462,49,yellow,6);
-            Disc(915,y+25,29,names[i]==markerName?orange:on?ink:"f5eace",(i+1).ToString(),18,names[i]==markerName||on?foam:ink);
-            T(944,y,310,51,names[i]+(empty?"  •  empty":""),19,on?ink:empty?"7c818b":foam,!empty);
-            T(1257,y,81,51,RoundToInt(Distance(places[i]))+" m",17,on?ink:mint,false,2);
-            RectF(894,y+51,451,1,"2b3547");
+            bool on=hit.Contains(Event.current.mousePosition),chosen=names[i]==markerName;
+            Slab(lx,y,lw-18,42,chosen?cSun:on?"ffffff":cPaper,12,3,on?4:2);
+            Dot(lx+24,y+21,26,chosen?cBerry:cSun,2.5f);
+            D(lx+11,y+8,26,26,(i+1).ToString(),14,cLine,1);
+            D(lx+48,y,lw-170,42,names[i],17,empty?cMuted:cLine);
+            if(empty)Note(lx+lw-230,y+10,110,"empty",13,cMuted,-3,2);
+            D(lx+lw-118,y,90,42,RoundToInt(Distance(places[i]))+" m",15,cLeafDk,2);
             if(GUI.Button(hit,"",GUIStyle.none)){Sound();Track(names[i],places[i]);}
         }
-        if(markerName=="")T(895,690,455,40,"Choose a destination to set a waypoint.",17,sub);
-        else if(Btn(894,689,451,43,"Clear   /   "+markerName,false))markerName="";
-        float hx=1180;
-        if(Hint(ref hx,768,"ESC","Close"))ScreenPage("");
+        if(markerName=="")Note(lx,cy+596,lw-20,"pick a spot to drop a pin",15,cMuted,-2);
+        else if(ToonBtn(lx,cy+584,lw-18,38,"Clear pin  ·  "+markerName,cCream,15))markerName="";
+        int k=KeyBar(28,764,"Esc","Close","LMB","Set pin");
+        if(k==0)ScreenPage("");
     }
 }
 

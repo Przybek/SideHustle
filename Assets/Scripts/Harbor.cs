@@ -67,6 +67,7 @@ public partial class Harbor:MonoBehaviour {
         if(page=="controls"&&name!="controls")SaveControls();
         if((name=="phone"||IsApp(name))&&!(page=="phone"||IsApp(page)))phoneAt=Time.unscaledTime;
         if(name!=page)pick=0;
+        if(inGame&&MenuPage(name)&&!MenuPage(page)){blurReady=false;StartCoroutine(GrabBackdrop());}
         page=name;openedAt=Time.unscaledTime;openedFrame=Time.frameCount;pauseIndex=0;
         if(name!=""){walkVelocity=Vector3.zero;jumpUntil=-1;}
         bool locked=name==""||name=="build";
@@ -310,11 +311,17 @@ public partial class Harbor:MonoBehaviour {
         if(page=="controls" && Input.GetKeyDown(KeyCode.Escape)){ScreenPage("pause");return;}
         if(Input.GetKeyDown(KeyCode.F11))Screen.fullScreen=!Screen.fullScreen;
         if(Input.GetKeyDown(KeyCode.Escape)){
-            ScreenPage(page==""?"pause":IsApp(page)?"phone":"");return;
+            bool phoneApp=IsApp(page)&&page!="map"&&page!="jobs"&&page!="guide";
+            ScreenPage(page==""?"pause":phoneApp?"phone":"");return;
         }
-        if(Input.GetKeyDown(KeyCode.Tab)){ScreenPage(page==""?"phone":"");return;}
-        if(Input.GetKeyDown(KeyCode.I)){ScreenPage(page==""?"bag":"");return;}
-        if(Input.GetKeyDown(KeyCode.M)){ScreenPage(page==""?"map":"");return;}
+        // Hub tabs: the same key opens its tab from anywhere and closes it again.
+        if(page!="pause"&&page!="build"){
+            string tab=Input.GetKeyDown(KeyCode.Tab)?"phone":Input.GetKeyDown(KeyCode.I)?"bag":Input.GetKeyDown(KeyCode.M)?"map":Input.GetKeyDown(KeyCode.J)?"jobs":Input.GetKeyDown(KeyCode.L)?"guide":null;
+            if(tab!=null){
+                bool here=page==tab||tab=="phone"&&(page=="phone"||IsApp(page))&&page!="map"&&page!="jobs"&&page!="guide";
+                ScreenPage(here?"":tab);return;
+            }
+        }
         if(!Driving&&Input.GetKeyDown(KeyCode.B)){if(page=="")BuildMode();else ScreenPage("");return;}
         if((page=="pause"||page=="controls")&&!Online){engine.volume=0;return;}
         Avenues(Time.deltaTime);

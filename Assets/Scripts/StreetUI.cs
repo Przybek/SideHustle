@@ -96,104 +96,125 @@ public partial class Harbor {
         return s.Substring(0, n);
     }
 
-    // ---------- cash with a rolling counter and a floating delta ----------
-    TownState cashOwner; float shownCash; int lastCash, cashDelta; float deltaAt = -9;
-    void CashCorner(){
-        if (cashOwner != state){ cashOwner = state; shownCash = lastCash = state.wallet; cashDelta = 0; }
-        if (state.wallet != lastCash){ cashDelta = state.wallet - lastCash; lastCash = state.wallet; deltaAt = Time.unscaledTime; }
-        if (Event.current.type == EventType.Repaint)
-            shownCash = Mathf.MoveTowards(shownCash, state.wallet, Mathf.Max(40, Mathf.Abs(state.wallet - shownCash) * 5) * Time.unscaledDeltaTime);
-        float pop = 1 - Ease(deltaAt, 4);
-        ShadowText(1060, 19 - 4 * pop, 346, 53, Cash(Mathf.RoundToInt(shownCash)), 43 + Mathf.RoundToInt(5 * pop), cashDelta > 0 && pop > 0 ? "e9ffe8" : "fff5cf");
-        float age = Time.unscaledTime - deltaAt;
-        if (cashDelta != 0 && age < 1.9f){
-            string s = (cashDelta > 0 ? "+" : "-") + Cash(Mathf.Abs(cashDelta));
-            ShadowText(1060, 66 - age * 12, 346, 34, s, 27, cashDelta > 0 ? mint : coral);
-        }
-    }
+    void CashCorner()=>CashSticker(1412,22,30,false);
 
     // ---------- notifications ----------
     void Notice(){
-        if (!(Time.unscaledTime < toastUntil && inGame && notice != "")) return;
-        float left = toastUntil - Time.unscaledTime;
-        float show = Mathf.SmoothStep(0, 1, Mathf.Min(left, 2.55f - left) * 6);
-        bool sale = notice.StartsWith("Sold") || notice.Contains("returned") || notice.StartsWith("Paid");
-        bool bad = notice.StartsWith("Need") || notice.StartsWith("Cannot") || notice.Contains("full") || notice.StartsWith("Buy ");
-        float w = Mathf.Min(Measure(notice, 19, false) + 82, 760), x = 720 - w / 2, y = 22 - 70 * (1 - show);
-        Round(x, y + 4, w, 50, "05080e", 25, .45f);
-        Round(x, y, w, 50, ink, 25, .96f);
-        Disc(x + 26, y + 25, 32, sale ? mint : bad ? coral : yellow, sale ? "$" : "!", 20, ink);
-        T(x + 52, y, w - 66, 50, notice, 19, foam);
+        if(!(Time.unscaledTime<toastUntil&&inGame&&notice!=""))return;
+        float left=toastUntil-Time.unscaledTime;
+        float show=Mathf.SmoothStep(0,1,Mathf.Min(left,2.55f-left)*6);
+        bool sale=notice.StartsWith("Sold")||notice.Contains("returned")||notice.StartsWith("Paid");
+        bool bad=notice.StartsWith("Need")||notice.StartsWith("Cannot")||notice.Contains("full")||notice.StartsWith("Buy ");
+        float w=Mathf.Min(Wd(notice,18,roundFont)+86,780),x=720-w/2;
+        bool header=page=="bag"||page=="phone"||IsApp(page)||page=="search"||page=="bed"||page=="pawn"||page=="bench";
+        float top=header?116:24,y=top-80*(1-show);
+        Slab(x,y,w,50,cCream,25,3.5f,5);
+        Dot(x+27,y+25,30,sale?cLeaf:bad?cBerry:cSun,2.5f);
+        if(sale)Glyph("cash",x+16,y+14,22,cLine,cLeaf);else D(x+12,y-1,30,50,"!",20,cLine,1);
+        Txt(x+52,y,w-64,50,notice,18,cLine,roundFont,0,false);
     }
 
-    // ---------- dialogue ----------
-    int choiceCount; float choiceY;
-    void Dialogue(string who, string role, string quote){
-        Shade(new Rect(0, 380, 1440, 430), false);
-        float e = EaseIn, y = 478 + 18 * (1 - e);
-        string name = who.ToUpperInvariant();
-        float w = Decal(120, y, name, 34, yellow, ink, -2.5f);
-        ShadowText(120 + w + 28, y + 9, 640, 34, role.ToUpperInvariant(), 19, mint, 0);
-        string shown = Typed(quote);
-        var area = new Rect(118, y + 66, 760, 98);
-        Say(area.x, area.y, area.width, area.height, shown, 25);
-        if (shown.Length < quote.Length && (Press(KeyCode.Space) || GUI.Button(area, "", GUIStyle.none))) typedStart = -99;
-        choiceCount = 0; choiceY = 650;
+    // ---------- dialogue: speech card bottom left, choices and info card on the right ----------
+    int choiceCount;float choiceY;
+    void Dialogue(string who,string role,string quote){
+        float e=EaseIn,y=562+40*(1-e);
+        Slab(84,y,770,166,cCream,24,3.5f,7);
+        float nw=Wd(who,28)+48;
+        var m=Tilt(-3,104+nw/2,y-8);
+        Slab(104,y-32,nw,50,cSun,15,3.5f,5);
+        D(104,y-34,nw,50,who,28,cLine,1);
+        GUI.matrix=m;
+        float rx=104+nw+22;
+        Chip(ref rx,y-22,role,false,14,cPaper,false,false);
+        string shown=Typed(quote);
+        var area=new Rect(112,y+30,714,124);
+        B(area.x,area.y,area.width,area.height,shown,23,cLine,3);
+        if(shown.Length<quote.Length){
+            if(Press(KeyCode.Space)||GUI.Button(area,"",GUIStyle.none))typedStart=-99;
+        }else{
+            float bob=3*Mathf.Sin(Time.unscaledTime*5);
+            var tm=Tilt(45,812,y+140+bob);Round(806,y+134+bob,12,12,cMuted,2);GUI.matrix=tm;
+        }
+        choiceCount=0;choiceY=562;
     }
-    bool Choice(string text, string detail = "", bool enabled = true, KeyCode extra = KeyCode.None){
-        int i = ++choiceCount;
-        float y = choiceY + (i - 1) * 45, x = 120 + 14 * i * (1 - EaseIn);
-        var r = new Rect(x - 12, y, 780, 42);
-        bool over = enabled && Over(r);
-        if (over) Round(x - 12, y + 1, 780, 40, "000000", 8, .3f);
-        float kw = KeyCap(x, y + 6, i.ToString(), enabled && (over || i == 1));
-        string col = !enabled ? "8b909a" : over ? yellow : foam;
-        ShadowText(x + kw + 14, y, 560, 42, text, 23, col, 0);
-        if (detail != "") ShadowText(x + kw + 14 + Measure(text, 23, true) + 22, y, 300, 42, detail, 21, enabled ? mint : "8b909a", 0);
-        bool hit = enabled && (GUI.Button(r, "", GUIStyle.none) || Press(KeyCode.Alpha1 + i - 1) || Press(KeyCode.Keypad1 + i - 1) || extra != KeyCode.None && Press(extra));
-        if (hit) Sound();
+    bool Choice(string text,string detail="",bool enabled=true,KeyCode extra=KeyCode.None){
+        int i=++choiceCount;
+        float y=choiceY+(i-1)*58,x=884+30*(1-Ease(openedAt+i*.04f,7)),w=476,h=46;
+        var r=new Rect(x,y,w,h);
+        bool over=enabled&&Over(r);
+        string f=!enabled?"e2d8c4":i==1?cSun:cCream;
+        if(over)f=Lift(f,i==1?.25f:.45f);
+        float lift=over?-2:0;
+        Round(x-3.5f,y-3.5f+5,w+7,h+7,cShadow,19,.8f);
+        Round(x-3.5f,y-3.5f+lift,w+7,h+7,cLine,19);
+        Round(x,y+lift,w,h,Tone(f,.86f),16);Round(x,y+lift,w,h-4,f,16);
+        float kw=KeyTag(x+12,y+10+lift,i.ToString(),26,i==1&&enabled?cCream:cSun);
+        D(x+kw+26,y-2+lift,w-kw-150,h,text,19,enabled?cLine:"9a8f86");
+        if(detail!=""){
+            float dw=Wd(detail,17)+24;
+            Round(x+w-dw-12,y+9+lift,dw,28,enabled?cLeaf:"b9ae9c",14);
+            DOut(x+w-dw-12,y+7+lift,dw,28,detail,17,"ffffff",1,1.6f);
+        }
+        bool hit=enabled&&(GUI.Button(r,"",GUIStyle.none)||Press(KeyCode.Alpha1+i-1)||Press(KeyCode.Keypad1+i-1)||extra!=KeyCode.None&&Press(extra));
+        if(hit)Sound();
         return hit;
     }
-    // Taped index card on the right of a conversation: job, product or lot details.
-    void CardFrame(float x, float y, float w, float h, float angle){
-        Round(x + 7, y + 10, w, h, "05080e", 8, .4f);
-        Round(x, y, w, h, paper, 8);
-        RectF(x, y, w, 6, orange);
-        Round(x + w / 2 - 52, y - 13, 104, 26, "f4df8e", 3, .9f);
-    }
+    // Info card above the choices: job, product or lot details. Returns the content origin.
+    void CardFrame(float x,float y,float w,float h,float angle)=>TabCard(x,y,w,h,"DETAILS",cSky);
+    void InfoCard(string tab,string tabFill,float h=196){TabCard(884,540-h-28,476,h,tab,tabFill);}
+    float InfoTop(float h=196)=>540-h-28;
 
     // ---------- pause ----------
     void PauseMenu(){
-        Shade(new Rect(0, 0, 850, 810), true);
-        float x = 66 - 28 * (1 - EaseIn);
-        T(x, 70, 560, 42, "PINEBAY    /    DAY " + state.day + "    •    " + state.Clock, 21, yellow, true);
-        T(x - 4, 106, 570, 95, Online ? "CREW MENU" : "PAUSED", 81, foam, true);
-        T(x, 205, 600, 32, Online ? "The crew is still playing." : Borough.Area(pos) + "     /     " + Cash(state.wallet), 21, foam);
-        if (Press(KeyCode.UpArrow) || Press(KeyCode.W)) pauseIndex = (pauseIndex + 3) % 4;
-        if (Press(KeyCode.DownArrow) || Press(KeyCode.S)) pauseIndex = (pauseIndex + 1) % 4;
-        for (int i = 0; i < 4; i++){
-            string label = i == 0 ? "RESUME" : i == 1 ? "SETTINGS" : i == 2 ? (mute ? "UNMUTE" : "MUTE") : (client ? "LEAVE TOWN" : "SAVE & QUIT TO TITLE");
-            var r = new Rect(x, 285 + i * 61, 460, 57);
-            var ev = Event.current;
-            if ((ev.type == EventType.MouseMove || ev.type == EventType.MouseDown) && r.Contains(ev.mousePosition)) pauseIndex = i;
-            bool picked = pauseIndex == i;
-            float shift = picked ? 43 * Ease(openedAt + .05f, 9) : 16;
-            if (picked){ RectF(x, r.y + 10, 5, 37, yellow); T(x + 15, r.y, 24, 57, ">", 33, yellow, true); }
-            T(x + Mathf.Max(16, shift), r.y, 418, 57, label, picked ? 41 : 35, picked ? yellow : foam, true);
-            if (GUI.Button(r, "", GUIStyle.none) || picked && (Press(KeyCode.Return) || Press(KeyCode.KeypadEnter) || Press(KeyCode.E))){
-                Sound();
-                if (i == 0) ScreenPage("");
-                if (i == 1) ScreenPage("controls");
-                if (i == 2) ToggleSound();
-                if (i == 3) ExitTown();
+        Backdrop(.55f);
+        float e=EaseIn,y0=96+24*(1-e);
+        var m=Tilt(-3,720,y0+40);
+        DOut(420,y0,600,90,Online?"Crew Menu":"Paused",76,cSun,1,4);
+        GUI.matrix=m;
+        float cx=720;
+        string info=Borough.Area(pos)+"  ·  Day "+state.day+"  ·  "+Clock12+"  ·  "+Cash(state.wallet);
+        float iw=Wd(info,16,roundFont)+40;
+        Slab(cx-iw/2,y0+104,iw,36,cPaper,18,3,4);
+        Txt(cx-iw/2,y0+104,iw,36,info,16,cLine,roundFont,1,false);
+        if(Online)B(cx-300,y0+146,600,28,"The crew is still playing.",15,cCream,1);
+        if(Press(KeyCode.UpArrow)||Press(KeyCode.W))pauseIndex=(pauseIndex+3)%4;
+        if(Press(KeyCode.DownArrow)||Press(KeyCode.S))pauseIndex=(pauseIndex+1)%4;
+        string[] labels={"Resume",
+            "Settings",mute?"Unmute":"Mute",client?"Leave town":"Save & quit to title"};
+        string[] fills={cSun,cCream,cCream,cBerry};
+        string[] glyphs={null,null,null,null};
+        for(int i=0;i<4;i++){
+            float by=y0+192+i*80;
+            var r=new Rect(cx-200,by,400,62);
+            var ev=Event.current;
+            if((ev.type==EventType.MouseMove||ev.type==EventType.MouseDown)&&r.Contains(ev.mousePosition))pauseIndex=i;
+            bool picked=pauseIndex==i;
+            bool clicked=ToonBtn(cx-200,by,400,62,labels[i],fills[i],24,KeyCode.None,null,true,glyphs[i],picked);
+            bool keyed=!clicked&&picked&&(Press(KeyCode.Return)||Press(KeyCode.KeypadEnter)||Press(KeyCode.E));
+            if(keyed)Sound();
+            if(clicked||keyed){
+                if(i==0)ScreenPage("");
+                if(i==1)ScreenPage("controls");
+                if(i==2)ToggleSound();
+                if(i==3)ExitTown();
                 return;
             }
         }
-        if (server != null) T(x, 545, 580, 60, address + "    PIN " + code + "    /    " + (peers.Count + 1) + " of 4", 20, mint, true);
-        T(x, 633, 600, 33, "WASD    Move      Shift    Sprint      Space    Jump / brake", 17, foam);
-        T(x, 665, 610, 33, "E    Use      F    Ride      G    Load      Tab    Phone      M    Map", 17, foam);
-        T(x, 697, 610, 33, "I    Bag      Q    Cycle      H    Stow      B    Build      F11    Fullscreen", 17, foam);
-        float hx = x;
-        if (Hint(ref hx, 748, "ESC", "Back to town")) ScreenPage("");
+        if(server!=null){
+            string host=address+"   PIN "+code+"   ·   "+(peers.Count+1)+" of 4";
+            float hw=Wd(host,16,roundFont)+40;
+            Slab(cx-hw/2,y0+520,hw,34,cTeal,17,3,4);
+            Txt(cx-hw/2,y0+520,hw,34,host,16,cLine,roundFont,1,false);
+        }
+        string[] row1={"WASD","Move","Shift","Sprint","Space","Jump","E","Use","F","Ride","G","Load"};
+        string[] row2={"Tab","Phone","I","Stuff","M","Map","J","Gigs","Q","Cycle","H","Stow","B","Build"};
+        float w1=KeyBarWidth(row1),w2=KeyBarWidth(row2);
+        KeyBar(720-w1/2,700,row1);
+        KeyBar(720-w2/2,752,row2);
+    }
+    float KeyBarWidth(string[] pairs){
+        float w=22;
+        for(int i=0;i<pairs.Length;i+=2)w+=KeyTagWidth(pairs[i])+10+Wd(pairs[i+1],17)+24;
+        return w;
     }
 }

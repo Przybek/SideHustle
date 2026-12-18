@@ -26,6 +26,8 @@ Ograniczenia: ocena wyłącznie z kadrów i logu. Bez sesji z ludźmi, bez spraw
 | Ręczne użycie | Pierwsze przeciągnięcie zgubiło prefab. Po poprawce krzew trafił do (36, 0.11, −22.25). Kliknięto Save, sprawdzono plik i uruchomiono build. Z 12 dodatkami Depot gra odczytała 2262 wpisy i porównała wszystkie pozycje. Zawartość Pinebay.unity pozostała zgodna z bazą. |
 | Pierwsza próba 0.5 | Cztery porażki przy ścianie po obu stronach. Poprawiono zerowy dystans kontaktu i sondę penetracji. Druga próba 110 PASS. |
 | Końcowy Windows --playtest | 112 PASS, wyjście 0. Obejmuje ruch pieszy, zastosowanie FOV, Moving day, załadunek, podjazd do Pine Pawn, wejście do sklepu i sprzedaż, ekonomię, zapis tymczasowy, zadania oraz animacje. Obejrzano m.in. controls.png i courtyard.png. |
+| 0.7 Toon UI, Windows --playtest | Pięć przebiegów po 113 PASS, wyjście 0, build SideHustle-0.7-Windows, zrzuty Playtest07. Obejrzano: title, controls, credits, town, drive, pause, bag, search, pawn, phone, jobs, stocks, map, ray, shop, slots, cards. Ocena obrazu wewnętrzna, bez testu z ludźmi. |
+| Kerning Rubika | p1–p3: Unity źle rozmieszczało pary kerningowe GPOS (np. „T  ruck”, „EstV alue”). Log rebuildów atlasu: 1 przebudowa przy starcie, więc nie atlas. Po usunięciu GPOS/GDEF/DSIG w p4 i p5 wszystkie teksty czyste. |
 | Dwa procesy --local-server i --local-guest | 6 + 6 PASS, oba wyjścia 0. Jednokrotne podniesienie, wspólna paka, kierowca i pasażer, ruch pojazdu i ruch uliczny. Wyłącznie lokalny loopback. |
 
 ## SH-018 i SH-036

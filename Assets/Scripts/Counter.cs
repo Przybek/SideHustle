@@ -20,14 +20,20 @@ public partial class Harbor {
         }
     }
     void LotOffer(){
-        Dialogue("Lot 07", "For sale    /    Harbor View", state.wallet >= LotPrice
+        Dialogue("Lot 07", "For sale  ·  Harbor View", state.wallet >= LotPrice
             ? "A flat 19 by 19 metre plot with a harbor breeze. Build a cabin, set up a workbench and add a shed for six extra bag slots."
             : "A flat 19 by 19 metre plot with a harbor breeze. The sign says cash only. You need " + Cash(LotPrice - state.wallet) + " more.");
-        CardFrame(950, 470, 380, 196, 2);
-        T(976, 488, 330, 72, Cash(LotPrice), 62, teal, true);
-        T(976, 560, 330, 30, "19 x 19 m    •    Residential", 19, ink);
-        T(976, 592, 330, 30, "Freehold    •    Build anything", 19, ink);
-        T(976, 624, 330, 30, "CRAFT    REPAIR    STORE", 18, orange, true);
+        InfoCard("FOR SALE", cBerry);
+        float ox = 884, oy = InfoTop();
+        Slab(ox + 330, oy + 22, 122, 122, cPink, 18, 3, 4);
+        AppArt(ox + 334, oy + 26, 114, 4);
+        D(ox + 26, oy + 18, 300, 64, Cash(LotPrice), 54, cLeafDk);
+        B(ox + 28, oy + 78, 290, 24, "Harbor View  ·  19 × 19 m", 16, cMuted);
+        float cx = ox + 26;
+        Chip(ref cx, oy + 116, "Craft", false, 14, cSun, false, false);
+        Chip(ref cx, oy + 116, "Repair", false, 14, cTeal, false, false);
+        Chip(ref cx, oy + 116, "Store", false, 14, cSky, false, false);
+        Note(ox + 26, oy + 158, 300, state.wallet >= LotPrice ? "cash only. you have it." : "need " + Cash(LotPrice - state.wallet) + " more", 16, cBerry, -2);
         if (Choice("Buy Lot 07", Cash(LotPrice), state.wallet >= LotPrice, KeyCode.E)){ Request("lot"); ScreenPage(""); }
         if (Choice("Not today")) ScreenPage("");
     }
@@ -45,13 +51,16 @@ public partial class Harbor {
         string[] firstCost = {state.satchel ? "" : "$135", state.rack ? "" : "$280", Cash(state.wallet), "$50", "$22", "$32", "+$110"};
         string[] second = {"Surplus box", "Respray", "Withdraw all", "", "Trade audio", "", ""};
         string[] secondCost = {"$65", "$45", Cash(state.bank), "", "2x value", "", ""};
-        Dialogue(Clerks[k], StoreNames[k] + "    /    " + (k == 2 ? "Savings " + Cash(state.bank) : k == 4 ? "Now playing  " + Tracks[state.radioMode] : "Counter"), lines[k]);
-        CardFrame(980, 470, 330, 196, 2);
-        Icon(1000, 488, 150, new[]{-1, 9, 6, 11, 3, 1, -1}[k]);
-        T(1160, 490, 140, 30, "YOUR CASH", 16, ink, true);
-        T(1160, 516, 140, 44, Cash(state.wallet), 34, teal, true);
-        T(1160, 566, 140, 26, k == 2 ? "SAVINGS" : "OPEN", 16, ink, true);
-        T(1160, 590, 140, 40, k == 2 ? Cash(state.bank) : "9 – 9", 28, orange, true);
+        Dialogue(Clerks[k], StoreNames[k] + "  ·  " + (k == 2 ? "Savings " + Cash(state.bank) : k == 4 ? "Now playing " + Tracks[state.radioMode] : "Counter"), lines[k]);
+        InfoCard(StoreNames[k].ToUpperInvariant(), cTeal);
+        float ox = 884, oy = InfoTop();
+        Round(ox + 24, oy + 24, 140, 140, cLine, 20);
+        Round(ox + 27, oy + 27, 134, 134, cTile, 17);
+        Icon(ox + 33, oy + 33, 122, new[]{-1, 9, 6, 11, 3, 1, -1}[k]);
+        B(ox + 190, oy + 24, 260, 22, "Your cash", 15, cMuted);
+        D(ox + 190, oy + 44, 260, 44, Cash(state.wallet), 36, cLeafDk);
+        B(ox + 190, oy + 96, 260, 22, k == 2 ? "Savings" : "Open", 15, cMuted);
+        D(ox + 190, oy + 116, 260, 40, k == 2 ? Cash(state.bank) : "9 AM – 9 PM", 28, cOrange);
         bool owned = k == 0 && state.satchel || k == 1 && state.rack;
         if (Choice(first[k], firstCost[k], !owned, KeyCode.E)) Request("shop", 0);
         if (second[k] != "" && Choice(second[k], secondCost[k])) Request("shop", 1);
@@ -81,119 +90,214 @@ public partial class Harbor {
         if (o.repaired) line = "Freshly restored. " + line;
         return line;
     }
-    void Items(){
+    // ---------- stash screen: bag, crates, truck bed, Pine Pawn and the workbench ----------
+    int stashFilter;
+    static readonly string[] Filters = {"All", "Electronics", "Music", "Tools", "Shiny"};
+    static bool InFilter(Find o, int f) => f == 0 || Category(o) == Filters[f] || f == 3 && Category(o) == "Weird";
+    void Stash(){
         bool pawn = page == "pawn", repair = page == "bench", bed = page == "bed", search = page == "search", mine = page == "bag";
         bool near = state.InPawnZone;
-        string label = search ? BinNames[selected] : bed ? "Truck bed" : pawn ? "Pine Pawn" : repair ? "Workbench" : "Crew bag";
-        var items = state.finds.Where(x => search ? x.source == selected + 1 : x.bag || x.cargo && (bed || pawn && near))
-            .OrderByDescending(x => x.cargo).ThenByDescending(x => x.Price).ToList();
-        RectF(0, 0, 1440, 810, "0d1420", .28f);
-        Shade(new Rect(0, 0, 1000, 810), true);
-        Shade(new Rect(860, 0, 580, 810), true, true);
-        float e = EaseIn, sx = 70 - 26 * (1 - e);
-        Decal(sx, 42, label.ToUpperInvariant(), 40, yellow, ink, -2);
-        string sub = search ? "Free to take    /    restocks at midnight"
-            : bed ? "Pickup bed    /    drive it to Pine Pawn"
-            : pawn ? "Special order    /    " + list[state.job].name + "    " + Cash(state.Reward)
-            : repair ? "Restores full condition    /    $15 per item"
-            : "Everything you carry    /    " + (Driving ? "drop it once you park" : "drop items at your feet");
-        ShadowText(sx, 112, 880, 30, sub.ToUpperInvariant(), 18, foam, 0);
-        ShadowText(sx, 148, 50, 24, "BAG", 16, mint, 0);
-        Pips(sx + 46, 155, state.BagCount, state.Capacity);
-        float bx = sx + 46 + state.Capacity * 15 + 34;
-        ShadowText(bx, 148, 50, 24, "BED", 16, mint, 0);
-        Pips(bx + 46, 155, state.CargoCount, state.CargoMax);
-        CashCorner();
+        Backdrop();
+        Header(mine);
+        var top = state.finds.Where(x => search ? x.source == selected + 1 : x.bag).Where(x => InFilter(x, stashFilter))
+            .OrderByDescending(x => x.Price).ToList();
+        bool showLow = search || bed || mine || pawn;
+        var low = !showLow ? new System.Collections.Generic.List<Find>() : state.finds.Where(x => search ? x.bag : x.cargo).OrderByDescending(x => x.Price).ToList();
+        bool lowLocked = pawn && !near;
+        int topSlots = search ? Mathf.Max(6, Mathf.CeilToInt(top.Count / 6f) * 6) : state.Capacity;
+        topSlots = Mathf.Min(18, Mathf.Max(topSlots, top.Count));
+        int lowSlots = search ? state.Capacity : state.CargoMax;
+        int n = top.Count + low.Count;
+        if (pick >= n) pick = Mathf.Max(0, n - 1);
 
-        if (pick >= items.Count) pick = Mathf.Max(0, items.Count - 1);
-        if (Press(KeyCode.W) || Press(KeyCode.UpArrow)) pick = Mathf.Max(0, pick - 1);
-        if (Press(KeyCode.S) || Press(KeyCode.DownArrow)) pick = Mathf.Min(items.Count - 1, pick + 1);
-        bool primary = false;
-        const int rows = 6;
-        int top = Mathf.Clamp(pick - 2, 0, Mathf.Max(0, items.Count - rows));
-        if (items.Count == 0)
-            Say(sx, 205, 540, 130, search ? "Picked clean. New finds land at midnight. Check GoMaps for other spots."
-                : bed ? "The bed is empty. Press G at the tailgate to toss your bag in."
-                : pawn ? (state.CargoCount > 0 && !near ? "Nothing in your bag. Park the pickup out front to sell the truckload." : "Nothing to sell. Search the free crates around town.")
-                : "Your bag is empty. Free crates are marked on GoMaps.", 24);
-        for (int i = top; i < Mathf.Min(items.Count, top + rows); i++){
-            var o = items[i];
-            float y = 198 + (i - top) * 72, x = sx;
-            bool sel = i == pick;
-            var r = new Rect(x - 8, y, 560, 64);
-            bool over = Over(r);
-            if (sel){ Round(x - 8, y + 4, 560, 64, "05080e", 8, .4f); Round(x - 8, y, 560, 64, yellow, 8); }
-            else Round(x - 8, y, 560, 64, "0d1420", 8, over ? .85f : .6f);
-            Round(x, y + 6, 52, 52, sel ? "fff3c4" : "263246", 7);
-            Icon(x + 2, y + 8, 48, o.kind);
-            T(x + 66, y + 3, 300, 32, Brand(o), 22, sel ? ink : foam, true);
-            T(x + 66, y + 32, 200, 26, (o.cargo && !search ? "IN BED    " : "") + Kind(o).ToUpperInvariant(), 15, sel ? ink : sub, true);
-            if (o.Watch) T(x + 262, y + 32, 140, 26, o.checkedOut ? (o.grade < 500 ? "REPLICA" : "ORIGINAL") : "UNVERIFIED", 15, sel ? "9c3b1c" : coral, true);
-            else Bar(x + 268, y + 41, 110, 8, o.wear / 100f, sel ? teal : WearColor(o.wear), sel ? .18f : .4f);
-            T(x + 384, y, 154, 64, Cash(o.Price), 27, sel ? ink : mint, true, 2);
-            if (GUI.Button(r, "", GUIStyle.none)){ if (sel) primary = true; else pick = i; Sound(); }
+        // keyboard: arrows or WASD walk the grid, then drop into the strip below
+        if (Press(KeyCode.RightArrow) || Press(KeyCode.D)) pick = Mathf.Min(n - 1, pick + 1);
+        if (Press(KeyCode.LeftArrow) || Press(KeyCode.A)) pick = Mathf.Max(0, pick - 1);
+        if (Press(KeyCode.DownArrow) || Press(KeyCode.S)){
+            if (pick < top.Count){ int np = pick + 6; pick = np < top.Count ? np : low.Count > 0 ? top.Count + Mathf.Min(pick % 6, low.Count - 1) : pick; }
         }
-        if (items.Count > rows) ShadowText(sx, 630, 540, 30, (top > 0 ? "MORE ABOVE    " : "") + (top + rows < items.Count ? "+" + (items.Count - top - rows) + " MORE BELOW" : "") + "    /    W  S  TO BROWSE", 16, sub, 0);
+        if (Press(KeyCode.UpArrow) || Press(KeyCode.W)){
+            if (pick >= top.Count){ if (top.Count > 0) pick = Mathf.Min(top.Count - 1, (top.Count - 1) / 6 * 6 + (pick - top.Count) % 6); }
+            else if (pick >= 6) pick -= 6;
+        }
+        if (!search && Press(KeyCode.F)){ stashFilter = (stashFilter + 1) % Filters.Length; pick = 0; }
 
-        Find item = items.Count > 0 ? items[pick] : null;
-        if (item != null) Inspect(item, pawn);
+        float cx = 176, cy = 132 + 18 * (1 - EaseIn), cw = 1088, ch = 622;
+        Slab(cx, cy, cw, ch, cCream, 26, 4, 8);
+        float lx = cx + 34;
+        string title = search ? BinNames[selected] : bed ? "Truck Bed" : pawn ? "Pine Pawn" : repair ? "Workbench" : "Your Backpack";
+        string sub = search ? "Free to take  ·  restocks at midnight"
+            : bed ? "Load it up, then drive it to Pine Pawn"
+            : pawn ? "Special order: " + Title(new Find{kind = state.job}) + "  ·  pays " + Cash(state.Reward)
+            : repair ? "Back to 100% for $15 an item"
+            : Driving ? "Everything you carry  ·  park to drop things" : "Everything you carry";
+        string tint = search ? cOrange : bed ? cTeal : pawn ? cSun : repair ? cSky : cGrape;
+        IconSquare(lx, cy + 28, 52, tint, search ? "box" : bed ? "truck" : pawn ? "tag" : repair ? "wrench" : "bag");
+        D(lx + 70, cy + 20, 420, 46, title, 36);
+        B(lx + 72, cy + 62, 480, 22, sub, 15, cMuted);
+        int used = state.BagCount, cap = state.Capacity;
+        D(lx + 440, cy + 22, 120, 26, "Bag", 17);
+        D(lx + 530, cy + 22, 120, 26, used + " / " + cap, 17, cLine, 2);
+        Meter(lx + 440, cy + 54, 210, 16, used / (float)cap, used >= cap ? cBerry : used >= cap - 1 ? cSun : cLeaf);
+        if (used >= cap) Note(lx + 470, cy + 74, 190, "your back hurts", 14, cBerry, -3, 2);
 
-        float hx = sx;
+        float fx = lx;
+        if (!search) for (int i = 0; i < Filters.Length; i++) if (Chip(ref fx, cy + 98, Filters[i], stashFilter == i, 16)){ stashFilter = i; pick = 0; }
+        else if (search) Chip(ref fx, cy + 98, top.Count + (top.Count == 1 ? " thing" : " things") + " inside", true, 16, cSun, false, false);
+
+        bool primary = false;
+        float gy = cy + 154, s = 88, gap = 20;
+        for (int i = 0; i < topSlots; i++){
+            float tx = lx + i % 6 * (s + gap), ty = gy + i / 6 * (s + gap);
+            Find o = i < top.Count ? top[i] : null;
+            var r = new Rect(tx, ty, s, s);
+            bool over = o != null && Over(r);
+            Tile(tx, ty, s, o, o != null && pick == i, over);
+            if (o != null && GUI.Button(r, "", GUIStyle.none)){ if (pick == i) primary = true; else pick = i; Sound(); }
+        }
+        int rows = Mathf.CeilToInt(topSlots / 6f);
+        float ly = gy + rows * (s + gap) - 4;
+        float legend = lx;
+        foreach (var (col, name) in new[]{(cSky, "Decent"), (cGrape, "Fancy"), (cSun, "Jackpot?"), (cBerry, "Possibly fake")}){
+            Dot(legend + 8, ly + 12, 13, col, 2.5f);
+            B(legend + 22, ly, 140, 24, name, 14, cMuted);
+            legend += 34 + Wd(name, 14, roundFont);
+        }
+        if (n == 0 || top.Count == 0 && !search){
+            string empty = search ? "Picked clean. New finds land at midnight."
+                : stashFilter > 0 ? "No " + Filters[stashFilter].ToLower() + " in here. Press F for the next filter."
+                : bed || mine || repair || pawn ? "Bag's empty. Free crates are marked on the map." : "";
+            if (empty != "") Note(lx + 8, ly + 48, 600, empty, 20, cMuted, -2);
+        }
+
+        if (showLow){
+            float sy = cy + ch - 128;
+            Dashed(lx, sy, 650, 3, Lift(cMuted, .35f), 10, 7, 2.5f);
+            D(lx, sy + 12, 300, 30, search ? "Your Bag" : "Truck Bed", 22);
+            float lw = Wd(search ? "Your Bag" : "Truck Bed", 22);
+            string note = search ? (used >= cap ? "bag's full, champ" : (cap - used) + " slots free")
+                : lowLocked ? "park out front to sell these"
+                : low.Count == 0 ? "empty. press G at the tailgate" : low.Count >= 4 ? "pawn adds $75 for 4+" : "drive gently. please.";
+            Note(lx + lw + 16, sy + 14, 300, note, 14, lowLocked ? cBerry : cMuted, -3);
+            float ts = Mathf.Clamp((650 - (lowSlots - 1) * 14) / (float)lowSlots, 34, 60);
+            for (int i = 0; i < lowSlots; i++){
+                float tx = lx + i * (ts + 14), ty = sy + 52;
+                Find o = i < low.Count ? low[i] : null;
+                int idx = top.Count + i;
+                var r = new Rect(tx, ty, ts, ts);
+                bool over = o != null && Over(r);
+                Tile(tx, ty, ts, o, o != null && pick == idx, over, lowLocked);
+                if (o != null && GUI.Button(r, "", GUIStyle.none)){ if (pick == idx) primary = true; else pick = idx; Sound(); }
+            }
+            if (pawn && near && low.Count > 0)
+                if (ToonBtn(lx + 430, sy + 16, 220, 36, "Sell load " + Cash(state.CargoValue + (state.CargoCount >= 4 ? 75 : 0)), cSun, 16, KeyCode.G, "G")) Request("sellbed");
+            if (bed && state.BagCount > 0)
+                if (ToonBtn(lx + 450, sy + 16, 200, 36, "Load whole bag", cSun, 16, KeyCode.G, "G")) Request("loadall");
+        }
+
+        Find item = n > 0 ? (pick < top.Count ? top[pick] : low[pick - top.Count]) : null;
+        bool inLow = item != null && pick >= top.Count;
+        float dx = cx + 716, dy = cy + 24, dw = 348, dh = ch - 48;
+        Slab(dx, dy, dw, dh, cPaper, 20, 3, 0);
+        if (item == null){
+            Glyph(search ? "box" : "bag", dx + dw / 2 - 40, dy + 150, 80, Lift(cMuted, .45f), cPaper);
+            D(dx, dy + 250, dw, 40, "Nothing picked", 24, cMuted, 1);
+            B(dx + 30, dy + 290, dw - 60, 60, "Click a tile or use the arrow keys.", 15, cMuted, 1);
+        } else Inspect(item, dx, dy, dw, dh, pawn, inLow);
+
+        // actions
+        var acts = new System.Collections.Generic.List<(string label, string fill, KeyCode key, string cap, string glyph, int op)>();
         if (item != null){
-            if (search){ if (Hint(ref hx, 752, "E", "Take", KeyCode.E, true) || primary) Request("take", item.id); }
-            else if (bed){ if (Hint(ref hx, 752, "E", item.cargo ? "Unload to bag" : "Load into bed", KeyCode.E, true) || primary) Request(item.cargo ? "unload" : "load", item.id); }
-            else if (pawn){
-                if (Hint(ref hx, 752, "E", "Sell  " + Cash(item.Price), KeyCode.E, true) || primary) Request("sell", item.id);
-                else if (item.kind == state.job && Hint(ref hx, 752, "O", "Fill order  " + Cash(state.Reward), KeyCode.O, false, mint)) Request("job", item.id);
-                else if (item.Watch && !item.checkedOut && Hint(ref hx, 752, "V", "Verify serial  $150", KeyCode.V, false, mint)) Request("verify", item.id);
-            } else if (repair){
-                if (!item.Watch && item.wear < 100){ if (Hint(ref hx, 752, "E", "Repair  $15", KeyCode.E, true) || primary) Request("fix", item.id); }
-                else ShadowText(hx, 748, 400, 38, item.Watch ? "WATCHES NEED A JEWELER" : "ALREADY IN TOP SHAPE", 19, sub, 0);
-            } else if (!Driving && item.bag){
-                if (Hint(ref hx, 752, "E", "Drop", KeyCode.E, true) || primary){
-                    var front = pos + Quaternion.Euler(0, yaw, 0) * Vector3.forward * 1.35f;
-                    Request("drop", item.id, Physics.Linecast(pos + Vector3.up, front + Vector3.up) ? pos : front);
-                }
+            if (search && !inLow) acts.Add(("Take", cLeaf, KeyCode.E, "E", "bag", 1));
+            if (mine && !inLow){
+                acts.Add(("Hold", cCream, KeyCode.R, "R", "search", 2));
+                acts.Add(("Sell", cLeaf, KeyCode.T, "T", "tag", 3));
+                if (!Driving) acts.Add(("Yeet", cBerry, KeyCode.G, "G", "yeet", 4));
+            }
+            if (mine && inLow) acts.Add(("Find truck", cCream, KeyCode.T, "T", "pin", 5));
+            if (bed) acts.Add((inLow ? "Unload" : "Load", cLeaf, KeyCode.E, "E", inLow ? "bag" : "truck", 6));
+            if (pawn && !(inLow && lowLocked)){
+                acts.Add(("Sell " + Cash(item.Price), cLeaf, KeyCode.E, "E", "tag", 7));
+                if (item.kind == state.job) acts.Add(("Order " + Cash(state.Reward), cSun, KeyCode.O, "O", "clip", 8));
+                if (item.Watch && !item.checkedOut) acts.Add(("Verify $150", cGrape, KeyCode.V, "V", "search", 9));
+            }
+            if (repair && !inLow) acts.Add(("Repair $15", cLeaf, KeyCode.E, "E", "wrench", item.Watch || item.wear >= 100 ? -10 : 10));
+        }
+        if (acts.Count > 0){
+            float bw = (dw - 36 - (acts.Count - 1) * 14) / acts.Count, bx = dx + 18, by = dy + dh - 82;
+            foreach (var a in acts){
+                bool enabled = a.op > 0;
+                bool hit = ToonBtn(bx, by, bw, 64, a.label, a.fill, acts.Count > 2 ? 16 : 18, a.key, a.cap, enabled, a.glyph);
+                if (!hit && enabled && primary && a.key == KeyCode.E){ hit = true; Sound(); }
+                if (hit) StashAct(a.op, item);
+                bx += bw + 14;
             }
         }
-        float gx = sx;
-        if (pawn && state.CargoCount > 0){
-            if (near){ if (Hint(ref gx, 700, "G", "Sell truckload  " + Cash(state.CargoValue) + (state.CargoCount >= 4 ? "  + $75 bonus" : ""), KeyCode.G, false, yellow)) Request("sellbed"); }
-            else ShadowText(gx, 696, 700, 38, "PARK THE PICKUP OUT FRONT TO SELL THE TRUCKLOAD", 18, coral, 0);
-        }
-        if (bed && state.BagCount > 0 && Hint(ref gx, 700, "G", "Load whole bag", KeyCode.G)) Request("loadall");
-        if (search && Hint(ref gx, 700, "T", "Track pickup", KeyCode.T)) Track("Pickup", state.truck);
-        if (mine && Hint(ref gx, 700, "T", "Track Pine Pawn", KeyCode.T)) Track("Pine Pawn", Pawn);
-        float ex = 1250;
-        if (Hint(ref ex, 752, "ESC", "Back")) ScreenPage("");
+        // key bar
+        var keys = new System.Collections.Generic.List<string>{"WASD", "Pick"};
+        if (!search){ keys.Add("F"); keys.Add("Filter"); }
+        if (search){ keys.Add("T"); keys.Add("Find truck"); }
+        keys.Add("Esc"); keys.Add("Close");
+        int k = KeyBar(24, 762, keys.ToArray());
+        if (search && (k == 1 || Press(KeyCode.T))) Track("Pickup", state.truck);
+        if (!search && k == 1){ stashFilter = (stashFilter + 1) % Filters.Length; pick = 0; }
+        if (k == keys.Count / 2 - 1) ScreenPage("");
     }
-    void Inspect(Find o, bool pawn){
-        float e = EaseIn, dx = 700 + 36 * (1 - e);
-        var m = GUI.matrix;
-        GUIUtility.RotateAroundPivot(-3, new Vector2(dx + 150, 345));
-        Round(dx + 9, 205, 300, 300, "05080e", 16, .4f);
-        Round(dx, 195, 300, 300, paper, 16);
-        Round(dx + 14, 222, 272, 258, "eadfc3", 10);
-        Icon(dx + 26, 228, 248, o.kind);
-        Disc(dx + 150, 209, 15, ink);
-        Disc(dx + 150, 209, 7, "eadfc3");
+    void StashAct(int op, Find item){
+        switch (op){
+            case 1: Request("take", item.id); break;
+            case 2: HoldItem(item.id); holstered = false; ScreenPage(""); break;
+            case 3: Track("Pine Pawn", Pawn); Toast("Pine Pawn buys it. Waypoint set."); break;
+            case 4:
+                var front = pos + Quaternion.Euler(0, yaw, 0) * Vector3.forward * 1.35f;
+                Request("drop", item.id, Physics.Linecast(pos + Vector3.up, front + Vector3.up) ? pos : front); break;
+            case 5: Track("Pickup", state.truck); break;
+            case 6: Request(item.cargo ? "unload" : "load", item.id); break;
+            case 7: Request("sell", item.id); break;
+            case 8: Request("job", item.id); break;
+            case 9: Request("verify", item.id); break;
+            case 10: Request("fix", item.id); break;
+        }
+    }
+    void Inspect(Find o, float dx, float dy, float dw, float dh, bool pawn, bool inLow){
+        Round(dx + 18, dy + 22, dw - 36, 158, cLine, 16);
+        Round(dx + 21, dy + 25, dw - 42, 152, cTile, 13);
+        float bobY = 2 * Mathf.Sin(Time.unscaledTime * 2.2f);
+        Icon(dx + dw / 2 - 70, dy + 30 + bobY, 140, o.kind);
+        var m = Tilt(-3, dx + dw / 2, dy + 18);
+        Round(dx + dw / 2 - 48, dy + 8, 96, 22, "f6e38a", 3, .93f);
         GUI.matrix = m;
-        float tx = dx + 336, tw = 1390 - tx;
-        ShadowText(tx, 186, tw, 50, Brand(o).ToUpperInvariant(), 42, foam, 0);
-        ShadowText(tx, 234, tw, 30, Kind(o).ToUpperInvariant(), 21, mint, 0);
+        D(dx + 20, dy + 188, dw - 40, 36, Title(o), Title(o).Length > 18 ? 24 : 28);
+        float chipX = dx + 20;
+        var (rc, rl) = Rarity(o);
+        Chip(ref chipX, dy + 228, rl, false, 13, rc, false, false);
+        Chip(ref chipX, dy + 228, Category(o), false, 13, cSky, false, false);
+        if (o.Watch && !o.checkedOut) Chip(ref chipX, dy + 228, "Real? Maybe?", false, 13, cPaper, true, false);
+        else if (o.repaired) Chip(ref chipX, dy + 228, "Restored", false, 13, cTeal, false, false);
+        Txt(dx + 20, dy + 264, dw - 40, 66, Flavor(o), 14, "4a4050", roundFont, 3, true);
+        float ry = dy + 334;
         if (o.Watch){
-            ShadowText(tx, 278, tw, 26, "PROVENANCE", 16, sub, 0);
-            ShadowText(tx, 300, tw, 36, o.checkedOut ? (o.grade < 500 ? "REPLICA" : "CERTIFIED ORIGINAL") : "UNVERIFIED SERIAL", 26, o.checkedOut && o.grade >= 500 ? mint : coral, 0);
+            D(dx + 20, ry, 160, 24, "Authenticity", 16);
+            string v = !o.checkedOut ? "??? · get it checked" : o.grade >= 500 ? "Certified original" : "Replica";
+            D(dx + 150, ry, dw - 170, 24, v, 15, !o.checkedOut ? cGrape : o.grade >= 500 ? cLeafDk : cBerry, 2);
+            B(dx + 20, ry + 30, dw - 40, 22, o.source > 0 ? "Found at " + BinNames[o.source - 1] : o.cargo ? "In the truck bed" : "In your bag", 14, cMuted);
         } else {
-            ShadowText(tx, 278, tw, 26, "CONDITION", 16, sub, 0);
-            Bar(tx, 310, tw - 70, 12, o.wear / 100f, WearColor(o.wear));
-            ShadowText(tx + tw - 64, 296, 64, 36, o.wear + "%", 24, foam);
+            D(dx + 20, ry, 160, 24, "Condition", 16);
+            D(dx + 160, ry, dw - 180, 24, o.wear + "%", 16, cLine, 2);
+            Meter(dx + 20, ry + 30, dw - 40, 14, o.wear / 100f, o.wear >= 75 ? cLeaf : o.wear >= 45 ? cSun : cBerry);
         }
         bool order = pawn && o.kind == state.job;
-        ShadowText(tx, 348, tw, 26, order ? "SPECIAL ORDER PAYS" : "STREET VALUE", 16, sub, 0);
-        ShadowText(tx, 370, tw, 66, Cash(order ? state.Reward : o.Price), 58, yellow, 0);
-        Say(tx, 440, tw, 120, Flavor(o), 19);
-        string from = o.source > 0 ? "FOUND AT  " + BinNames[o.source - 1].ToUpperInvariant() : o.cargo ? "RIDING IN THE TRUCK BED" : "IN YOUR BAG";
-        ShadowText(tx, 566, tw, 26, from, 16, sub, 0);
+        float vy = ry + 64;
+        Round(dx + 16, vy, dw - 32, 58, cLine, 14);
+        Round(dx + 19, vy + 3, dw - 38, 52, "ffffff", 12);
+        D(dx + 34, vy, 140, 58, order ? "Order pays" : "Est. Value", 17);
+        string value = o.Watch && !o.checkedOut ? "$35 – $4,800" : Cash(order ? state.Reward : o.Price);
+        D(dx + 150, vy - 1, dw - 186, 58, value, value.Length > 8 ? 24 : 30, cLeafDk, 2);
+        string note = o.Watch && !o.checkedOut ? "pawn guy will say $120"
+            : order ? "special order! +35%"
+            : !o.Watch && o.wear < 60 ? "fixed up: " + Cash(list[o.kind].price)
+            : inLow && pawn && !state.InPawnZone ? "park out front first"
+            : "pawn pays this, cash";
+        Note(dx + 20, vy + 62, dw - 40, note, 14, cBerry, -2, 2);
     }
 }

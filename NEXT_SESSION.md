@@ -1,6 +1,6 @@
-# Następna sesja · 0.5 Foundations
+# Następna sesja · 0.7 Toon UI
 
-**0.6 UI:** nowe komponenty w Assets/Scripts/StreetUI.cs (Decal, KeyCap, Hint, Choice, Dialogue, Shade, CashCorner), rozmowy i ekran wymiany w Counter.cs. Build trafia do SideHustle-0.6-Windows, zrzuty do Playtest06. Następny krok UI: wnętrza aplikacji telefonu, kasyno, zmiana klawiszy, test klawiatury na żywo.
+**0.7 UI według makiet właściciela:** zestaw komponentów w Assets/Scripts/Toon.cs (paleta, Slab, ToonBtn, Chip, Tile, KeyBar, Header z zakładkami, naklejka gotówki, rozmyte tło). Telefon i aplikacje w PhoneUI.cs, plecak i ekrany wymiany (Stash) w Counter.cs, dialogi i pauza w StreetUI.cs, Gigs w NeighborJobs.cs, mapa w Atlas.cs, ustawienia i Credits w Comfort.cs. Fonty Rubik (Display/Rounded) mają usunięty kerning, bo Unity go psuło. Nie podmieniaj ich na oryginały. Klawisze hubu: Tab telefon, I plecak, M mapa, J zlecenia, L dziennik. Build trafia do SideHustle-0.7-Windows, zrzuty do Playtest07, licencje kopiuje się do Licenses/. Następne kroki UI: test klawiatury i myszy na żywo, Contacts, reakcje NPC w rozmowie, zmiana klawiszy, proporcje inne niż 16:9.
 
 **Zacznij od [QUALITY_ROADMAP.md](QUALITY_ROADMAP.md).** Zachowuj stałe numery SH-001–100. Odhaczaj wyłącznie zakończone zadania po sprawdzeniu dowodu. Częściowe oznaczaj W TOKU. Przelicz podsumowanie i aktualizuj [QA](QA_REPORT.md) oraz [problemy](KNOWN_ISSUES.md) przy każdym etapie.
 

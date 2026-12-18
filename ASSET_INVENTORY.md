@@ -12,6 +12,7 @@ Odczyt wszystkich trzech plików binarnych do ostatniego bajtu potwierdził licz
 | `StreetLife.bytes` | 32 siatki, 40 491 wierzchołków, 22 686 trójkątów | `Tools/bake_streetlife.py` → `StreetModels.cs`. Miasto 13, restauracja 13, żywność 5, łódź 1. [Lista](LIFE-CREDITS.txt) |
 | `Residents.bytes` | 18 klipów, 1166 próbek pozy całego szkieletu, 23 kości, 30 Hz | `Tools/bake_motion.py` → `Resident.cs`. Strój i siatkę tworzy `Wardrobe.cs`. [Lista](MOTION-CREDITS.txt) |
 | `Leaves_NormalTree_C.png`, `Leaf_Pine_C.png`, `Leaves.png`, `Flowers.png` | Cztery pliki zgodne bajt po bajcie z katalogiem `Textures/` w ZIP Nature | Materiały roślinności. Podczas gry sprawdzić migotanie i koszt przezroczystości. |
+| `Display.ttf`, `Rounded.ttf` | Rubik Bold i Regular 1.100, Hubert & Fischer, SIL OFL 1.1, bez Reserved Font Name | Cały interfejs w stylu toon (0.7). Wersja zmodyfikowana: usunięte tabele GPOS/GDEF/DSIG, bo Unity źle rozmieszczało pary kerningowe. Licencja w [Rubik-OFL.txt](Rubik-OFL.txt). |
 | `Body.ttf`, `Title.ttf` | W metadanych TTF figurują Lato Bold 2.015 i Barlow Condensed ExtraBold Italic 1.408 | HUD i napisy w świecie. Oba pliki OFL w katalogu projektu. W rejestrze zachowano obie daty copyright Lato z TTF i dokumentu OFL. |
 | `CoastMenu.png`, `AppArt.png`, `Gear.png` | Ilustracje opisane w README jako wygenerowane. W kodzie widać ładowanie całości przez `Resources.Load`. | Ekran startowy, aplikacje i ekwipunek. Sprawdzić zgodność ikon ze sprzedażą i modelem trzymanym w dłoni. |
 | `Harbor.png` | Brak odwołania do tej nazwy w sprawdzonych wywołaniach `Resources.Load` | Sprawdzić powiązania przez GUID i raport budowania przed ewentualnym przeniesieniem. |
@@ -29,7 +30,7 @@ Przy tworzeniu prefabów w `Assets/Pinebay/Prefabs/` i wspólnych zasobów w `As
 | `Universal Animation Library[Standard]` i `Universal Animation Library 2[Standard]` | W każdej paczce `License.txt` i `README.txt`. Quaternius, CC0 1.0. |
 | `KayKit_Restaurant_Bits_1.0_FREE` | `License.txt` zawiera nazwisko Kay Lousberg, datę i odnośnik do CC0 1.0. |
 | `kit-cidade-lowpoly-main` | `LICENSE`, `CITATION.cff` i `README.md`. Kayque Rotondo i Cláudia Dias Roxinol, CC0 1.0. |
-| Fonty | [Lato-OFL.txt](Lato-OFL.txt) i [Barlow-OFL.txt](Barlow-OFL.txt), SIL OFL 1.1. Sprawdzić obecność obu dokumentów również w ZIP gry. |
+| Fonty | [Lato-OFL.txt](Lato-OFL.txt), [Barlow-OFL.txt](Barlow-OFL.txt) i [Rubik-OFL.txt](Rubik-OFL.txt), SIL OFL 1.1. Sprawdzić obecność wszystkich trzech dokumentów również w ZIP gry. |
 
 Rejestr dotyczy zawartości artystycznej. Przed publicznym wydaniem osobno sprawdzić informacje licencyjne bibliotek dołączonych do gracza Unity. Do paczki gry dołączyć rejestr, oba dokumenty OFL oraz trzy pliki z napisami. Po zmianie selekcji ponownie porównać rejestr z plikami generowanymi przez skrypty.
 

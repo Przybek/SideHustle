@@ -79,7 +79,7 @@ Both Standard libraries by [Quaternius](https://quaternius.com/animviewer.html) 
 
 ## Fonts
 
-Both fonts use the [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/). Keep the copyright notices and full license texts in [Lato-OFL.txt](Lato-OFL.txt) and [Barlow-OFL.txt](Barlow-OFL.txt) with redistributed copies. The project uses local filenames for both fonts. No changes to the typefaces are recorded.
+All three fonts use the [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/). Keep the copyright notices and full license texts in [Lato-OFL.txt](Lato-OFL.txt), [Barlow-OFL.txt](Barlow-OFL.txt) and [Rubik-OFL.txt](Rubik-OFL.txt) with redistributed copies. The project uses local filenames for all fonts. Lato and Barlow are unchanged. Rubik is modified as recorded below.
 
 ### Lato Bold · version 2.015
 
@@ -96,5 +96,13 @@ The font metadata and the accompanying license file carry different date ranges.
 [Barlow](https://github.com/jpt/barlow) by Jeremy Tribby, The Barlow Project Authors. Project file `Assets/Resources/Title.ttf`.
 
 > Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+
+### Rubik Bold and Rubik Regular · version 1.100
+
+[Rubik](https://github.com/googlefonts/rubik) by Hubert & Fischer, Hebrew by Meir Sadan. Project files `Assets/Resources/Display.ttf` (Bold) and `Assets/Resources/Rounded.ttf` (Regular), copied from the Windows font folder on 2026-12-19. The license field in each file names SIL OFL 1.1. Rubik carries no Reserved Font Name.
+
+**Modified version.** The GPOS, GDEF and DSIG tables were removed from both files. Unity's legacy font importer misplaced Rubik's class-based kerning pairs (for example T-r and V-a), so letters overlapped. Glyph outlines, metrics and names are unchanged. The modified files remain under OFL 1.1 and are imported in Unity under the names "Pinebay Display" and "Pinebay Rounded".
+
+> Copyright (c) 2015 by Hubert & Fischer. Hebrew characters (c) 2016 by Meir Sadan.
 
 The companion lists [CREDITS.txt](CREDITS.txt), [LIFE-CREDITS.txt](LIFE-CREDITS.txt) and [MOTION-CREDITS.txt](MOTION-CREDITS.txt) identify the original pack names used by the conversion tools.

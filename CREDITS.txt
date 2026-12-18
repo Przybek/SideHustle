@@ -23,4 +23,5 @@ CommonTree_1 CommonTree_2 Pine_2 Pine_4 Bush_Common_Flowers Rock_Medium_1 Fern_1
 Stylized Nature MegaKit textures
 Leaves_NormalTree_C, Leaf_Pine_C, Leaves, Flowers
 
-Fonts are covered by Barlow-OFL.txt and Lato-OFL.txt.
+Fonts are covered by Barlow-OFL.txt, Lato-OFL.txt and Rubik-OFL.txt.
+Rubik by Hubert & Fischer (Display.ttf, Rounded.ttf), modified: kerning tables removed.
