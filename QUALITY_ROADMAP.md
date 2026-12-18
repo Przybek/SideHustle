@@ -4,7 +4,7 @@
 
 | Gotowe | W toku | Otwarte bez wdrożenia |
 |---|---|---|
-| 28 | 58 | 14 |
+| 30 | 57 | 13 |
 
 Zaznaczenie oznacza sprawdzone kryterium w opisanym zakresie. Częściowe wdrożenia pozostają odznaczone. Numer SH jest stały. Po każdej sesji zaktualizuj właściwe wiersze, liczniki, [dowody QA](QA_REPORT.md), [usterki](KNOWN_ISSUES.md) i [stan prac](NEXT_SESSION.md).
 
@@ -202,7 +202,7 @@ Loop: discover an opportunity → decide → acquire the item → transport it �
 - [ ] **SH-074** `W TOKU` Let the player make mistakes, find great deals, take risks and use their own knowledge.
 - [ ] **SH-075** `W TOKU` Add limited-time opportunities, random world events and price differences between sellers.
 - [ ] **SH-076** `W TOKU` Let some tasks emerge from the world instead of from a mission list.
-- [ ] **SH-077** Balance the economy for many hours of progression. For example, there shouldn't be a guaranteed $2,500 watch on day one.
+- [ ] **SH-077** `W TOKU` Balance the economy for many hours of progression. For example, there shouldn't be a guaranteed $2,500 watch on day one. 0.6: zegarek pojawia się w 40% dni, niezweryfikowany daje $120, oryginał 12% za $2,400–4,800, wycena $150. Długi balans nie był mierzony.
 
 ### The first 30 minutes
 
@@ -233,13 +233,13 @@ Loop: discover an opportunity → decide → acquire the item → transport it �
 
 ## Step 6 — UI and UX
 
-- [ ] **SH-089** `W TOKU` Replace the "web app in the middle of the screen" look with a professional game UI.
-- [ ] **SH-090** `W TOKU` Use compact NPC dialogues that don't cover the world, with character animation and reactions.
-- [ ] **SH-091** `W TOKU` Give the pause menu a distinctive style.
+- [x] **SH-089** Replace the "web app in the middle of the screen" look with a professional game UI. 0.6: koniec kremowych modali z Close. Cieniowanie nad światem, naklejki, klawisze akcji, ekran wymiany z listą i inspekcją. Dowód: Playtest06 search, pawn, bag, ray, shop, map, cards.
+- [ ] **SH-090** `W TOKU` Use compact NPC dialogues that don't cover the world, with character animation and reactions. 0.6: dolny pas, maszyna do pisania, numerowane wybory 1–3, karta zlecenia. Brak reakcji i animacji postaci.
+- [x] **SH-091** Give the pause menu a distinctive style. 0.6: lewe cieniowanie, duży tytuł, nawigacja W/S i Enter, wspólny styl z ustawieniami. Dowód: pause.png.
 - [ ] **SH-092** `W TOKU` Make the phone a real gameplay tool, with smooth pull-out animations and these apps: Marketplace, Messages, Map, Contacts, Bank, Jobs, Listings and Item Info.
 - [x] **SH-093** Show items visually in the inventory.
-- [ ] **SH-094** `W TOKU` Keep notifications short, the HUD minimal, and typography, colors and icons consistent.
-- [ ] **SH-095** `W TOKU` Settings: volume, mouse sensitivity, FOV, camera shake and head bob, clear key bindings, and support for different resolutions.
+- [ ] **SH-094** `W TOKU` Keep notifications short, the HUD minimal, and typography, colors and icons consistent. 0.6: powiadomienie u góry, prompt przy celowniku, licznik gotówki z różnicą, pipsy torby. Wnętrza aplikacji telefonu nadal w starym stylu.
+- [ ] **SH-095** `W TOKU` Settings: volume, mouse sensitivity, FOV, camera shake and head bob, clear key bindings, and support for different resolutions. 0.6: dodano odwrócenie myszy, tryb okna i rozdzielczość. Brak zmiany klawiszy.
 - [x] **SH-096** Add a Credits / Third-Party Assets screen.
 
 ---

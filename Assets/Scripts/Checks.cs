@@ -14,7 +14,7 @@ public partial class Harbor{
         for(int i=0;i<4;i++)yield return null;
         yield return new WaitForEndOfFrame();
         var tex=ScreenCapture.CaptureScreenshotAsTexture();
-        var dir=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Playtest05"));
+        var dir=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Playtest06"));
         Directory.CreateDirectory(dir);
         File.WriteAllBytes(Path.Combine(dir,name+".png"),tex.EncodeToPNG());
         Destroy(tex);
@@ -68,6 +68,7 @@ public partial class Harbor{
         Must(state.finds.All(o=>o.source>0),"no street spawns");
         notice="";
         yield return Shot("town");
+        ScreenPage("pause");yield return new WaitForSecondsRealtime(.18f);yield return Shot("pause");ScreenPage("");
         Interact();yield return Shot("search");ScreenPage("");Request("take",1);Must(state.BagCount==1,"take");
         notice="";yield return new WaitForSecondsRealtime(.44f);yield return Shot("hands");
         var fan=new Find{id=++state.seq,kind=5,wear=80,bag=true};state.finds.Add(fan);HoldItem(fan.id);yield return new WaitForSecondsRealtime(.46f);yield return Shot("fan");state.finds.Remove(fan);HoldItem(1);ScreenPage("bag");yield return Shot("bag");
@@ -114,7 +115,7 @@ public partial class Harbor{
             Teleport(Desks[i]-Vector3.forward*side*5.6f);yaw=side==1?0:180;
             for(int j=0;j<39;j++)body.Move(V(0,-.038f,.1f*side));
             Look();Aim();Must(action=="store"&&target==i,"walk inside "+StoreNames[i]);
-            if(i==0){notice="";yield return Shot("mart");Interact();yield return Shot("shop");ScreenPage("");}
+            if(i==0){notice="";yield return Shot("mart");Interact();yield return new WaitForSecondsRealtime(1.6f);yield return Shot("shop");ScreenPage("");}
         }
         for(int i=0;i<Bins.Length;i++){
             int side=i==7||i==4||i==5||i==0?1:i==6?-1:0;
@@ -190,6 +191,8 @@ public partial class Harbor{
         var copy=JsonUtility.FromJson<TownState>(JsonUtility.ToJson(state));
         Must(copy.wallet==state.wallet&&copy.owned&&copy.builds.Count==2,"save roundtrip");
         var watch=state.finds.Find(o=>o.Watch);
+        if(watch==null){watch=new Find{id=++state.seq,source=8,kind=8,pos=Bins[7],wear=80,grade=TownState.WatchGrade()};state.finds.Add(watch);}
+        Must(new Find{kind=8}.Price==120,"unverified watch pays $120");
         state.Act("take",watch.id,watch.pos,Vector3.zero);
         state.Act("verify",watch.id,Pawn,Vector3.zero);
         Must(watch.checkedOut&&watch.Price==watch.grade,"appraisal");
@@ -198,7 +201,7 @@ public partial class Harbor{
         state.Act("sell",watch.id,Pawn,Vector3.zero);
         Must(state.wallet==cash+watch.grade,"single sale");
         state.hour=23.999f;state.Advance(1);
-        Must(state.day==2&&state.finds.Any(o=>o.Watch),"midnight restock");
+        Must(state.day==2&&state.finds.Count(o=>o.source>0)>=20,"midnight restock");
         var temp=Path.Combine(Application.temporaryCachePath,"pinebay-check-"+System.Guid.NewGuid().ToString()+".json");
         try{
             File.WriteAllText(temp,"{}");File.WriteAllText(temp+".next",JsonUtility.ToJson(new SaveSlot{town=state,position=pos,yaw=yaw}));
@@ -249,7 +252,7 @@ public partial class Harbor{
             Must(action=="neighbor"&&target==i,"meet "+NeighborNames[i]);
             yield return new WaitForSecondsRealtime(.32f);
             yield return Shot("meet"+i);
-            if(i==0){Interact();yield return Shot("ray");ScreenPage("");Request("errand",0);notice="";}
+            if(i==0){Interact();yield return new WaitForSecondsRealtime(1.8f);yield return Shot("ray");ScreenPage("");Request("errand",0);notice="";}
             if(i==1)Request("errand",1);
             if(i==3)Request("errand",2);
         }

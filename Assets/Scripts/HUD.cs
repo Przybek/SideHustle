@@ -16,7 +16,6 @@ public partial class Harbor {
     string[] pages={"bank","market","map","jobs","land","guide"};
     string[] swatches={"93f9d5","ffdc50","70c7fc","fc7f60","ca9fff","c3fb8d"};
     GUIStyle textStyle;
-    int bagPage;
     void LoadUI(){
         MakeAtlas();MakeWallpaper();
         appArt=Resources.Load<Texture2D>("AppArt");
@@ -44,12 +43,16 @@ public partial class Harbor {
         textStyle.wordWrap=true;
         GUI.Label(new Rect(x,y,w,h),s,textStyle);
     }
+    // Chunky sticker button: ink outline, hard drop shadow, condensed caps. Lifts on hover.
     bool Btn(float x,float y,float w,float h,string s,bool active=true,string tint=yellow,int size=19){
         var r=new Rect(x,y,w,h);
         bool over=r.Contains(Event.current.mousePosition);
-        Round(x,y+2,w,h,"121720",5,.53f);
-        Round(x,y,w,h,active?(over?"ffffff":tint):(over?"555d6c":dark2),5);
-        T(x+4,y,w-8,h,s,size,active?ink:foam,false,1);
+        float lift=over?-2:0;
+        Round(x-2,y+3,w+4,h+3,"05080e",8,.5f);
+        Round(x-2,y-2+lift,w+4,h+4,ink,8);
+        Round(x,y+lift,w,h,active?(over?"fff1c2":tint):(over?"4a5469":dark2),6);
+        if(active)Round(x+3,y+h-6+lift,w-6,3,"000000",2,.12f);
+        T(x+4,y+lift,w-8,h,s.ToUpperInvariant(),size+2,active?ink:(over?yellow:foam),true,1);
         bool click=GUI.Button(r,"",GUIStyle.none);
         if(click)Sound();return click;
     }
@@ -66,27 +69,18 @@ public partial class Harbor {
             if(drawn=="controls")ComfortMenu();
             if(notice.StartsWith("Cannot load"))T(440,710,787,52,notice,21,foam,true);
         }else if(drawn==""||drawn=="build")Hud();
+        else if(drawn=="pause")PauseMenu();
+        else if(drawn=="controls")ComfortMenu();
+        else if(drawn=="chat"||drawn=="neighbor"||drawn=="store"||drawn=="lot")Other();
+        else if(drawn=="search"||drawn=="bed"||drawn=="pawn"||drawn=="bench"||drawn=="bag")Items();
         else{
-            RectF(0,0,1440,810,"131825",(page=="phone"||IsApp(page)) ? .27f : .49f);
-            if(page=="controls")ComfortMenu();
-            else if(page=="map")MapApp();
+            RectF(0,0,1440,810,"0d1420",(page=="phone"||IsApp(page)) ? .22f : .45f);
+            if(page=="map")MapApp();
             else if(page=="phone"||IsApp(page))Phone();
-            else if(page=="store")Store();
-            else if(page=="search"||page=="bed"||page=="pawn"||page=="bench"||page=="bag")Items();
             else if(page=="slots"||page=="blackjack")CasinoUI();
             else Other();
         }
-        if(Time.unscaledTime<toastUntil&&inGame&&notice!=""){
-            float left=toastUntil-Time.unscaledTime;
-            bool inWorld=page==""||page=="build";
-            float y=inWorld?(markerName==""?509:467):22;
-            float w=455,x=(inWorld?22:(page=="phone"||IsApp(page))?64:491)-89*(1-Mathf.SmoothStep(0,1,Mathf.Min(left,2.55f-left)*6));
-            Round(x,y+3,w,51,ink,6,.35f);
-            Round(x,y,w,51,ink,6,.95f);
-            bool sale=notice.StartsWith("Sold");
-            Disc(x+26,y+25,29,sale?mint:yellow,sale?"$":"!",19,ink);
-            T(x+52,y,w-62,51,notice,17,foam);
-        }
+        Notice();
     }
     bool Sticker(float x,float y,float w,string s,string color){
         var r=new Rect(x,y,w,63);
@@ -105,9 +99,9 @@ public partial class Harbor {
         if(Sticker(76,548,301,"LOCAL CO-OP",foam)){status="";ScreenPage("lan");}
         if(Sticker(76,635,181,"QUIT",coral))Application.Quit();
         GUI.matrix=saved;
-        if(Btn(1041,735,172,46,"Controls",false))ScreenPage("controls");
+        if(Btn(1041,735,172,46,"Settings",false))ScreenPage("controls");
         if(Btn(1225,735,158,46,"Credits",false))ScreenPage("credits");
-        T(55,750,570,34,"PINEBAY    •    0.5",18,foam,true);
+        T(55,750,570,34,"PINEBAY    •    0.6",18,foam,true);
     }
     void Lan(){
         Round(58,90,565,627,dark,31);
@@ -123,7 +117,6 @@ public partial class Harbor {
         T(97,565,480,50,status,17,coral);
         if(Btn(97,631,158,47,"Back",false)){StopNet();ScreenPage("menu");}
     }
-    bool Ticket=>page=="neighbor"||page=="search"||page=="bed"||page=="pawn"||page=="bench"||page=="bag"||page=="store"||page=="lot"||page=="chat"||page=="pause";
     void ShadowText(float x,float y,float w,float h,string s,int size,string col,int align=2){
         T(x+2,y+3,w,h,s,size,ink,true,align);
         T(x-1,y-1,w,h,s,size,ink,true,align);
@@ -134,7 +127,7 @@ public partial class Harbor {
         if(markerName=="Pickup")marker=state.truck;
         if(markerName!=""&&Distance(marker)<(markerName=="Pickup"?3.2f:2))markerName="";
         Mini();
-        ShadowText(1081,19,325,53,Cash(state.wallet),43,"fff5cf");
+        CashCorner();
         if(Online)ShadowText(32,23,470,34,client?"CREW   /   GUEST":"HOST    "+address+"     PIN "+code,19,foam,0);
         if(Driving){
             Round(1194,668,219,116,ink,9,.93f);
@@ -152,134 +145,43 @@ public partial class Harbor {
             return;
         }
         if(state.BagCount>0){
-            string bag="BAG    "+state.BagCount+" / "+state.Capacity;
-            ShadowText(1132,73,272,26,bag,19,foam);
+            int cap=state.Capacity;
+            ShadowText(1406-cap*15-46,72,44,26,"BAG",16,mint,0);
+            for(int i=0;i<cap;i++)Round(1406-(cap-i)*15,79,11,11,i<state.BagCount?yellow:foam,3,i<state.BagCount?1:.35f);
         }
-        Disc(720,405,8,ink);Disc(720,405,5,foam);
+        if(prompt==null||page=="build"){Disc(720,405,7,ink,"",15,foam);Disc(720,405,4,foam);}
         if(page=="build"){
             bool valid=state.Buildable(placement,blueprint,pos)&&state.wallet>=prices[blueprint];
-            Round(303,669,834,105,ink,7,.96f);
-            T(315,674,810,50,Goods.builds[blueprint].ToUpper()+"    /    "+Cash(prices[blueprint])+(valid?"     READY":"     CANNOT PLACE"),31,valid?mint:coral,true,1);
-            T(313,723,814,40,"1–8    Select       R    Rotate       Left click    Build       Right click    Salvage       B    Done",17,foam,false,1);
+            Shade(new Rect(0,600,1440,210),false);
+            ShadowText(0,664,1440,48,Goods.builds[blueprint].ToUpperInvariant()+"    "+Cash(prices[blueprint])+(valid?"":"    •    CANNOT PLACE"),34,valid?yellow:coral,1);
+            float hx=330;
+            Hint(ref hx,728,"1–8","Select");Hint(ref hx,728,"R","Rotate");Hint(ref hx,728,"LMB","Build",KeyCode.None,true);Hint(ref hx,728,"RMB","Salvage");Hint(ref hx,728,"B","Done");
         }else if(prompt!=null)Prompt(action=="drive"?"F":"E",prompt,aimLabel);
     }
+    // Interaction prompt hugs the crosshair like a world label: key cap, verb, then the detail line.
     void Prompt(string key,string label,string note){
-        int keySize=key.Length==1?34:67;
-        textStyle.font=bodyFont;textStyle.fontSize=19;
-        float w=Mathf.Clamp(textStyle.CalcSize(new GUIContent(label)).x+keySize+48,note==null?175:390,535);
-        float x=720-w/2,y=note==null?694:661;
-        Round(x,y+3,w,54,ink,6,.45f);
-        Round(x,y,w,54,ink,6,.94f);
-        Round(x+10,y+10,keySize,34,yellow,5);
-        T(x+10,y+10,keySize,34,key,keySize==34?22:17,ink,true,1);
-        T(x+keySize+24,y,w-keySize-31,54,label,19);
-        if(note!=null){
-            Round(x+7,y+57,w-14,32,ink,4,.86f);
-            T(x+10,y+57,w-20,32,note,16,foam,false,1);
-        }
+        bool low=Driving;
+        float kw=Mathf.Max(32,Measure(key,key.Length==1?19:15,true)+18);
+        float lw=Measure(label,22,false);
+        float nw=note==null?0:Measure(note,17,false);
+        float w=Mathf.Max(kw+14+lw,nw)+34,x=720-w/2,y=low?690:432;
+        float rise=6*(1-Mathf.SmoothStep(0,1,(Time.unscaledTime-promptAt)*8));
+        y+=rise;
+        Round(x,y,w,note==null?46:74,"0d1420",12,.62f);
+        KeyCap(x+17,y+8,key,true,32);
+        Say(x+17+kw+14,y,lw+10,48,label,22);
+        if(note!=null)T(x+17,y+42,w-30,28,note,17,mint);
+        if(label!=lastPrompt){lastPrompt=label;promptAt=Time.unscaledTime;}
     }
+    string lastPrompt="";float promptAt;
+    // Casino tables: dark felt with a sticker header. ESC leaves, no window chrome.
     void Panel(string heading,string tag){
-        bool ticket=Ticket;
-        Round(247,106,952,613,ink,9,.6f);
-        Round(245,99,950,612,ticket?paper:"352337",9);
-        if(ticket){
-            RectF(245,105,950,74,ink);
-            RectF(245,99,950,7,orange);
-            Disc(291,141,42,yellow,heading.Substring(0,1),25,ink);
-            T(331,104,731,71,heading,40,foam,true);
-            T(285,180,866,46,tag,18,ink);
-            for(int i=0;i<78;i++)RectF(253+i*12,228,7,1,"928879");
-        }else{
-            T(283,108,780,70,heading,43,yellow,true);
-            T(285,176,866,46,tag,19,foam);
-            for(int i=0;i<30;i++)Disc(270+i*31,229,4,yellow);
-        }
-        if(Btn(1067,121,96,39,"Close",true,foam,16))ScreenPage("");
-    }
-    void Other(){
-        if(page=="lot"){
-            Panel("LOT 07    /    HARBOR VIEW","19 x 19 m    •    Residential    •    Freehold");
-            T(286,286,855,86,"$800",71,teal,true);
-            T(286,380,810,100,"Build your own cabin, repair gear at a workbench and add storage. A shed unlocks six extra bag slots.",25,ink);
-            if(Btn(286,566,325,62,"Purchase with cash")){Request("lot");ScreenPage("");}
-        }else if(page=="neighbor")NeighborDialog();
-        else if(page=="chat"){
-            Panel(locals[selected].ToUpper(),"Local resident   /   Pinebay");
-            T(290,274,839,168,tips[selected],32,ink);
-            if(Btn(290,574,250,57,"See you around"))ScreenPage("");
-        }else if(page=="pause"){
-            Panel(Online?"CREW MENU":"PAUSED",Online?"The town stays live while connected.":"Pinebay   /   "+state.Clock+"    •    Day "+state.day);
-            T(286,256,853,78,"WASD   Move     Shift   Sprint     Space   Jump     E   Interact     Tab   Phone\nI   Bag     M   Map     B   Build     H   Stow / show     Q   Cycle gear     F11   Fullscreen",19,ink);
-            T(286,356,836,73,"Press E to search or open the truck bed. G loads your bag. F gets you in or out. Hold Space to brake. Park by Pine Pawn to sell your haul.",20,ink);
-            if(Btn(286,483,346,56,"Resume"))ScreenPage("");
-            if(Btn(286,620,346,52,mute?"F8    Turn audio on":"F8    Mute audio",false))ToggleSound();
-            if(Btn(286,554,346,54,client?"Leave town":"Save and return to menu",false))ExitTown();
-            if(Btn(658,620,322,52,"Controls & sound",false))ScreenPage("controls");
-            if(server!=null)T(658,483,470,96,"Host   "+address+"    PIN   "+code+"\n"+(peers.Count+1)+" / 4 players",21,teal);
-        }
-    }
-    void Store(){
-        int k=selected;
-        string[] info={
-            "The field bag adds three slots. Surplus boxes contain one used item each. Three boxes per day.",
-            "Haul four extra items with a bed rack. A respray cycles through five body colors.",
-            "Move cash between your wallet and savings. Savings earn 1% at midnight.",
-            "Skip ahead to 8 AM tomorrow. The whole crew sleeps and all FREE crates restock.",
-            "Change the music speed or sell the first guitar, amp or speaker in your bag for twice its value.",
-            "Bring worn gear. We'll restore the first eligible item in your bag to 100% condition.",
-            "Park within 18 m. We'll take the first three items in your truck and add a $110 bonus."};
-        string[] first={state.satchel?"Bag equipped":"Field bag    $135",state.rack?"Rack installed":"Cargo rack    $280","Deposit all","Sleep    $50","Remix    $22","Repair    $32","Sell 3 items"};
-        string[] second={"Surplus    $65","Respray    $45","Withdraw all","","Trade audio","",""};
-        Panel(StoreNames[k].ToUpper(),Cash(state.wallet)+" cash     •     "+(k==2?"Savings   "+Cash(state.bank):k==4?Tracks[state.radioMode]:"Pinebay"));
-        Icon(289,271,242,new[]{-1,9,6,11,3,1,-1}[k]);
-        T(576,264,551,230,info[k],26,ink);
-        if(Btn(291,586,373,63,first[k]))Request("shop",0);
-        if(second[k]!=""&&Btn(685,586,374,63,second[k],true,mint))Request("shop",1);
-    }
-    void Items(){
-        bool pawn=page=="pawn",repair=page=="bench",bed=page=="bed",search=page=="search";
-        bool near=state.InPawnZone;
-        string label=search?BinNames[selected].ToUpper():bed?"TRUCK BED":pawn?"PINE PAWN":repair?"WORKBENCH":"CREW BAG";
-        string info="Bag   "+state.BagCount+"/"+state.Capacity+"      Bed   "+state.CargoCount+"/"+state.CargoMax;
-        if(pawn)info+="      Order    "+Goods.list[state.job].name+"    "+Cash(state.Reward);
-        else if(search)info+="      Restocks at midnight";
-        else info+="      Cash   "+Cash(state.wallet);
-        Panel(label,info);
-        var bag=state.finds.Where(x=>search?x.source==selected+1:x.bag||x.cargo&&(bed||pawn&&near)).OrderByDescending(x=>x.cargo).ToList();
-        if(bag.Count==0)T(285,303,862,100,search?"Picked clean. Try another location on GoMaps.":"Search FREE crates at clearouts, the salvage yard or the ranger cabin.",26,ink);
-        if(bagPage*6>=bag.Count)bagPage=0;
-        int n=0;
-        foreach(var o in bag.Skip(bagPage*6).Take(6)){
-            float x=282+(n%2)*445,y=239+128*(n/2);n++;
-            Round(x,y,431,119,"e4d7b8",4);
-            Icon(x+11,y+11,96,o.kind);
-            T(x+119,y+4,303,35,o.Name,19,ink);
-            T(x+119,y+36,296,29,(o.cargo?"BED   ":"")+o.Info+"    "+Cash(o.Price),16,o.Watch?"99461e":teal);
-            if(pawn){
-                if(o.kind==state.job&&Btn(x+119,y+70,147,36,"Order "+Cash(state.Reward),true,mint,16)){Request("job",o.id);break;}
-                if(o.Watch&&!o.checkedOut&&Btn(x+119,y+70,147,36,"Verify $150",true,mint,16)){Request("verify",o.id);break;}
-                if(Btn(x+279,y+70,134,36,"Sell",true,yellow,17)){Request("sell",o.id);break;}
-            }else if(repair){
-                if(!o.Watch&&o.wear<100&&Btn(x+119,y+70,184,36,"Repair   $15",true,mint,17))Request("fix",o.id);
-            }else if(search||bed){
-                if(Btn(x+119,y+70,197,36,search?"Pack":o.cargo?"Unload":"Load",true,o.cargo?mint:yellow,18)){
-                    Request(search?"take":o.cargo?"unload":"load",o.id);break;
-                }
-            }else if(!Driving&&Btn(x+119,y+70,143,36,"Drop",false,yellow,17)){
-                var front=pos+Quaternion.Euler(0,yaw,0)*Vector3.forward*1.35f;
-                Request("drop",o.id,Physics.Linecast(pos+Vector3.up,front+Vector3.up)?pos:front);break;
-            }
-        }
-        int count=(bag.Count+5)/6;
-        if(count>1&&Btn(284,633,187,47,"Next   "+(bagPage+1)+" / "+count,false))bagPage=(bagPage+1)%count;
-        if(pawn&&state.CargoCount>0){
-            if(near){
-                if(Btn(621,634,530,47,"Sell truckload   "+Cash(state.CargoValue)+(state.CargoCount>=4?"   + $75 bonus":"")))Request("sellbed");
-            }else T(597,630,550,48,"Park outside to sell your truckload",19,ink,false,2);
-        }
-        if(bed&&Btn(836,634,315,47,"Load bag",true,mint))Request("loadall");
-        if(search&&Btn(836,634,315,47,"Track pickup",false))Track("Pickup",state.truck);
-        if(!pawn&&!repair&&!bed&&!search&&Btn(871,633,281,47,"Track Pine Pawn",false))Track("Pine Pawn",Pawn);
+        Round(247,106,952,613,"05080e",14,.5f);
+        Round(245,99,950,612,"161d2a",14,.97f);
+        Decal(272,70,heading,34,yellow,ink,-2);
+        T(286,168,866,46,tag,19,foam);
+        float hx=1050;
+        if(Hint(ref hx,676,"ESC","Leave"))ScreenPage("");
     }
     Texture2D wallpaper;
     void MakeWallpaper(){
@@ -307,7 +209,8 @@ public partial class Harbor {
     }
     void Phone(){
         var saved=GUI.matrix;
-        GUI.matrix=saved*Matrix4x4.Translate(V(508,27,0))*Matrix4x4.Scale(V(.91f,.925f,1));
+        float slide=1-Ease(phoneAt,6);
+        GUI.matrix=saved*Matrix4x4.Translate(V(508+30*slide,27+260*slide*slide,0))*Matrix4x4.Scale(V(.91f,.925f,1))*Matrix4x4.Translate(V(720,405,0))*Matrix4x4.Rotate(Quaternion.Euler(0,0,6*slide))*Matrix4x4.Translate(V(-720,-405,0));
         Round(435,12,570,793,"0b161f",58);
         Round(440,17,560,783,"6f7988",53);
         Round(444,21,552,775,"070d18",50);Round(453,30,534,757,page=="phone"?"182032":dark,44);
@@ -372,7 +275,7 @@ public partial class Harbor {
             T(480,285,470,196,"A 19 x 19 m lot in "+Borough.Area(Lot)+".\n\nA workbench lets you repair gear. Storage sheds unlock a 12-slot bag. Press B to build.\n\nStructures    "+state.builds.Count,21);
             if(Btn(480,578,470,55,"Track lot"))Track("Lot 07",Lot);
         }else if(page=="guide"){
-            T(480,188,468,421,"AUREMONT MARINER\nOriginals sell for $15,000 to $40,000.\nReplicas are worth only $35.\n\nSell unverified for $2,500 or pay Pine Pawn $150 to check the serial.\n\nLook in the ranger cabin. New items appear at midnight.\n\nCrew net worth     "+Cash(state.Worth),21);
+            T(480,188,468,421,"AUREMONT MARINER\nOriginals fetch $2,400 to $4,800. Most are replicas worth $35.\n\nPine Pawn pays $120 for an unverified serial, or checks it for $150.\n\nSometimes one turns up at the ranger cabin. Crates restock at midnight.\n\nCrew net worth     "+Cash(state.Worth),21);
         }
         if(Btn(480,704,476,48,page=="phone"?"Close phone":"Home",false))ScreenPage(page=="phone"?"":"phone");
         Round(644,767,153,6,"e4ecfc",3);GUI.matrix=saved;

@@ -175,21 +175,19 @@ public partial class Harbor {
             quote=smallTalk+" "+NeighborNames[stop]+(running?" is waiting for you. I'll mark the spot.":" could use a hand with a delivery. Want directions?");
         }
         if(paid)quote="That's a wrap for today. Come back tomorrow and we'll put you to work again.";
-        Panel(NeighborNames[site].ToUpper(),Borough.Area(NeighborSites[site])+"    /    "+(running?"Crew delivery":"Neighborhood jobs"));
-        T(285,246,860,111,quote,25,ink);
-        RectF(285,374,870,155,"e6d9bb");
-        RectF(285,374,6,155,teal);
-        T(310,382,565,53,job.title.ToUpper(),34,ink,true);
-        T(862,382,270,53,paid?"PAID":Cash(job.fee),33,teal,true,2);
-        T(310,438,520,36,job.Route,21,ink);
-        if(!paid)T(827,438,305,36,TipLabel(index),19,teal,false,2);
-        string detail=running?"Next stop   /   "+NeighborNames[stop]:"The tip timer starts when you take the job.";
-        if(index==1)detail="Park the pickup within 25 m of Mo and Leon. The amp rides on the roof.";
-        if(paid)detail="Open QuickJob to check other orders.";
-        T(310,477,818,40,detail,18,park?"a63b25":ink);
+        Dialogue(NeighborNames[site],Borough.Area(NeighborSites[site])+"    /    "+(running?"Crew delivery":"Neighborhood jobs"),quote);
+        CardFrame(940,468,392,204,2);
+        T(964,486,250,44,job.title.ToUpperInvariant(),30,ink,true);
+        T(1180,486,130,44,paid?"PAID":Cash(job.fee),30,paid?"8b8478":teal,true,2);
+        T(964,530,346,30,job.Route,19,ink);
+        string legText=paid?"Back tomorrow":running?"Stop "+(leg+1)+" of 3    /    "+NeighborNames[stop]:"3 stops    /    tip timer starts on accept";
+        T(964,562,346,30,legText,17,ink);
+        if(!paid)T(964,594,346,30,park?"Park the pickup within 25 m":TipLabel(index),18,park?orange:teal,true);
+        if(!paid&&running&&state.TipLeft>0)Bar(964,632,346,9,state.TipLeft/job.hours,orange,.18f);
         if(!paid){
-            string label=park?"Find pickup":!right?"Find "+NeighborNames[stop]:leg==0?"Take the job":leg==1?(needsTruck?"Load stage amp":"Collect "+job.parcel.ToLower()):"Deliver for "+Cash(job.fee+(state.TipLeft>0?job.tip:0));
-            if(Btn(285,567,359,65,label,true,yellow,21)){
+            string label=park?"Find pickup":!right?"Find "+NeighborNames[stop]:leg==0?"Take the job":leg==1?(needsTruck?"Load stage amp":"Collect "+job.parcel.ToLower()):"Deliver";
+            string pay=right&&!park&&leg==2?Cash(job.fee+(state.TipLeft>0?job.tip:0)):right&&!park&&leg==0?Cash(job.fee):"";
+            if(Choice(label,pay,true,KeyCode.E)){
                 if(park)Track("Pickup",state.truck);
                 else if(!right)TrackNeighbor(stop);
                 else {
@@ -200,8 +198,8 @@ public partial class Harbor {
                 }
             }
         }
-        if(Btn(paid?285:666,567,233,65,"QuickJob",false)){pawnOrders=false;ScreenPage("jobs");}
-        if(Btn(920,567,235,65,"See you",false))ScreenPage("");
+        if(Choice("Open QuickJob","",true,KeyCode.J)){pawnOrders=false;ScreenPage("jobs");}
+        if(Choice("See you"))ScreenPage("");
     }
     void NeighborChecks(){
         var s=TownState.Fresh();

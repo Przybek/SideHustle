@@ -1,3 +1,16 @@
+# Pinebay · 0.6 UI pass
+
+18.12.2026 · na bazie 70794fd · build w SideHustle-0.6-Windows (0.5 zachowane) · dowody w Playtest06 (p1.log, p2.log, PNG).
+
+| Próba | Wynik |
+|---|---|
+| Kompilacja przez Unity MCP | 0 błędów, 0 ostrzeżeń projektu po poprawce nazwy LotOffer. Scena Pinebay nie była brudna przed buildem. |
+| Windows --playtest 1 | 113 PASS, 0 FAIL, wyjście 0. Ocena obrazu: cieniowanie dialogu rysowało się u góry ekranu (błąd RotateAroundPivot przy skalowanej macierzy GUI). Ceny wyborów za daleko w prawo. |
+| Windows --playtest 2 | 113 PASS, 0 FAIL, wyjście 0. Po poprawce: ray.png i shop.png z widocznym NPC, pełnym tekstem i cenami przy wyborach. Obejrzano search, pawn, bag, pause, controls, map, cards, town, built. |
+| Ekonomia zegarka | Nowe testy: niezweryfikowany zegarek $120, wycena i jednokrotna sprzedaż, restock bez gwarancji zegarka. |
+
+Ograniczenia: ocena wyłącznie z kadrów i logu. Bez sesji z ludźmi, bez sprawdzenia klawiatury na żywo (klawisze 1–3, E, W/S, G, O, V, T czytane w przebiegu Layout). Bez testu na monitorach innych niż 16:9.
+
 # Pinebay · testy 0.5 Foundations
 
 18.12.2026 · kod 91e354f · Unity 6000.3.2f1 URP · Windows x64 · D3D11 · GeForce RTX 4060 Ti.

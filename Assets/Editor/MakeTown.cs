@@ -69,7 +69,7 @@ public static class MakeTown
         var loaded=UnityEngine.SceneManagement.SceneManager.GetSceneByPath("Assets/Pinebay.unity");
         if(loaded.IsValid() && loaded.isDirty)throw new System.InvalidOperationException("Save Pinebay.unity before building.");
         Prepare();
-        string dir=Path.GetFullPath("../SideHustle-0.5-Windows");
+        string dir=Path.GetFullPath("../SideHustle-0.6-Windows");
         Directory.CreateDirectory(dir);
         var report=BuildPipeline.BuildPlayer(new[]{"Assets/Pinebay.unity"},dir+"/Side Hustle.exe",BuildTarget.StandaloneWindows64,BuildOptions.None);
         if(report.summary.result!=BuildResult.Succeeded)throw new System.Exception(report.summary.result.ToString());

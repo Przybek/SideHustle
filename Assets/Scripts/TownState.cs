@@ -10,7 +10,7 @@ using System.Linq;
     public bool bag, cargo, checkedOut, repaired;
     public string Name => Goods.list[kind].name;
     public bool Watch => kind==8;
-    public int Price => Watch ? (checkedOut ? grade : 2500) : Mathf.RoundToInt(Goods.list[kind].price * wear/100f);
+    public int Price => Watch ? (checkedOut ? grade : 120) : Mathf.RoundToInt(Goods.list[kind].price * wear/100f);
     public string Info => Watch ? (checkedOut ? (grade<500?"Replica":"Certified original"):"Unverified serial") : wear+"% condition";
 }
 public static class Goods {
@@ -59,13 +59,16 @@ public static class Goods {
     }
     public static readonly Vector3[] Bins={new Vector3(19.8f,0,-21.5f),Yard+new Vector3(0,0,3),Yard+new Vector3(-6,0,-2),Yard+new Vector3(6,0,-6),Pier,new Vector3(280,0,96),new Vector3(360,0,-160),new Vector3(-120,0,-288),new Vector3(200,0,-224)};
     public static readonly string[] BinNames={"Moving day","Salvage intake","Parts bin","Estate lot","Lost freight","Oak St. giveaway","Garage clearout","Ranger cabin","Camp lockers"};
+    // 12% originals at $2,400-4,800, the rest $35 replicas. Unverified sale pays $120, appraisal costs $150.
+    public static int WatchGrade()=>UnityEngine.Random.value<.12f?UnityEngine.Random.Range(24,49)*100:35;
     public void StockYard(){
         finds.RemoveAll(o=>o.source>0);
         int[][] pools={new[]{0,1,12},new[]{4,5,7,10},new[]{9,15,1},new[]{2,11,16},new[]{6,15,17,14},new[]{3,12,4,10},new[]{9,5,7},new[]{13,11,8},new[]{2,3,14,6}};
         for(int i=0;i<Bins.Length;i++)for(int j=0;j<pools[i].Length;j++){
             int k=pools[i][j];
             if(k!=8&&i>0&&UnityEngine.Random.value<.32f)k=pools[i][UnityEngine.Random.Range(0,i==7?2:pools[i].Length)];
-            finds.Add(new Find{id=++seq,source=i+1,kind=k,pos=Bins[i],wear=UnityEngine.Random.Range(37,99),grade=k==8?(UnityEngine.Random.value<.78f?35:UnityEngine.Random.Range(15000,40001)):0});
+            if(k==8&&UnityEngine.Random.value>.4f)k=11; // SH-077: the Mariner turns up on some days, not every day
+            finds.Add(new Find{id=++seq,source=i+1,kind=k,pos=Bins[i],wear=UnityEngine.Random.Range(37,99),grade=k==8?WatchGrade():0});
         }
     }
     public void Advance(float dt){

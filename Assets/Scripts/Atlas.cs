@@ -157,28 +157,30 @@ public partial class Harbor {
         bool shops=mapTab==1,loot=mapTab==2;
         Vector3[] places=shops?Desks:loot?Bins:new[]{Pawn,Table,Lot,Yard,Pier,state.truck};
         string[] names=shops?StoreNames:loot?BinNames:new[]{"Pine Pawn","Lucky Gull","Lot 07","Salvage","Pier","Pickup"};
-        Round(73,57,1294,708,ink,10,.64f);
-        Round(73,50,1294,708,paper,10);
-        RectF(78,55,1284,73,ink);
-        Disc(120,91,42,yellow,"M",27,ink);
-        T(156,54,410,73,"PINEBAY   /   STREET MAP",34,foam,true);
-        T(724,54,432,73,Borough.Area(pos)+"     "+state.Clock,20,foam,false,2);
-        if(Btn(1184,71,160,41,"Close map",true,foam,17))ScreenPage("");
-        Atlas(new Rect(87,138,788,606),Vector3.zero,.86f,false,places,names);
+        float lift=14*(1-EaseIn);
+        Round(81,141+lift,802,620,"05080e",12,.5f);
+        Round(80,131+lift,802,620,ink,12);
+        Decal(92,52+lift,"PINEBAY STREET MAP",34,yellow,ink,-2);
+        ShadowText(724,62+lift,630,40,(Borough.Area(pos)+"     "+state.Clock).ToUpperInvariant(),21,foam);
+        Round(884,131+lift,476,620,"0d1420",12,.9f);
+        Atlas(new Rect(87,138+lift,788,606),Vector3.zero,.86f,false,places,names);
         for(int i=0;i<3;i++)if(Btn(894+i*153,143,145,44,new[]{"Town","Shops","Finds"}[i],mapTab==i,yellow,18))mapTab=i;
         for(int i=0;i<places.Length;i++){
             float y=202+i*53;
             var hit=new Rect(894,y,451,51);
             bool empty=loot&&!state.finds.Exists(o=>o.source==i+1);
-            if(hit.Contains(Event.current.mousePosition))RectF(894,y,451,51,"fffbec");
-            Disc(915,y+25,29,names[i]==markerName?orange:ink,(i+1).ToString(),18);
-            T(944,y,310,51,names[i]+(empty?"  •  empty":""),18,empty?"76716a":ink);
-            T(1257,y,81,51,RoundToInt(Distance(places[i]))+" m",17,ink,false,2);
-            RectF(894,y+51,451,1,"bcb39e");
+            bool on=hit.Contains(Event.current.mousePosition);
+            if(on)Round(890,y+1,462,49,yellow,6);
+            Disc(915,y+25,29,names[i]==markerName?orange:on?ink:"f5eace",(i+1).ToString(),18,names[i]==markerName||on?foam:ink);
+            T(944,y,310,51,names[i]+(empty?"  •  empty":""),19,on?ink:empty?"7c818b":foam,!empty);
+            T(1257,y,81,51,RoundToInt(Distance(places[i]))+" m",17,on?ink:mint,false,2);
+            RectF(894,y+51,451,1,"2b3547");
             if(GUI.Button(hit,"",GUIStyle.none)){Sound();Track(names[i],places[i]);}
         }
-        if(markerName=="")T(895,690,455,40,"Choose a destination to set a waypoint.",17,ink);
+        if(markerName=="")T(895,690,455,40,"Choose a destination to set a waypoint.",17,sub);
         else if(Btn(894,689,451,43,"Clear   /   "+markerName,false))markerName="";
+        float hx=1180;
+        if(Hint(ref hx,768,"ESC","Close"))ScreenPage("");
     }
 }
 

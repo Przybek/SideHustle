@@ -65,7 +65,9 @@ public partial class Harbor:MonoBehaviour {
     }
     void ScreenPage(string name){
         if(page=="controls"&&name!="controls")SaveControls();
-        page=name;bagPage=0;
+        if((name=="phone"||IsApp(name))&&!(page=="phone"||IsApp(page)))phoneAt=Time.unscaledTime;
+        if(name!=page)pick=0;
+        page=name;openedAt=Time.unscaledTime;openedFrame=Time.frameCount;pauseIndex=0;
         if(name!=""){walkVelocity=Vector3.zero;jumpUntil=-1;}
         bool locked=name==""||name=="build";
         Cursor.visible=!locked;
@@ -184,7 +186,7 @@ public partial class Harbor:MonoBehaviour {
     void MovePlayer(){
         float dt=Time.deltaTime;
         yaw+=Input.GetAxisRaw("Mouse X")*2.15f*sensitivity;
-        pitch=Mathf.Clamp(pitch-Input.GetAxisRaw("Mouse Y")*2.15f*sensitivity,-83,86);
+        pitch=Mathf.Clamp(pitch-Input.GetAxisRaw("Mouse Y")*2.15f*sensitivity*(invertY?-1:1),-83,86);
         var move=Quaternion.Euler(0,yaw,0)*Vector3.ClampMagnitude(V(Input.GetAxisRaw("Horizontal"),0,Input.GetAxisRaw("Vertical")),1);
         bool run=Input.GetKey(KeyCode.LeftShift);
         move*=run?7.1f:4.15f;
