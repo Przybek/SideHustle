@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Collections.Generic;
 using System.Linq;
 using static UnityEngine.Mathf;
@@ -164,23 +164,7 @@ public partial class Scenery {
                 Handle(t,.354f);
                 break;
             }
-            case "radio":{
-                string shell=k==0?"d9443c":"e87522";
-                Box(t,0,.204f,0,.687f,.408f,.251f,shell);
-                Box(t,0,.325f,-.133f,.616f,.099f,.031f,ivory);
-                Box(t,0,.326f,-.152f,.584f,.069f,.014f,ink);
-                for(int i=-10;i<=10;i++)Box(t,i*.026f,.341f,-.161f,.005f,i%5==0?.034f:.017f,.004f,ivory);
-                Box(t,.067f,.327f,-.164f,.012f,.071f,.004f,red);
-                Box(t,-.081f,.143f,-.133f,.457f,.213f,.015f,ink);
-                for(int i=-2;i<=2;i++)Box(t,-.081f,.143f+i*.04f,-.149f,.452f,.014f,.019f,brass);
-                for(int j=0;j<2;j++){
-                    Cap(t,.235f,.087f+j*.118f,-.125f,.054f,.04f,ink);
-                    Cap(t,.235f,.087f+j*.118f,-.165f,.038f,.013f,ivory);
-                }
-                Beam(t,V(.196f,.368f,.081f),V(.348f,.66f,.081f),.013f,chrome);
-                Handle(t,.406f);
-                break;
-            }
+            case "radio": PortableRadio(t,k); break;
             case "tv":{
                 Box(t,0,.274f,0,.736f,.484f,.453f,k==4?leather:steel);
                 Box(t,0,.28f,-.232f,.709f,.45f,.019f,ink);
@@ -206,14 +190,68 @@ public partial class Scenery {
             }
         }
     }
+    void PortableRadio(Transform t,int kind){
+        string shell=kind==0?"d9443c":"e87522";
+        // The narrow sides and rounded shoulders stand out once the player turns it.
+        Box(t,0,.204f,0,.615f,.408f,.25f,shell);
+        for(int s=-1;s<=1;s+=2){
+            Box(t,s*.3255f,.204f,0,.036f,.336f,.25f,shell);
+            for(int y=0;y<2;y++)
+                Cap(t,s*.3075f,.036f+.336f*y,.124f,.036f,.248f,shell,12);
+            Box(t,.343f*s,.204f,.043f,.004f,.307f,.009f,ink);
+            Box(t,.126f*s,.448f,0,.032f,.093f,.043f,chrome);
+            Box(t,.126f*s,.412f,0,.053f,.011f,.064f,ink);
+        }
+        Limb(t,V(-.149f,.493f,0),V(.149f,.493f,0),.026f,leather,1);
+        for(int s=-1;s<=1;s+=2)
+            Limb(t,V(s*.101f,.493f,0),V(s*.116f,.493f,0),.028f,brass,1);
+        var mast=V(.224f,.407f,.082f);
+        var tip=V(.341f,.652f,.082f);
+        var joint=Vector3.Lerp(mast,tip,.56f);
+        Cone(t,mast,.026f,.021f,ink,10,.81f);
+        Limb(t,mast,joint,.011f,chrome,.88f);
+        Limb(t,joint,tip,.006f,chrome,1);
+        Ball(t,tip.x,tip.y,tip.z,.022f,ink);
+
+        // Analogue dial, needle, cloth grille and enamel knobs.
+        Box(t,0,.325f,-.132f,.616f,.099f,.031f,ivory);
+        Box(t,0,.326f,-.152f,.584f,.069f,.014f,ink);
+        for(int i=-10;i<=10;i++){
+            Box(t,i*.026f,.341f,-.161f,.005f,i%5==0?.034f:.017f,.004f,ivory);
+            if(i%2==0)Box(t,i*.026f,.307f,-.161f,.012f,.008f,.004f,aqua);
+        }
+        Box(t,kind==0?.067f:-.191f,.327f,-.164f,.01f,.071f,.004f,red);
+        Box(t,-.081f,.143f,-.132f,.457f,.213f,.016f,ink);
+        for(int i=-3;i<=3;i++)Box(t,-.081f,.143f+i*.029f,-.145f,.452f,.012f,.017f,brass);
+        Box(t,-.239f,.203f,-.158f,.1f,.041f,.012f,ivory);
+        for(int j=0;j<2;j++){
+            float y=.087f+j*.118f;
+            Cap(t,.235f,y,-.124f,.054f,.039f,ink);
+            Cap(t,.235f,y,-.163f,.042f,.014f,ivory);
+            Beam(t,V(.235f,y,-.179f),V(.217f+.044f*j,y+.029f,-.179f),.007f,ink);
+            Beam(t,V(-.267f+.034f*j,.193f,-.166f),V(-.245f+.034f*j,.213f,-.166f),.009f,shell);
+        }
+        // Vented rear panel, battery door with thumb grooves and slotted screws.
+        Box(t,0,.201f,.127f,.588f,.317f,.009f,leather);
+        for(int i=-9;i<=9;i++)Box(t,i*.024f,.277f,.132f,.012f,.105f,.006f,ink);
+        Box(t,0,.132f,.132f,.377f,.12f,.006f,ink);
+        Box(t,0,.132f,.136f,.363f,.107f,.005f,leather);
+        for(int i=0;i<3;i++)Box(t,0,.15f+.011f*i,.14f,.061f,.005f,.005f,ink);
+        for(int s=-1;s<=1;s+=2)for(int j=0;j<2;j++){
+            float y=.073f+.253f*j;
+            Cap(t,s*.261f,y,.139f,.012f,.01f,chrome,8);
+            Box(t,s*.261f,y,.14f,.018f,.004f,.003f,ink).localEulerAngles=V(0,0,s*35);
+        }
+    }
     void Handle(Transform t,float y){
         for(int s=-1;s<=1;s+=2)Box(t,s*.127f,y+.043f,0,.036f,.093f,.043f,chrome);
         Box(t,0,y+.091f,0,.278f,.041f,.052f,ink);
     }
     // Supporting both undersides keeps the fingers on the housing, away from moving parts.
     public Transform Carry(Find f,Transform cam){
-        var grip=Group("In hand",Vector3.zero,0,cam);
-        var item=ObjectModel(f);item.SetParent(grip,false);
+        var carry=Group("In hand",Vector3.zero,0,cam);
+        var item=ObjectModel(f);item.SetParent(carry,false);
+        var arms=Group("Arms",Vector3.zero,0,carry);
         item.localPosition=Vector3.zero;item.localRotation=Quaternion.identity;
         (float scale,float half,float front)=Goods.list[f.kind].type switch {
             "fan"=>(.335f,.19f,.142f),
@@ -231,12 +269,30 @@ public partial class Scenery {
         float width=scale*half,depth=scale*front;
         const string skin="eba36d",warm="d58657";
         for(int s=-1;s<=1;s+=2){
-            var wrist=V(s*(width+.027f),-.022f,-depth-.037f);
+            var grip=Group(s<0?"Left":"Right",Vector3.zero,0,arms);
+            bool sideGrip=s==1&&Goods.list[f.kind].type=="radio";
+            var wrist=V(s*(width+.027f),sideGrip?.021f:-.022f,-depth-.037f);
             var elbow=V(s*.31f,-.21f,-.32f);
             Vector3 cuff=Vector3.Lerp(wrist,elbow,.24f);
             Limb(grip,elbow,cuff,.082f,"304665",.71f);
             Limb(grip,cuff,Vector3.Lerp(cuff,wrist,.32f),.062f,"192944",.96f);
             Limb(grip,cuff,wrist,.046f,warm,.93f);
+            if(sideGrip){
+                // One palm under the cabinet, the other wrapped around its right edge.
+                Oval(grip,V(width+.027f,.051f,-.021f),V(.032f,.056f,.064f),skin);
+                for(int j=0;j<4;j++){
+                    float y=.024f+.02f*j;
+                    var knuckle=V(width+.013f,y,depth+.011f);
+                    Limb(grip,V(width+.019f,y,.009f),knuckle,.012f,skin,.94f);
+                    Limb(grip,knuckle,V(width-.029f,y+.005f,depth+.014f),.011f,skin,.91f);
+                }
+                var thumb=V(width+.022f,.066f,-depth-.019f);
+                var pad=V(width-.008f,.097f,-depth-.018f);
+                Limb(grip,wrist,thumb,.026f,skin,.78f);
+                Limb(grip,thumb,pad,.021f,skin,.82f);
+                Ball(grip,pad.x,pad.y,pad.z,.034f,skin);
+                continue;
+            }
             Oval(grip,V(s*(width+.013f),-.01f,-depth*.62f),V(.038f,.048f,depth*.62f+.041f),skin);
             for(int j=0;j<4;j++){
                 var a=V(s*(width+.018f),-.016f,-depth*.58f+j*(depth*.45f+.004f));
@@ -250,17 +306,19 @@ public partial class Scenery {
             Limb(grip,joint,tip,.021f,skin,.83f);
             Ball(grip,tip.x,tip.y,tip.z,.034f,skin);
         }
-        foreach(var r in grip.GetComponentsInChildren<Renderer>()){
+        foreach(var r in carry.GetComponentsInChildren<Renderer>()){
             r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             r.receiveShadows=false;
         }
-        return grip;
+        return carry;
     }
 }
 
 public partial class Harbor {
     bool holstered;
-    float wristLift,turnLag,pitchLag;
+    float wristLift,turnLag,pitchLag,windup,inspectAmount,carryScale,drawAfter;
+    Bounds inspectBounds;
+    Quaternion inspectRotation;
     readonly HashSet<int> seenBag=new HashSet<int>();
     void HoldItem(int choose=0){
         Find next=null;
@@ -273,14 +331,74 @@ public partial class Harbor {
         foreach(var item in state.finds)if(item.bag)seenBag.Add(item.id);
         int id=next?.id??-1;
         if(held==id&&hands)return;
-        if(hands)Destroy(hands.gameObject);
-        held=id;wristLift=0;
+        if(hands){
+            if(windup>.04f&&hands.gameObject.activeSelf&&state.finds.Exists(f=>f.id==held&&f.airborne))
+                StartCoroutine(FollowThrough(hands));
+            else Destroy(hands.gameObject);
+        }
+        held=id;wristLift=windup=inspectAmount=0;
         if(next==null){hands=null;holstered=false;return;}
         hands=city.Carry(next,cam.transform);
+        carryScale=hands.GetChild(0).localScale.x;
+        inspectBounds=city.Silhouette(next);
         hands.gameObject.SetActive(false);
     }
+    // Animate the empty grip only when the host really released this particular item.
+    System.Collections.IEnumerator FollowThrough(Transform outgoing){
+        const float duration=.15f;
+        drawAfter=Time.time+duration;
+        outgoing.GetChild(0).gameObject.SetActive(false);
+        var arms=outgoing.GetChild(1);
+        var start=outgoing.localPosition;
+        var pose=outgoing.localRotation;
+        for(float t=0;t<1&&outgoing&&inGame&&page==""&&!Driving;t+=Time.deltaTime/duration){
+            float push=SmoothStep(0,1,t*2.35f);
+            float retract=SmoothStep(0,1,(t-.37f)/.63f);
+            outgoing.localPosition=Vector3.Lerp(start,V(.024f,-.054f,.201f),push)-V(0,.182f,.049f)*retract;
+            outgoing.localRotation=Quaternion.Slerp(pose,Quaternion.Euler(-10,2,1),push);
+            for(int i=0;i<2;i++)arms.GetChild(i).localPosition=Vector3.right*((i*2-1)*.142f*push);
+            yield return null;
+        }
+        if(outgoing)Destroy(outgoing.gameObject);
+    }
+    // Delta is a signed mouse drag in degrees. Rotate about the visual centre.
+    void InspectPose(float amount,Vector2 delta){
+        if(!hands||(amount<=0&&inspectAmount<=0))return;
+        if(inspectAmount<=0)inspectRotation=Quaternion.Euler(-8,-14,-2);
+        inspectAmount=Clamp01(amount);
+        var product=hands.GetChild(0);
+        var arms=hands.GetChild(1);
+        if(inspectAmount<=0){
+            product.SetLocalPositionAndRotation(Vector3.zero,Quaternion.identity);
+            product.localScale=Vector3.one*carryScale;
+            arms.localPosition=Vector3.zero;
+            arms.gameObject.SetActive(true);
+            return;
+        }
+        // Release the grip before turning, then re-grip only once aligned on return.
+        arms.localPosition=Vector3.down*(.61f*SmoothStep(0,1,inspectAmount*2.5f));
+        if(arms.gameObject.activeSelf!=(inspectAmount<.4f))arms.gameObject.SetActive(inspectAmount<.4f);
+        if(delta.sqrMagnitude>0)
+            inspectRotation=(Quaternion.Euler(delta.y,-delta.x,0)*inspectRotation).normalized;
+        float u=SmoothStep(0,1,inspectAmount);
+        float turn=SmoothStep(0,1,(inspectAmount-.32f)/.68f);
+        // Fit a sphere to the tighter screen axis. At any angle keep its near face
+        // beyond the near clip plane and its far face inside the player capsule.
+        const float distance=.146f;
+        float framing=.90f*Tan(cam.fieldOfView*.5f*Deg2Rad)*Min(1,cam.aspect);
+        float radius=Min(distance-cam.nearClipPlane-.006f,distance*Sin(Atan(framing)));
+        float reach=hands.localScale.x;
+        float scale=Lerp(carryScale,radius/(reach*inspectBounds.extents.magnitude),u);
+        var inverse=Quaternion.Inverse(hands.localRotation);
+        var centre=inverse*(Vector3.forward*distance-hands.localPosition)/reach;
+        var spin=Quaternion.Slerp(Quaternion.identity,inverse,turn)*
+                 Quaternion.Slerp(Quaternion.identity,inspectRotation,turn);
+        var offset=Vector3.Lerp(inspectBounds.center*carryScale,centre,u)-spin*(inspectBounds.center*scale);
+        product.localScale=Vector3.one*scale;
+        product.SetLocalPositionAndRotation(offset,spin);
+    }
     void AnimateHold(){
-        if(!hands)return;
+        if(!hands||Time.time<drawAfter)return;
         if(page==""&&!Driving&&!testing){
             if(Input.GetKeyDown(KeyCode.H))holstered=!holstered;
             if(Input.GetKeyDown(KeyCode.Q)){
@@ -293,24 +411,34 @@ public partial class Harbor {
         bool show=!Driving&&page==""&&!holstered;
         wristLift=MoveTowards(wristLift,show?1:0,Time.deltaTime*3.65f);
         hands.gameObject.SetActive(!Driving&&wristLift>0);
-        if(!hands.gameObject.activeSelf)return;
+        if(!hands.gameObject.activeSelf){InspectPose(0,Vector2.zero);windup=0;return;}
         float k=1-Exp(-Time.deltaTime*11);
-        turnLag=Lerp(turnLag,testing?0:Clamp(Input.GetAxisRaw("Mouse X"),-4,4),k);
-        pitchLag=Lerp(pitchLag,testing?0:Clamp(Input.GetAxisRaw("Mouse Y"),-4,4),k);
+        bool inspect=show&&!testing&&Inspecting;
+        var mouse=testing?Vector2.zero:new Vector2(Input.GetAxisRaw("Mouse X"),Input.GetAxisRaw("Mouse Y"));
+        turnLag=Lerp(turnLag,inspect?0:Clamp(mouse.x,-4,4),k);
+        pitchLag=Lerp(pitchLag,inspect?0:Clamp(mouse.y,-4,4),k);
         float lowered=1-SmoothStep(0,1,wristLift);
-        float bob=.007f*Sin(stepTime)+.0045f*Sin(2.7f*Time.time);
+        float bob=sway*(.007f*Sin(stepTime)+.0045f*Sin(2.7f*Time.time));
+        windup=MoveTowards(windup,show&&!inspect&&!testing?ThrowCharge:0,Time.deltaTime*7);
+        float pull=SmoothStep(0,1,windup);
         // Keep the entire view model inside the controller radius.
         const float reach=.285f;
         hands.localScale=Vector3.one*reach;
-        hands.localPosition=V(.224f+.013f*Sin(stepTime*.5f)-turnLag*.006f,-.266f+bob-.41f*lowered-pitchLag*.005f,.621f)*reach;
-        hands.localRotation=Quaternion.Euler(-7+pitchLag-16*lowered,13+turnLag,-4+1.4f*Sin(stepTime*.5f)+turnLag);
+        hands.localPosition=V(.224f+.013f*sway*Sin(stepTime*.5f)-turnLag*.006f+.061f*pull,
+            -.266f+bob-.41f*lowered-pitchLag*.005f+.074f*pull,.621f-.053f*pull)*reach;
+        hands.localRotation=Quaternion.Euler(-7+pitchLag-16*lowered+8*pull,13+turnLag-9*pull,
+            -4+1.4f*sway*Sin(stepTime*.5f)+turnLag-6*pull);
+        float amount=testing?inspectAmount:MoveTowards(inspectAmount,inspect?1:0,Time.deltaTime*4.3f);
+        InspectPose(amount,inspect?mouse*(3.25f*sensitivity):Vector2.zero);
     }
     // A single layer in both beds. Keep individual item silhouettes clear of adjacent slots.
     void PackModel(Find o,Transform model,int slot){
         int columns=state.rack?4:3;
-        float pitchX=1.72f/columns;
-        model.localPosition=V((slot%columns-(columns-1)*.5f)*pitchX,1.121f,.77f+(slot/columns)*.52f);
+        model.localPosition=Scenery.BedPosition(slot,columns);
         model.localRotation=Quaternion.Euler(0,180,0);
-        model.localScale=Vector3.one*Min((pitchX-.027f)/.77f,.81f);
+        var b=city.Silhouette(o);
+        float scale=Scenery.BedScale(b,columns);
+        model.localScale=Vector3.one*scale;
+        model.localPosition-=model.localRotation*V(b.center.x,b.min.y,b.center.z)*scale;
     }
 }

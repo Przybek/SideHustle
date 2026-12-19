@@ -241,7 +241,7 @@ public partial class Harbor {
     void Driver(int id,int rider=-1){
         if(id==driver&&passenger==rider)return;
         bool before=Driving,wasPassenger=Riding;
-        if(driver!=id){controls=Vector3.zero;slide=yawKick=recoil=steer=observedSpeed=bodyPitch=bodyLean=0;}
+        if(driver!=id){winding=-1;ResetRecovery();controls=Vector3.zero;slide=yawKick=recoil=steer=observedSpeed=bodyPitch=bodyLean=0;}
         driver=id;passenger=rider;orbit=0;
         if(Driving&&!before){
             walkVelocity=Vector3.zero;
@@ -305,15 +305,7 @@ public partial class Harbor {
     // a bed of phones even when both occupy the same number of slots.
     float TruckLoad(){
         float kg=0;
-        foreach(var item in state.finds)if(item.cargo){
-            switch(Goods.list[item.kind].type){
-                case "tv":kg+=29;break;
-                case "case":kg+=16;break;
-                case "amp":kg+=12;break;
-                case "phone":case "watch":kg+=.25f;break;
-                default:kg+=4;break;
-            }
-        }
+        foreach(var item in state.finds)if(item.cargo)kg+=Mass(item);
         return Clamp01(kg/265);
     }
 
@@ -434,6 +426,7 @@ public partial class Harbor {
                 bodyPitch=Clamp(bodyPitch+Vector3.Dot(f,normal)*closing*.17f,-2.1f,2.1f);
                 bodyLean=Clamp(bodyLean+Vector3.Dot(r,normal)*closing*.19f,-2.35f,2.35f);
             }
+            CargoImpact(closing,normal);
             Crash(closing,tangent.magnitude);
             float bounciness=closing>1.3f?.22f-.06f*load:0;
             velocity=tangent*Clamp(1-.017f*closing,.69f,.992f)+normal*(closing*bounciness);
@@ -470,6 +463,7 @@ public partial class Harbor {
             if(!Riding)controls=page==""?V(Input.GetAxisRaw("Horizontal"),Input.GetKey(KeyCode.Space)?1:0,Input.GetAxisRaw("Vertical")):Vector3.up;
             orbit=page==""&&Input.GetMouseButton(1)?orbit+Input.GetAxisRaw("Mouse X")*4*sensitivity:MoveTowardsAngle(orbit,page==""&&Input.GetKey(KeyCode.C)?180:0,Time.deltaTime*430);
         }
+        RecoveryTick();
         if(driver>=0&&!client)Simulate(Time.deltaTime,driver!=0&&Time.time-remoteAt>.4f?Vector3.up:controls);
         if(client)city.PlacePickup(Vector3.Lerp(city.pickup.position,state.truck,Time.deltaTime*18),Quaternion.Slerp(city.pickup.rotation,Heading,Time.deltaTime*18),load:TruckLoad());
         if(client&&driver>=0&&Abs(observedSpeed)-Abs(speed)>3)Crash(Abs(observedSpeed-speed),0);
@@ -480,10 +474,11 @@ public partial class Harbor {
         if(rpm>=15)rpm-=8;else if(rpm>=8)rpm-=4;
         engine.volume=driver<0?0:(.15f+.13f*Abs(controls.z))*Clamp01(1-Distance(state.truck)/25);
         engine.pitch=Lerp(engine.pitch,.72f+rpm*.095f+Abs(controls.z)*.18f,1-Exp(-Time.deltaTime*9));
+        CargoSway(Time.deltaTime);
         city.Roll(speed,controls.y>.1f||controls.z*speed<-.5f,steer);
     }
     void Freight(){
-        city.PlacePickup(state.truck,Heading,bodyPitch,bodyLean,TruckLoad());city.Bodywork(state);
+        city.PlacePickup(state.truck,Heading,bodyPitch,bodyLean,TruckLoad());city.Bodywork(state);city.Straps(state);
         music.pitch=state.radioMode==1?.88f:state.radioMode==2?1.12f:1;
         HoldItem();
     }
@@ -497,9 +492,18 @@ public partial class Harbor {
             lid.localRotation=Quaternion.RotateTowards(lid.localRotation,Quaternion.Euler(open?108:0,0,0),Time.deltaTime*340);
         }
     }
-    System.Collections.IEnumerator Toss(Transform t,Vector3 destination){
+    System.Collections.IEnumerator Toss(Transform t,Vector3 destination,int slot){
         Vector3 start=city.pickup.InverseTransformPoint(pos+Vector3.up*1.36f);
-        for(float u=0;u<1;u+=Time.deltaTime*2.7f){
+        // Stagger a batch so the whole bag doesn't travel through one point.
+        float delay=slot*.042f;
+        t.localPosition=start;
+        if(delay>0){
+            t.gameObject.SetActive(false);
+            yield return new WaitForSeconds(delay);
+            if(!t)yield break;
+            t.gameObject.SetActive(true);
+        }
+        for(float u=0;u<1&&driver<0&&state.loose;u+=Time.deltaTime*3.5f){
             if(!t||t.parent!=city.pickup)yield break;
             t.localPosition=Vector3.Lerp(start,destination,u)+Vector3.up*Sin(PI*u)*.94f;
             yield return null;

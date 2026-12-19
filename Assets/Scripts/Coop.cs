@@ -70,7 +70,7 @@ public partial class Harbor {
             var r=c.BeginConnect(ip,Port,null,null);
             if(!r.AsyncWaitHandle.WaitOne(1300))throw new TimeoutException();
             c.EndConnect(r);host=new Link(c);
-            host.Send(new Packet{kind="hello",text="05-"+code});
+            host.Send(new Packet{kind="hello",text="071-"+code});
             status="Joining Pinebay...";
         }catch{c.Close();host=null;status="Could not reach that host.";}
     }
@@ -112,6 +112,10 @@ public partial class Harbor {
                 if(state.spinId!=m.town.spinId)spinUntil=Time.unscaledTime+.68f;
                 state=m.town;SyncProps();
             }
+            if(m.kind=="flight"){
+                var item=state.finds.Find(o=>o.id==m.id&&o.airborne);
+                if(item!=null){item.pos=m.point;item.motion=m.actor;}
+            }
             if(m.kind=="car"){
                 trafficTarget=m.traffic;
                 state.truck=m.point;state.heading=m.angle;speed=m.velocity;Driver(m.seat,m.rider);
@@ -126,19 +130,19 @@ public partial class Harbor {
             return true;
         }
         if(!l.ready){
-            if(m.kind!="hello"||m.text!="05-"+code)return false;
+            if(m.kind!="hello"||m.text!="071-"+code)return false;
             l.ready=true;l.id=++peerId;
             l.model=city.Person(Spawn,0,aqua,true);
             Toast("A friend joined your crew");
             return l.Send(new Packet{kind="welcome",town=state,id=l.id});
         }
         if(m.kind=="seat")l.Send(new Packet{kind="note",text=Seat(l.id,l.player)});
-        if(m.kind=="input"&&driver==l.id&&m.point.sqrMagnitude<4){controls=m.point;remoteAt=Time.time;}
+        if(m.kind=="input"&&driver==l.id&&m.point.sqrMagnitude<4){controls=m.point;remoteAt=Time.time;remoteTow=m.op=="tow";}
         if(m.kind=="pose"&&m.actor.sqrMagnitude<320000&&Mathf.Abs(m.angle)<100000){
             l.player=m.actor;l.yaw=m.angle;Pose(l.model,m.actor,m.angle);
         }
         if(m.kind=="action"&&m.point.sqrMagnitude<320000&&m.op!=null){
-            string msg=state.Act(m.op,m.id,l.player,m.point,m.rot);
+            string msg=ApplyAction(m.op,m.id,l.player,m.point,m.rot,l.id);
             l.Send(new Packet{kind="note",text=msg});Changed();
         }
         return true;
@@ -168,9 +172,11 @@ public partial class Harbor {
         if(!inGame||Time.unscaledTime<nextUpdate)return;
         nextUpdate=Time.unscaledTime+.06f;
         var packet=new Packet{kind="pose",actor=pos,angle=yaw,hour=state.hour};
-        if(client){host.Send(packet);if(Driving&&!Riding)host.Send(new Packet{kind="input",point=controls});}
+        if(client){host.Send(packet);if(Driving&&!Riding)host.Send(new Packet{kind="input",point=controls,op=RecoveryKey?"tow":null});}
         foreach(var peer in peers)if(peer.ready){
             peer.Send(packet);
+            foreach(var item in state.finds)if(item.airborne)
+                peer.Send(new Packet{kind="flight",id=item.id,point=item.pos,actor=item.motion});
             peer.Send(new Packet{kind="car",point=state.truck,angle=state.heading,seat=driver,rider=passenger,velocity=speed,traffic=trafficX});
             foreach(var other in peers)if(other.ready&&other!=peer)
                 peer.Send(new Packet{kind="pose",actor=other.player,id=other.id,angle=other.yaw,hour=state.hour});

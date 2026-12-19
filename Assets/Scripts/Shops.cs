@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Linq;
 using static Goods;
 using static Scenery;
@@ -7,7 +7,7 @@ public partial class TownState {
     public Vector3 truck=new Vector3(24,0,-12);
     public float heading=270;
     public int paint, crates, cratesToday,radioMode,freight,records;
-    public bool rack,satchel;
+    public bool rack,satchel,loose;
     public int CargoMax=>rack?12:8;
     public int CargoCount=>finds.Count(o=>o.cargo);
     public int CargoValue=>finds.Where(o=>o.cargo).Sum(o=>o.Price);
@@ -30,8 +30,13 @@ public partial class TownState {
     }
     public string Business(string op,int id,Vector3 a){
         var f=finds.Find(t=>t.id==id);
-        if(op=="loadall"||op=="load"||op=="unload"){
+        if(op=="loadall"||op=="load"||op=="unload"||op=="straps"){
             if((a-Tail).magnitude>3.9f)return "Stand by the tailgate";
+            if(op=="straps"){
+                if(CargoCount==0)return "Load something first";
+                loose=!loose;
+                return loose?"Straps off   /   Hard crashes can spill cargo":"Straps on   /   Cargo secured";
+            }
             if(op=="unload"){
                 if(f==null||!f.cargo)return "Item unavailable";
                 if(BagCount>=Capacity)return "Your bag is full";
@@ -40,8 +45,9 @@ public partial class TownState {
             if(CargoCount>=CargoMax)return "Truck bed full";
             var batch=finds.Where(t=>t.bag&&(op=="loadall"||t.id==id)).Take(CargoMax-CargoCount).ToArray();
             if(batch.Length==0)return "No items to load";
+            loose=true;
             foreach(var q in batch){q.bag=false;q.cargo=true;}
-            return "Loaded "+batch.Length+"   /   "+CargoCount+" of "+CargoMax+" slots";
+            return "Loaded "+batch.Length+"   /   "+CargoCount+" of "+CargoMax+"   /   R to secure";
         }
         if(op=="sellbed"){
             if((a-Pawn).magnitude>4.2f||!InPawnZone)return "Park outside Pine Pawn";

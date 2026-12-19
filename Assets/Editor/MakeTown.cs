@@ -29,7 +29,7 @@ public static class MakeTown
         }
         PlayerSettings.companyName="Harbor Arcade";
         PlayerSettings.productName="Side Hustle";
-        PlayerSettings.bundleVersion="0.5.0";
+        PlayerSettings.bundleVersion="0.7.1";
         PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
         PlayerSettings.defaultScreenWidth=1280;
         PlayerSettings.defaultScreenHeight=720;
@@ -69,11 +69,13 @@ public static class MakeTown
         var loaded=UnityEngine.SceneManagement.SceneManager.GetSceneByPath("Assets/Pinebay.unity");
         if(loaded.IsValid() && loaded.isDirty)throw new System.InvalidOperationException("Save Pinebay.unity before building.");
         Prepare();
-        string dir=Path.GetFullPath("../SideHustle-0.7-Windows");
+        string dir=Path.GetFullPath("../SideHustle-0.7.1-Windows");
         Directory.CreateDirectory(dir);
         var report=BuildPipeline.BuildPlayer(new[]{"Assets/Pinebay.unity"},dir+"/Side Hustle.exe",BuildTarget.StandaloneWindows64,BuildOptions.None);
         if(report.summary.result!=BuildResult.Succeeded)throw new System.Exception(report.summary.result.ToString());
         // Ship every license notice next to the executable (OFL fonts, CC0 credits).
+        foreach(var name in new[]{"PLAY.txt","JOBS.txt"})
+            if(File.Exists(name))File.Copy(name,Path.Combine(dir,name),true);
         string legal=Path.Combine(dir,"Licenses");
         Directory.CreateDirectory(legal);
         foreach(var name in new[]{"Lato-OFL.txt","Barlow-OFL.txt","Rubik-OFL.txt","CREDITS.txt","LIFE-CREDITS.txt","MOTION-CREDITS.txt","THIRD_PARTY_LICENSES.md"})

@@ -1,14 +1,14 @@
 # SIDE HUSTLE — Development Roadmap & Checklist
 
-**Główna lista projektu · 0.7 Toon UI · 19.12.2026**
+**Główna lista projektu · 0.7.1 · Pickup i przedmioty · 19.12.2026**
 
 | Gotowe | W toku | Otwarte bez wdrożenia |
 |---|---|---|
-| 31 | 56 | 13 |
+| 35 | 52 | 13 |
 
 Zaznaczenie oznacza sprawdzone kryterium w opisanym zakresie. Częściowe wdrożenia pozostają odznaczone. Numer SH jest stały. Po każdej sesji zaktualizuj właściwe wiersze, liczniki, [dowody QA](QA_REPORT.md), [usterki](KNOWN_ISSUES.md) i [stan prac](NEXT_SESSION.md).
 
-**Teraz** — krok 1, SH-025–029. Odzyskiwanie auta przy pełnej blokadzie, fizyczne przedmioty i przewóz. [Edytor 2D](EDITOR_2D.md) i [pomocniczy plan techniczny](IMPLEMENTATION_PLAN.md) rozwijają poszczególne wymagania.
+**Teraz** — krok 1, SH-029–033 i 037–039. Po SH-025–028 sprawdź kolizje w ruchu, chwyt, sterowanie i zapis ustawień na żywo. [Edytor 2D](EDITOR_2D.md) i [pomocniczy plan techniczny](IMPLEMENTATION_PLAN.md) rozwijają poszczególne wymagania.
 
 A step-by-step summary of everything that needs to be done, based on the Major Quality Overhaul (sections 1–12) and Autonomous Development (sections 13–32) documents.
 
@@ -66,13 +66,15 @@ Target: the first 15–30 minutes of gameplay are genuinely fun, and the game lo
 - [x] **SH-022** Make sliding depend on the surface.
 - [ ] **SH-023** `W TOKU` Add weight transfer when turning.
 - [ ] **SH-024** `W TOKU` Make the car able to drive on hills and uneven terrain.
-- [ ] **SH-025** `W TOKU` Add a recovery system for cases where the car is genuinely stuck.
+- [x] **SH-025** Add a recovery system for cases where the car is genuinely stuck.
 
 ### Item physics
 
-- [ ] **SH-026** `W TOKU` Let the player pick up, rotate, inspect up close, put down, throw, shelve and drop items.
-- [ ] **SH-027** `W TOKU` Make cargo physical: items get loaded onto the truck bed and can fall off.
-- [ ] **SH-028** `W TOKU` Make behavior depend on mass, size and material.
+[Próby 0.7.1](QA_REPORT.md) obejmują chwyt, obrót, półkę, upadek, rzut, belki bramy, holowanie oraz przewóz z pasami i bez nich. Model paki używa ograniczonego ruchu w gniazdach i osobnego lotu po wypadnięciu. SH-029 nadal otwarte.
+
+- [x] **SH-026** Let the player pick up, rotate, inspect up close, put down, throw, shelve and drop items.
+- [x] **SH-027** Make cargo physical: items get loaded onto the truck bed and can fall off.
+- [x] **SH-028** Make behavior depend on mass, size and material.
 - [ ] **SH-029** `W TOKU` Eliminate the following:
   - clipping
   - physics explosions

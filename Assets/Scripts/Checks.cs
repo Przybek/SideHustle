@@ -14,7 +14,7 @@ public partial class Harbor{
         for(int i=0;i<4;i++)yield return null;
         yield return new WaitForEndOfFrame();
         var tex=ScreenCapture.CaptureScreenshotAsTexture();
-        var dir=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Playtest07"));
+        var dir=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Playtest071"));
         Directory.CreateDirectory(dir);
         File.WriteAllBytes(Path.Combine(dir,name+".png"),tex.EncodeToPNG());
         Destroy(tex);
@@ -31,12 +31,24 @@ public partial class Harbor{
             while(Time.unscaledTime<deadline&&state.BagCount<1)yield return null;
             yield return new WaitForSecondsRealtime(1.3f);
             Must(state.BagCount==1&&state.finds.Count(o=>o.id==1)==1,"one shared pickup");
+            if(!master)Request("throw",1,V(0,-.8f,.6f)*1.32f);
+            while(Time.unscaledTime<deadline&&state.BagCount!=0)yield return null;
+            while(Time.unscaledTime<deadline&&state.finds[0].airborne){
+                TickItems(Time.deltaTime);
+                yield return null;
+            }
+            Must(state.BagCount==0&&state.finds[0].positioned&&!state.finds[0].airborne,"guest throw settled by host");
+            yield return new WaitForSecondsRealtime(.32f);
+            Request("take",1);
+            while(Time.unscaledTime<deadline&&state.BagCount!=1)yield return null;
+            Must(state.BagCount==1&&state.finds.Count(o=>o.id==1)==1,"one shared pickup after throw");
             if(!master){
                 Teleport(state.Tail-Vector3.right*1.6f);yield return new WaitForSecondsRealtime(.32f);
-                Request("loadall");yield return new WaitForSecondsRealtime(.41f);ToggleSeat();
+                Request("loadall");yield return new WaitForSecondsRealtime(.41f);Request("straps");yield return new WaitForSecondsRealtime(.21f);ToggleSeat();
             }
             while(Time.unscaledTime<deadline&&driver<0)yield return null;
             Must(driver==1&&state.CargoCount==1,"shared truck and guest driver");
+            Must(!state.loose&&state.finds[0].cargo,"guest secured load replicated");
             if(master){
                 Teleport(state.truck+Vector3.forward*2);ToggleSeat();
                 Must(Riding,"host riding shotgun");yield return new WaitForSecondsRealtime(.4f);
@@ -51,6 +63,19 @@ public partial class Harbor{
             }
             Must(state.truck.x>24.04f,"replicated motion");
             if(!master)Must(trafficTarget!=null&&trafficTarget.Length==Cars,"replicated traffic");
+            if(master){
+                while(Time.unscaledTime<deadline&&peers.All(p=>!p.ready||p.id<2))yield return null;
+                Must(peers.Count(p=>p.ready)==1&&driver==-1&&passenger==-1,"departed driver's seats released");
+            }else{
+                yield return new WaitForSecondsRealtime(1.7f);
+                ExitTown();ScreenPage("lan");yield return new WaitForSecondsRealtime(.42f);
+                code="123456";address="127.0.0.1";JoinGame();
+                while(Time.unscaledTime<deadline&&!inGame)yield return null;
+                Must(inGame&&client&&ownId==2,"guest rejoins existing town");
+            }
+            Must(state.CargoCount==1&&state.BagCount==0&&!state.loose&&state.finds.Count(o=>o.id==1&&o.cargo)==1,
+                "one secured radio after reconnect");
+            if(master)yield return new WaitForSecondsRealtime(1.35f);
             Application.Quit();yield break;
         }
         yield return Shot("title");
@@ -71,6 +96,7 @@ public partial class Harbor{
         ScreenPage("pause");yield return new WaitForSecondsRealtime(.18f);yield return Shot("pause");ScreenPage("");
         Interact();yield return Shot("search");ScreenPage("");Request("take",1);Must(state.BagCount==1,"take");
         notice="";yield return new WaitForSecondsRealtime(.44f);yield return Shot("hands");
+        yield return HandlingChecks();
         var fan=new Find{id=++state.seq,kind=5,wear=80,bag=true};state.finds.Add(fan);HoldItem(fan.id);yield return new WaitForSecondsRealtime(.46f);yield return Shot("fan");state.finds.Remove(fan);HoldItem(1);ScreenPage("bag");yield return Shot("bag");
         ScreenPage("phone");yield return Shot("phone");
         ScreenPage("map");yield return Shot("map");ScreenPage("jobs");yield return Shot("jobs");
@@ -229,6 +255,7 @@ public partial class Harbor{
         for(int i=0;i<35;i++)Simulate(.016f,V(1,0,1));
         Must(state.heading>94&&state.truck.z>0,"steer through turn");
         DriveChecks();
+        RecoveryChecks();
         Teleport(V(-40,0,-12));
         state.truck=V(108,0,Lane(0));float startX=trafficX[0];
         for(int i=0;i<300;i++)Avenues(.02f);

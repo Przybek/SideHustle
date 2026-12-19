@@ -1,15 +1,15 @@
 SIDE HUSTLE   /   NEIGHBORHOOD JOBS
 
-Open the phone with Tab and choose QuickJob. Use Local runs to mark the first
-stop on your map. Face the person and press E to take the job. The Pine Pawn
-tab still lists the shop's current special order.
+Press J to open Gigs. Select the first stop to mark it on the map.
+Face the person and press E to take the job. The Pine Pawn special order
+appears below the three daily runs.
 
 Lunch rush      Ray > June > Val       $150   + $55 for a fast delivery
 Sound check     Leon > Mo > Leon       $270   + $95 for a fast delivery
 The surprise    Esme > June > Ray      $105   + $40 for a fast delivery
 
 One job runs at a time for the whole crew. Anyone can handle the next stop.
-Open QuickJob again to restore directions if you have pinned another location.
+Open Gigs again to restore directions if you have pinned another location.
 
 Job parcels travel separately from your regular inventory. For Sound check,
 bring the pickup within 25 meters of Mo to load the stage amp onto the roof.

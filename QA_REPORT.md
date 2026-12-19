@@ -1,3 +1,44 @@
+# Pinebay · 0.7.1 · Pickup i przedmioty
+
+19.12.2026 · baza 9dd0de0 (UI 0.7) · Unity 6000.3.2f1 Windows x64. Dowody lokalne w `../Playtest071/`. Poprzedni build i zapis gracza zachowane.
+
+| Próba | Wynik |
+|---|---|
+| Baza 0.7 | Kopia uruchomiona z `--playtest`. 113 PASS w baseline.log. hands.png i drive.png w Baseline/Playtest07. Przed zmianą odkładanie zerowało wysokość, rzeczy były przypięte do paki, brakowało holowania i obrotu. |
+| Unity MCP | Pinebay, 1 korzeń, scena zapisana przed i po. Naprawiono konflikt nazw Round i zakończenie korutyny Toss. Finalny build Success, brak błędów Console po kompilacji. Mimo przekroczenia czasu odpowiedzi MCP podczas pierwszego buildu Editor.log potwierdził sukces. |
+| Windows solo | p1.log 138 PASS. W p2.log radio odbiło się od burty i trzy powiązane kontrole nie przeszły. Po dodaniu niskiego rzutu celowanego z uniesieniem nad burtę p3.log 170 PASS. Po zmianie pasów i dodaniu zderzeń p4.log 174 PASS. Finalny p5.log **174 PASS, 0 FAIL**, kod wyjścia 0. Sprawdzono też zgodność 2262 wpisów mapy. |
+| SH-025, SH-036 | 48 kontroli jazdy, w tym 16 nowych dla bramy, zaparkowanego pojazdu i podjazdu 7° z grzbietem, pusto i z 12 CRT w dwie strony. Osobno 9 prób odzyskiwania. Pojedyncza ściana pozwala wycofać. Pełna blokada pozwala na hol po 2 s. Ruch, puszczenie klawisza, zniknięcie przeszkody lub brak nawierzchni wstrzymują akcję. Sprawdzono wyjazd i zapis pozycji z ładunkiem. |
+| SH-026–028 | Obrót i powrót chwytu radia, zegarka i wzmacniacza. Radio na górnej półce szopy, odmowa drugiego przedmiotu w tym samym miejscu i rozbiórki. Upadek wzmacniacza, rzut radiem w ścianę 25 mm, podniesienie i krótki rzut na pakę. Sprawdzono zależność prędkości od masy i wymiarów, różne odbicie materiałów oraz serializację JSON półki, lotu i pasów. |
+| SH-027, SH-038 | Dwa przejazdy pełną paką w fizyczną barierę przy 16 m/s. Na pasach pozostało 8/8, bez pasów 7/8 i jedna sztuka na ziemi. Osobno sprawdzono zebranie zguby, ochronę przed serią wypadnięć i dwukrotną próbę wypłaty za dwie dostarczone sztuki. Utrata po zderzeniu jest sterowana progiem siły. W czasie przewozu przedmioty mają ograniczony ruch w wyznaczonych miejscach. |
+| LAN na jednym komputerze | server.log i guest.log po 11 PASS, kody 0. Jednoczesny chwyt, rzut gościa rozliczony przez hosta, ponowny chwyt, pasy, gość za kierownicą, pasażer, ruch uliczny, rozłączenie i powrót do jednego zabezpieczonego radia. Oba logi D3D12 zawierają ostrzeżenie o interfejsie info queue 0x80004002. |
+| Wydajność | Avenue, D3D11, 1920 × 1080, 240 klatek przy limicie 90. 0.7 średnio 90,3 FPS, p95 11,15 ms i 173 MiB. 0.7.1 średnio 90,2 FPS, p95 11,16 ms i 174 MiB. To krótka próbka jednego widoku. |
+| Obraz i paczka | Obejrzano hands, drive, inspect-radio, radio-back, inspect-watch, inspect-amp, throw, shelf, secured, courtyard, pause i phone. Początkowo jeden pas wisiał nad niższymi rzeczami. Końcowy kadr pokazuje osobne pasy. ZIP ma 179 wpisów, instrukcje, siedem plików licencji i napisów, zgodny skrót biblioteki gry. Bez DoNotShip. |
+
+**Granice testu.** Scenariusze wywołują metody gry, fizykę Unity i dwa procesy TCP. Pozostają ręczna próba klawiszy, regulacja suwaków i ponowne uruchomienie, holowanie przez gościa, dwa komputery z opóźnieniem, odsłuch oraz długa sesja. Serializacja stanu w pamięci nie sprawdza przerwanego zapisu na dysk. Nowe elementy są wykonane w kodzie z materiałów projektu. Brak nowych zasobów zewnętrznych.
+
+### Ocena robocza po 0.7.1
+
+| Obszar | Ocena i przesłanka |
+|---|---|
+| Grafika | 6/10 · radio ma czytelny przód i tył, ściany podwórka są nadal ubogie |
+| Kierunek artystyczny | 6/10 · wspólna paleta rekwizytów i pickupa, kontrast szczegółowości między ulicą i szopą |
+| Świat | 5/10 · 2262 ustawienia zgodne z edytorem, w courtyard wciąż niewiele do zrobienia |
+| Światło | 5/10 · czytelny dzień na ulicy, jednolite cieniowanie w szopie |
+| Fizyka | 7/10 · 48 prób pojazdu, 9 holowania, test ściany i dwóch ładunków. Brak swobodnego piętrowania |
+| Sterowanie | 6/10 · sprawdzony obrót oraz powrót do chwytu. Brak ręcznej oceny czułości |
+| Odczucia z gry | 6/10 · strata i odzyskanie rzeczy mają konsekwencje przy sprzedaży. Brak opinii graczy |
+| Audio | 3/10 · nadal dźwięki syntetyczne. Ocena zakresu, odsłuch wymagany |
+| Cząstki | 2/10 · brak nowych efektów przy kontakcie |
+| Animacje | 5/10 · powrót dłoni po oglądaniu i 18 ścieżek ruchu sprawdzone programowo. Brak pełnego chwytu każdego narzędzia |
+| NPC | 5/10 · ukończone spotkania i dostawa, ograniczone reakcje |
+| Rozgrywka | 6/10 · pełny kurs do lombardu, ryzyko utraty sztuki i odzyskanie |
+| Progresja | 4/10 · zakupy, sprzedaż i ulepszenia działają w krótkiej próbie, brak długiego balansu |
+| UI/UX | 6/10 · czytelne pause i phone w 16:9, brak próby innych proporcji |
+| Wydajność | 7/10 · stabilne p95 w pojedynczej próbie Avenue |
+| Stabilność | 6/10 · 174 + 22 PASS, nadal brak długiej sesji i próby dwóch maszyn |
+
+---
+
 # Pinebay · 0.6 UI pass
 
 18.12.2026 · na bazie 70794fd · build w SideHustle-0.6-Windows (0.5 zachowane) · dowody w Playtest06 (p1.log, p2.log, PNG).

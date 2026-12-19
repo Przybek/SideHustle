@@ -66,7 +66,7 @@ public partial class Harbor:MonoBehaviour {
     void ScreenPage(string name){
         if(page=="controls"&&name!="controls")SaveControls();
         if((name=="phone"||IsApp(name))&&!(page=="phone"||IsApp(page)))phoneAt=Time.unscaledTime;
-        if(name!=page)pick=0;
+        if(name!=page){pick=0;winding=-1;}
         if(inGame&&MenuPage(name)&&!MenuPage(page)){blurReady=false;StartCoroutine(GrabBackdrop());}
         page=name;openedAt=Time.unscaledTime;openedFrame=Time.frameCount;pauseIndex=0;
         if(name!=""){walkVelocity=Vector3.zero;jumpUntil=-1;}
@@ -100,9 +100,9 @@ public partial class Harbor:MonoBehaviour {
         if((spawn-state.truck).sqrMagnitude<7||Physics.CheckCapsule(spawn+Vector3.up*.54f,spawn+Vector3.up*1.48f,.27f))spawn=ExitPoint();
         Teleport(spawn);
         BeginTraffic();
-        inGame=true;markerName="";vertical=0;saveAt=Time.time+8;
-        SyncProps();ScreenPage("");Look();LightWorld();city.Crowd(pos,state.hour*32+state.day*768,page=="chat"?focusedLocal:-1);
-        Toast(spawn==Spawn?"E   Search the van     /     Tab   QuickJob for local work":"Welcome back   /   M opens the street map");
+        gearHintShown=false;inGame=true;markerName="";vertical=0;saveAt=Time.time+8;
+        SyncProps(false);ScreenPage("");Look();LightWorld();city.Crowd(pos,state.hour*32+state.day*768,page=="chat"?focusedLocal:-1);
+        Toast(spawn==Spawn?"E   Search the van     /     J   Local gigs":"Welcome back   /   M opens the street map");
     }
     void Teleport(Vector3 v){walkVelocity=Vector3.zero;bobWeight=vertical=0;jumpUntil=groundUntil=-1;body.enabled=false;body.transform.position=v+Vector3.up*.12f;body.enabled=true;}
     [Serializable] class SaveSlot {public TownState town;public Vector3 position;public float yaw;}
@@ -126,7 +126,7 @@ public partial class Harbor:MonoBehaviour {
     void OnApplicationFocus(bool focus){
         if(!focus&&inGame&&!testing&&(page==""||page=="build"))ScreenPage("pause");
     }
-    void SyncProps(){
+    void SyncProps(bool animateLoad=true){
         Freight();city.NeighborCargo(state);
         var keep=new HashSet<int>();int slot=0;
         foreach(var o in state.finds){
@@ -135,14 +135,15 @@ public partial class Harbor:MonoBehaviour {
             bool fresh=!props.TryGetValue(o.id,out var model);
             if(fresh)props[o.id]=model=city.ObjectModel(o);
             if(o.cargo){
-                bool toss=model.parent!=city.pickup && !fresh;
+                bool toss=animateLoad&&fresh&&state.loose&&driver<0;
                 model.SetParent(city.pickup,false);
                 PackModel(o,model,slot);
-                if((toss||fresh)&&Distance(state.Tail)<4)StartCoroutine(Toss(model,model.localPosition));
+                if(toss&&Distance(state.Tail)<4)StartCoroutine(Toss(model,model.localPosition,slot));
                 slot++;
             }else{
                 model.SetParent(city.root,false);model.localScale=Vector3.one;
-                model.position=o.pos+Vector3.up*.127f;
+                if(o.positioned)model.SetPositionAndRotation(o.pos,Quaternion.Euler(0,o.facing,0));
+                else model.position=o.pos+Vector3.up*.127f;
             }
         }
         foreach(var s in state.builds){
@@ -155,7 +156,7 @@ public partial class Harbor:MonoBehaviour {
     }
     void Request(string op,int id=0,Vector3 at=default){
         if(client){SendRequest(op,id,at);return;}
-        var msg=state.Act(op,id,pos,at,rotation);
+        var msg=ApplyAction(op,id,pos,at,rotation,ownId);
         Toast(msg);
         Changed();
     }
@@ -186,8 +187,10 @@ public partial class Harbor:MonoBehaviour {
     }
     void MovePlayer(){
         float dt=Time.deltaTime;
-        yaw+=Input.GetAxisRaw("Mouse X")*2.15f*sensitivity;
-        pitch=Mathf.Clamp(pitch-Input.GetAxisRaw("Mouse Y")*2.15f*sensitivity*(invertY?-1:1),-83,86);
+        if(!Inspecting){
+            yaw+=Input.GetAxisRaw("Mouse X")*2.15f*sensitivity;
+            pitch=Mathf.Clamp(pitch-Input.GetAxisRaw("Mouse Y")*2.15f*sensitivity*(invertY?-1:1),-83,86);
+        }
         var move=Quaternion.Euler(0,yaw,0)*Vector3.ClampMagnitude(V(Input.GetAxisRaw("Horizontal"),0,Input.GetAxisRaw("Vertical")),1);
         bool run=Input.GetKey(KeyCode.LeftShift);
         move*=run?7.1f:4.15f;
@@ -217,19 +220,19 @@ public partial class Harbor:MonoBehaviour {
         prompt=null;action="";target=-1;aimLabel=null;
         float best=3.45f;
         foreach(var o in state.finds){
-            if(o.bag||o.cargo||o.source>0)continue;
+            if(o.bag||o.cargo||o.source>0||o.airborne)continue;
             float d=Distance(o.pos);
             if(d>3.44f)continue;
-            Vector3 diff=o.pos+Vector3.up*.36f-cam.transform.position;
+            Vector3 diff=ItemCenter(o)-cam.transform.position;
             float dot=Vector3.Dot(diff.normalized,cam.transform.forward);
             if(dot<.58f && d>1.55f)continue;
-            if(Physics.Linecast(cam.transform.position,o.pos+Vector3.up*.36f))continue;
+            if(Physics.Linecast(cam.transform.position,ItemCenter(o)))continue;
             float rank=d*.45f+2.1f*(1-dot);
             if(rank<best){best=rank;prompt="Pick up   "+o.Name;aimLabel=o.Info+"    /    "+Cash(o.Price);target=o.id;action="take";}
         }
         if(target>=0)return;
         if(driver<0&&Distance(state.Tail)<2.78f){
-            prompt="Truck bed   "+state.CargoCount+"/"+state.CargoMax;action="bed";aimLabel="G   Toss bag contents     F   Drive";return;
+            prompt="Truck bed   "+state.CargoCount+"/"+state.CargoMax;action="bed";aimLabel=state.CargoCount==0?"G  Load bag    F  Drive":state.loose?"G  Load    R  Secure cargo":"Secured    R  Unstrap";return;
         }
         if(Distance(state.truck)<3.6f&&passenger<0){prompt=driver<0?"Drive pickup":"Ride shotgun";action="drive";return;}
         for(int i=0;i<Bins.Length;i++){
@@ -326,6 +329,7 @@ public partial class Harbor:MonoBehaviour {
         if((page=="pause"||page=="controls")&&!Online){engine.volume=0;return;}
         Avenues(Time.deltaTime);
         Vehicle();
+        TickItems(Time.deltaTime);
         if(!client){
             int d=state.day,old=state.tick;
             state.Advance(Time.deltaTime);
@@ -338,7 +342,7 @@ public partial class Harbor:MonoBehaviour {
         if(!Driving&&(page==""||page=="build")){
             MovePlayer();
             if(page=="build")Construction();
-            else{Aim();if(Input.GetKeyDown(KeyCode.G)&&action=="bed")Request("loadall");if(Input.GetKeyDown(KeyCode.E))Interact();}
+            else HandleGear();
         }
     }
 }

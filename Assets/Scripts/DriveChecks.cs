@@ -98,6 +98,74 @@ public partial class Harbor {
                     $"resolve parked overlap {side} without respawning");
             }
             wall.enabled=false;
+
+            // Cases 09–16 use steering and throttle to leave the contact.
+            // Do not reset the truck between an impact and its recovery.
+            void ContactAndExit(string label,float entrySpeed,float angle,float lane,float turn,float throttle){
+                Set(angle,entrySpeed,x:lane);
+                bool clear=true;
+                for(int i=0;i<180&&recoil==0;i++){
+                    Simulate(1f/60,V(turn,0,throttle));
+                    clear&=ClearTruck(state.truck,Heading);
+                }
+                float travel=Sign(entrySpeed);
+                float contact=state.truck.z;
+                bool struck=recoil>0&&contact*travel>1;
+                Run(75,Vector3.back*travel);
+                bool exited=(contact-state.truck.z)*travel>1&&speed*travel< -1;
+                Report(struck&&clear&&exited&&ClearTruck(state.truck,Heading),
+                    $"{label}, {entrySpeed} m/s at {angle} degrees, exit "+(travel>0?"reverse":"forward"));
+            }
+            var design=Resources.Load<PinebayLayout>("PinebayLayout");
+            var sedan=design.items.Find(item=>item.prefab&&item.prefab.name=="NormalCar1");
+            if(sedan==null)Report(false,"parked NormalCar1 missing from PinebayLayout");
+            else{
+                // Use the same model, scale and collider as the street placement.
+                var car=sedan.Spawn(course.transform);
+                car.transform.SetPositionAndRotation(V(0,floor,9),Quaternion.identity);
+                ContactAndExit("09 parked car bumper",2,180,0,0,.1f);
+                car.transform.rotation=Quaternion.Euler(0,90,0);
+                ContactAndExit("10 parked car broadside",14,180,0,0,1);
+                car.transform.SetPositionAndRotation(V(3.33f,floor,8),Quaternion.identity);
+                Set(188,12);
+                bool grazed=false,passed=true;
+                for(int i=0;i<95;i++){
+                    Simulate(1f/60,Vector3.forward);
+                    grazed|=Abs(slide)>.65f&&state.truck.z<10;
+                    passed&=speed>3&&ClearTruck(state.truck,Heading);
+                }
+                Report(grazed&&passed&&state.truck.z>13,"11 parked car wing mirror graze, 12 m/s at 188 degrees, continue forward");
+                car.transform.position=V(1.2f,floor,-8.5f);
+                ContactAndExit("12 reverse arc into parked car",-6,180,0,.35f,-1);
+                car.SetActive(false);
+            }
+
+            // A 3.22 m opening leaves 27 cm on each side of the truck.
+            var left=Shape("Gate left",V(-1.74f,1.5f,6),V(.26f,3,.44f));
+            var right=Shape("Gate right",V(1.74f,1.5f,6),V(.26f,3,.44f));
+            Set(177,3,x:.13f);
+            bool through=true;
+            for(int i=0;i<95;i++){
+                Simulate(1f/60,V(i<35?.14f:0,0,1));
+                through&=recoil==0&&ClearTruck(state.truck,Heading);
+            }
+            Report(through&&state.truck.z>9&&Abs(DeltaAngle(177,state.heading))>2,
+                "13 steer through tight gate, 3 m/s at 177 degrees, exit forward");
+            ContactAndExit("14 gate pillar",13,180,1,0,1);
+            ContactAndExit("15 gate pillar during turn",7,184,0,.55f,1);
+            var sill=Shape("Gate sill",V(0,.055f,6),V(3.22f,.11f,.6f));
+            Set(180,-5,z:12);
+            float highest=0;
+            bool backing=true;
+            for(int i=0;i<105;i++){
+                Simulate(1f/60,Vector3.back);
+                highest=Max(highest,state.truck.y-floor);
+                backing&=speed< -3&&recoil==0;
+            }
+            Report(backing&&highest>.04f&&state.truck.z<1&&Abs(state.truck.y-floor)<.02f,
+                "16 reverse across 11 cm gate sill, 5 m/s at 180 degrees, exit reverse");
+            left.enabled=right.enabled=sill.enabled=false;
+
             Set(180,0);Run(60,Vector3.forward);
             float light=speed;
             Set(180,14);Run(80,Vector3.up);
@@ -121,6 +189,45 @@ public partial class Harbor {
             Set(0,7,0,state.truck.z,height);
             Run(85,Vector3.forward);
             Report(state.truck.z< -2&&Abs(state.truck.y-floor)<.02f&&speed>6,"descend driveway to level ground");
+
+            // Join the top edges exactly. The 7 degree crest has only about
+            // 2 cm of clearance under the pickup between the two axles.
+            Vector3 crest=ramp.transform.TransformPoint(V(0,.2f,12));
+            var downhill=Shape("Far slope",Vector3.zero,ramp.size);
+            downhill.transform.rotation=Quaternion.Euler(7,0,0);
+            downhill.transform.position=crest+downhill.transform.rotation*V(0,-.2f,12);
+            foreach(bool loaded in new[]{false,true}){
+                state.finds.Clear();
+                if(loaded)for(int i=0;i<state.CargoMax;i++)state.finds.Add(new Find{id=i+1,cargo=true,kind=4});
+                foreach(int direction in new[]{1,-1}){
+                    string label=(loaded?"full bed":"empty bed")+(direction>0?" northbound":" southbound");
+                    float start=direction>0?-5:2*crest.z+5;
+                    Set(direction>0?180:0,6,z:start);
+                    Run(87,Vector3.forward);
+                    float climb=state.truck.y-floor;
+                    bool uphill=climb>.6f&&-city.pickup.forward.y>.08f&&speed>7;
+                    Run(75,Vector3.up);
+                    Vector3 stopped=state.truck;
+                    Run(30,Vector3.up);
+                    bool held=speed==0&&(state.truck-stopped).sqrMagnitude<.0001f
+                        &&stopped.y-floor>climb&&direction*(crest.z-stopped.z)>2;
+                    Report(uphill&&held,"climb and hold brakes on 7 degree slope, "+label);
+                    bool continuous=true,descended=false;
+                    float peak=0;
+                    for(int i=0;i<360&&direction*(state.truck.z-crest.z)<crest.z+2;i++){
+                        Vector3 previous=state.truck;
+                        Simulate(1f/60,Vector3.forward);
+                        peak=Max(peak,state.truck.y-floor);
+                        descended|=city.pickup.forward.y>.08f;
+                        continuous&=recoil==0&&direction*(state.truck.z-previous.z)>0
+                            &&Abs(state.truck.y-previous.y)<.06f;
+                    }
+                    bool backOnRoad=direction*(state.truck.z-crest.z)>=crest.z+2&&Abs(state.truck.y-floor)<.02f;
+                    Report(continuous&&peak>crest.y-floor-.22f&&descended&&backOnRoad
+                        &&state.CargoCount==(loaded?state.CargoMax:0),"restart, cross crest and return to road, "+label);
+                }
+            }
+            state.finds.Clear();
 
             Shape("Oak Heights road",V(280,-.5f,32),V(90,1,90));
             Shape("Oak Heights lot",V(280,-.11f,32),V(68,.44f,52));

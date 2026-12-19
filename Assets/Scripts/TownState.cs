@@ -6,7 +6,9 @@ using System.Linq;
 
 [Serializable] public class Find {
     public int id,kind,wear,grade,source;
-    public Vector3 pos;
+    public Vector3 pos,motion;
+    public bool airborne,positioned;
+    public float facing;
     public bool bag, cargo, checkedOut, repaired;
     public string Name => Goods.list[kind].name;
     public bool Watch => kind==8;
@@ -104,16 +106,13 @@ public static class Goods {
         var o=finds.Find(q=>q.id==id);
         bool pawn=(actor-Pawn).magnitude<4.2f;
         int cost;
-        if(op.StartsWith("shop")||op=="load"||op=="unload"||op=="loadall"||op=="sellbed")return Business(op,id,actor);
+        if(op.StartsWith("shop")||op=="load"||op=="unload"||op=="loadall"||op=="sellbed"||op=="straps")return Business(op,id,actor);
         if(op=="spin"||op=="deal"||op=="hit"||op=="stand")return Casino(op,id,actor);
         switch(op){
             case "take":
-                if(o==null||o.bag||o.cargo||(actor-o.pos).magnitude>3.7f)return "Move closer to the item";
+                if(o==null||o.bag||o.cargo||o.airborne||(actor-o.pos).magnitude>3.7f)return "Move closer to the item";
                 if(BagCount>=Capacity)return "Bag full. Load the truck at the tailgate";
                 o.source=0;o.bag=true;return "Packed   /   "+o.Name;
-            case "drop":
-                if(o==null||!o.bag||(actor-pos).magnitude>2.6f)return "Cannot drop here";
-                o.bag=false;o.pos=pos;return "Dropped   /   "+o.Name;
             case "sell":case "job":
                 if(!pawn||o==null||!(o.bag||(o.cargo&&InPawnZone)))return "Bring the item to the pawn counter";
                 if(op=="job" && o.kind!=job)return "No matching order";

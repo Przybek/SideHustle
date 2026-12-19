@@ -244,7 +244,7 @@ public partial class Scenery {
                 float h=s.kind==3?.96f:.52f;
                 Box(t,0,h,0,2,.15f,.87f,wood,true);
                 for(int j=-1;j<=1;j+=2)Box(t,j*.8f,h/2,0,.12f,h,.7f,steel,true);
-                if(s.kind==3)Box(t,.5f,1.23f,0,.66f,.41f,.42f,red);
+                if(s.kind==3)Box(t,.5f,1.23f,0,.66f,.41f,.42f,red,true);
                 else Box(t,0,.91f,.39f,2,.55f,.14f,wood);
                 break;
             case 5:
@@ -279,6 +279,14 @@ public partial class Scenery {
                     float rise=Tan(Deg2Rad*18)*w*.5f;
                     for(int i=0;i<10;i++)Box(t,0,2.9f-rise+(i+.5f)*rise*.2f,j*w,w*2*(1-i*.1f),rise*.218f,.129f,wood);
                     Box(t,j*w*.5f,2.91f,0,w*1.25f,.18f,w*2+.63f,navy).localEulerAngles=V(0,0,-j*18);
+                }
+                if(s.kind==6){
+                    // Two clear, usable shelves along the rear wall of the player's shed.
+                    for(int j=-1;j<=1;j+=2)Box(t,j*.98f,1.13f,.87f,.065f,2.26f,.56f,steel,true);
+                    foreach(float y in new[]{.49f,1.34f}){
+                        Box(t,0,y,.86f,2.04f,.074f,.64f,wood,true);
+                        Box(t,0,y,.532f,2.04f,.052f,.023f,gold);
+                    }
                 }
                 Box(t,0,2.51f,-w,1.19f,.38f,.19f,wood,true);
                 Box(t,0,2.37f,-w-.095f,1.37f,.14f,.22f,ivory);break;

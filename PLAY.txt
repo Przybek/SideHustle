@@ -1,19 +1,19 @@
-SIDE HUSTLE  /  PINEBAY 0.5
+SIDE HUSTLE  /  PINEBAY 0.7.1
 Windows x64
 
 Extract the entire ZIP. Run Side Hustle.exe with the data and runtime folders beside it.
 
-Controls in the title menu or the pause screen adjusts field of view, mouse sensitivity, head bob, crash shake and volume. Done saves your choices. F8 toggles mute.
-Use the same 0.5 build and the same map for everyone in a local session.
+Settings in the title or pause menu let you adjust field of view, mouse sensitivity, head bob, crash shake and volume. Leaving Settings saves your choices. F8 toggles mute.
+Use the same 0.7.1 build and the same map for everyone in a local session.
 
 YOUR FIRST RUN
-1. Open M, choose Finds and select Moving day. Walk to the crate, press E and pack the radio. Open Tab > QuickJob > Pine Pawn to check the current order.
-2. Select Track pickup or use M > Town > Pickup. Go to the tailgate while the cab is empty. Press G to load as much of the bag as fits. E lets you move individual items. Loading the bed marks Pine Pawn unless another destination is selected.
+1. Open M, choose Finds and select Moving day. Walk to the crate, press E and pack the radio. Press J to see Gigs and the current Pine Pawn order.
+2. Select Track pickup or use M > Town > Pickup. Go to the tailgate while the cab is empty. Press G to load as much of the bag as fits. E lets you move individual items. Press R to secure your load before driving. Loading the bed marks Pine Pawn unless another destination is selected.
 3. Press F near the cab. Drive to Pine Pawn in Old Town. Brake in front of the shop until the prompt says Park at Pine Pawn, then press F to get out.
 4. Walk inside and press E at the counter. Fill any special order first. Selling a truckload of at least four remaining items pays an extra $75.
 
 NEIGHBORHOOD JOBS
-Start with Ray at the hot dog cart near the moving van. Face him and press E. Tab > QuickJob > Local runs shows all three routes. See JOBS.txt for payouts and co-op rules.
+Start with Ray at the hot dog cart near the moving van. Face him and press E. Press J to see all three routes in Gigs. See JOBS.txt for payouts and co-op rules.
 
 GETTING AROUND
 The minimap points north. The arrow shows your heading. Orange lines follow the grid of streets. Dots connect you and the destination to the nearest street. Watch for traffic and parked cars.
@@ -27,10 +27,17 @@ Space   Jump        E           Interact      I             Bag / drop
 H       Stow/show   Q           Cycle gear    Tab           Phone
 M       Street map  Esc         Back / menu   F8 / F11      Sound / fullscreen
 
+HANDLING FINDS
+Hold the right mouse button and move the mouse to turn the item. Release to return to your grip.
+Tap the left mouse button to place it on clear level ground, a bench or a shelf. Aim at the surface. Your storage shed has two shelves against its back wall.
+Hold the left button to wind up and release to throw. A watch flies further than an amplifier. Tap X to drop the held item. Press E to pick it up again.
+At the tailgate you can aim at the bed and tap the left button, or lob a find over the rail. G loads the bag. Each new load undoes the straps. Press R by the parked tailgate to fasten or undo them. A hard crash can throw loose goods over the side. Collect them before selling. Only cargo still aboard counts for a truck sale.
+
 IN THE PICKUP
 W / S   Forward / reverse     A / D   Steer      Space   Brake
 C       Look back             Hold right mouse and move to orbit the camera.
 F       Enter or exit when stopped. A friend can take the passenger seat.
+Stuck in both directions? Stop, then hold Backspace for 2 seconds. The driver can call a tow to a clear stretch of road. Release to cancel.
 
 WHERE TO GO
 Old Town      Wave Records pays double for guitars, amps and speakers in your bag. Tide Auto sells a cargo rack and resprays.
@@ -44,11 +51,11 @@ BUILDING
 Press B at your lot to enter or leave build mode. Use 1-8 or the wheel to select a plan and R to rotate. Left-click to build. Right-click to salvage for half the cost. A shed adds six bag slots. A workbench lets you repair gear.
 
 LOCAL CO-OP
-Use the same 0.4 build on a trusted LAN. Choose Local co-op > Host your town. Share the local IPv4 address and six-digit PIN with up to three friends. They choose Local co-op, enter those details and click Join town.
+Use the same 0.7.1 build on a trusted LAN. Choose Local co-op > Host your town. Share the local IPv4 address and six-digit PIN with up to three friends. They choose Local co-op, enter those details and click Join town.
 The crew shares money, gear, one two-seat pickup, casino bets and buildings. Guests can spend cash and salvage buildings. The host must stay connected. Menus leave the town running in co-op. The game uses TCP port 28163.
 
 SAVES
 Solo and hosting use the same autosave. Choose Esc > Save and return to menu before quitting. Joining another town leaves your own save alone.
 %USERPROFILE%\AppData\LocalLow\Harbor Arcade\Side Hustle\pinebay-v3.json
 
-Version 0.4 continues your 0.3 save. If v3 is absent, the game loads v2 first or falls back to v1. The original files stay separate. You and the pickup restart in Old Town, and your buildings move to Lot 07. Loose v2 drops move to Moving day. In v1, items outside the bag reset with the new crate stock.
+Version 0.7.1 continues your v3 save, including 0.7. Cargo from an older save starts secured. If v3 is absent, the game loads v2 first or falls back to v1. The original files stay separate. You and the pickup restart in Old Town, and your buildings move to Lot 07. Loose v2 drops move to Moving day. In v1, items outside the bag reset with the new crate stock.
