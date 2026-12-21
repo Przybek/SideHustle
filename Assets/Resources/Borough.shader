@@ -1,4 +1,4 @@
-﻿Shader "Pinebay/Street" {
+Shader "Pinebay/Street" {
  SubShader {
  Tags{"RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "Queue"="Geometry"}
  Pass {
@@ -13,6 +13,8 @@
  struct InData{float4 p:POSITION;float3 n:NORMAL;float4 c:COLOR;float2 uv:TEXCOORD0;};
  struct OutData{float4 p:SV_POSITION;float3 w:TEXCOORD0;half3 n:TEXCOORD1;half4 c:COLOR;float3 data:TEXCOORD2;};
  float _CityDay;
+ TEXTURE2D(_PinebayRoad);
+ SAMPLER(sampler_PinebayRoad);
  OutData vert(InData a){
     OutData o;
     o.w=TransformObjectToWorld(a.p.xyz);
@@ -54,6 +56,18 @@
         albedo*=1+(hash21(floor(samplePt))-.5)*.11-seam*.29*saturate(1-dist/65);
     }else if(kind==4){
         albedo*=.93+(.15*grain+.07*hash21(floor(i.w.xz*2.7))-.11)*saturate(1-dist/65);
+    }else if(kind==7){
+        float2 uv=(i.w.xz+float2(420,620))/float2(1600,1280);
+        half3 mask=SAMPLE_TEXTURE2D(_PinebayRoad,sampler_PinebayRoad,uv).rgb;
+        float3 pave=float3(.094,.091,.125)*(.95+grain*.14);
+        float fade=saturate((dist-12)/100);
+        float lane=smoothstep(.918-.42*fade,.967-.28*fade,mask.g);
+        float verge=smoothstep(.07,.44,mask.r)*(1-smoothstep(.44,.55,mask.r));
+        albedo*=1+(.085*(grain-.5)+.07*(hash21(floor(i.w.xz*1.6))-.5))*saturate(1-dist/85);
+        albedo=lerp(albedo,half3(.34,.28,.18),verge*.6);
+        pave=lerp(pave,float3(.92,.62,.22),lane);
+        albedo=lerp(albedo,half3(.57,.48,.37),mask.b);
+        albedo=lerp(albedo,pave,smoothstep(.44,.56,mask.r));
     }else if(kind==5){
         emit=albedo*(1.9-_CityDay*1.56);
     }else if(kind==6){

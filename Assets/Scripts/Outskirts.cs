@@ -5,7 +5,7 @@ using static UnityEngine.Mathf;
 using Random=UnityEngine.Random;
 
 public partial class Scenery {
-    void House(float x,float z,int s){
+    void House(float x,float z,int s,bool graded=false){
         string wall=Choose("b49983","cfa47b","a4b9b2","789694","f3cd95","d19672");
         float f=z+5*s;
         m.Block(x,2.29f,z,12,4.52f,10,wall,0,true);
@@ -30,7 +30,7 @@ public partial class Scenery {
         m.Block(x-.53f,1.21f,f+s*.28f,.13f,.13f,.12f,gold);
         m.Block(x,3.14f,f+s,4.53f,.21f,2.5f,iron);
         m.Block(x,.18f,f+s,4.52f,.28f,2.32f,"968775",0,true);
-        m.Block(x,.116f,f+s*4.54f,1.82f,.022f,8.5f,curb,3);
+        if(!graded)m.Block(x,.116f,f+s*4.54f,1.82f,.022f,8.5f,curb,3);
         m.Block(x+3.7f,5.72f,z,.93f,2.92f,1.15f,"af6843",1);
     }
     void Suburb(int x,int z){
@@ -153,7 +153,11 @@ public partial class Scenery {
                     m.Solid(V(px,1.66f,pz),V(.61f*size,3.3f,.61f*size));
                 }
             }
-            for(int k=-2;k<=2;k++)m.Ring(V(px+1+k*.17f,.11f,pz),Random.Range(.21f,.55f),.083f,.01f,"79963d",4);
+            bool grass=Region.OpenGround(px,pz,2);
+            for(int k=-2;k<=2;k++){
+                float h=Random.Range(.21f,.55f),xg=px+1+k*.17f;
+                if(grass)m.Ring(V(xg,Region.Ground(xg,pz),pz),h,.083f,.01f,"79963d",4);
+            }
         }
     }
     void Waterfront(){
@@ -167,15 +171,12 @@ public partial class Scenery {
             float x=-547-37*i+Random.Range(-4,4),z=j*36+Random.Range(-4,4);
             Highrise(x,z,Random.Range(15,26),22,Random.Range(33,119));
         }
-        m.Block(0,-1,524,1240,2,372,"8ba864");
-        m.Block(0,-1,-524,1240,2,372,"779659");
-        m.Block(519,-1,0,200,2,680,"88a461");
         for(int k=-12;k<=12;k++){
-            Highrise(k*34,Random.Range(370,395),24,20,Random.Range(35,119));
+            Highrise(k*34,Random.Range(688,713),24,20,Random.Range(35,119));
             for(int j=0;j<7;j++){
                 float a=34*k+j*5.2f;
-                m.Ring(V(a,0,-353-j%3*4),Random.Range(13,28),7,.03f,j%2==0?"356956":"487845",7);
-                m.Ring(V(437+j%3*4,0,a),Random.Range(8,19),8,.03f,j%2==0?"627e43":"5e8748",7);
+                m.Ring(V(a,0,-632-j%3*4),Random.Range(13,28),7,.03f,j%2==0?"356956":"487845",7);
+                m.Ring(V(1195+j%3*4,0,a),Random.Range(8,19),8,.03f,j%2==0?"627e43":"5e8748",7);
             }
         }
         for(int i=-7;i<=7;i+=2){

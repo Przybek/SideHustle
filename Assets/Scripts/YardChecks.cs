@@ -17,7 +17,7 @@ public partial class Harbor {
             yaw=view.y;pitch=Mathf.DeltaAngle(0,view.x);
             Look();Physics.SyncTransforms();Aim();
         }
-        Must(state.yardOffers.Length==6&&state.yardOffers[0].Available(9)&&!state.yardOffers[3].Available(9),"yard / restore a v3 town without offers");
+        Must(state.yardOffers.Length==9&&state.yardOffers[0].Available(9)&&!state.yardOffers[3].Available(9),"yard / restore a v3 town without offers");
         var f=state.yardOffers[0];
         Face(Spawn,Flyers[0]+Vector3.up);Request("yardsale",f.ticket);
         Must(!f.sold&&state.wallet==200,"yard / no remote purchase");
@@ -25,8 +25,8 @@ public partial class Harbor {
         Must(action=="sale-pin","yard / sign reachable from moving van");
         Interact();Must(markerName==YardNames[0],"yard / flyer tracks stall");
         markerName="";notice="";
-        for(int site=0;site<2;site++){
-            state.hour=site==0?9:13;UpdateSales(true);
+        for(int site=0;site<YardSites.Length;site++){
+            state.hour=YardOpen(site)+1;UpdateSales(true);
             Face(YardSpot(site,V(-.87f,0,-5.45f)),YardSpot(site,V(0,1.56f,.2f)));
             prompt=null;yield return new WaitForSecondsRealtime(.32f);yield return Shot("yard"+site);
             for(int i=0;i<3;i++){

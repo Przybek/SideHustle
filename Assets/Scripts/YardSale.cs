@@ -31,25 +31,27 @@ using static UnityEngine.Mathf;
 }
 
 public partial class TownState {
-    public static readonly string[] YardNames={"Rosa's Yard Sale","Cal's Garage Sale"};
-    public static readonly Vector3[] YardSites={V(41,.11f,-35.4f),V(299,.11f,-30.45f)};
+    public static readonly string[] YardNames={"Rosa's Yard Sale","Cal's Garage Sale","Glass Yard Night Market"};
+    public static readonly Vector3[] YardSites={V(41,.11f,-35.4f),V(299,.11f,-30.45f),V(760,.11f,-32)};
     public static Quaternion YardFacing(int site)=>Quaternion.Euler(0,site==0?90:0,0);
     public static Vector3 YardSpot(int site,Vector3 local)=>YardSites[site]+YardFacing(site)*local;
     public static Vector3 YardProduct(int site,int slot)=>YardSpot(site,V((slot-1)*1.17f,1.095f,-.05f));
-    public static int YardOpen(int site)=>site==0?8:12;
-    public static int YardClose(int site)=>site==0?15:19;
+    public static int YardOpen(int site)=>site==0?8:site==1?12:15;
+    public static int YardClose(int site)=>YardOpen(site)+7;
+    public static string YardHours(int site)=>site==0?"8 AM - 3 PM":site==1?"Noon - 7 PM":"3 PM - 10 PM";
     public int yardSeed,yardDay;
     public YardOffer[] yardOffers;
     public void EnsureYardSales(){
-        if(yardDay==day&&yardOffers?.Length==6&&Array.TrueForAll(yardOffers,o=>o!=null))return;
+        if(yardDay==day&&yardOffers?.Length==YardSites.Length*3&&Array.TrueForAll(yardOffers,o=>o!=null))return;
         if(yardSeed==0)yardSeed=UnityEngine.Random.Range(1,1000000000);
         // Keep one persistent daily roll. Reloading, sleeping and LAN joins
         // must never roll a different price or duplicate a purchased lot.
         var rng=new System.Random(unchecked(yardSeed+day*10831));
-        var offers=new YardOffer[6];
+        var offers=new YardOffer[YardSites.Length*3];
         int[][] stock={new[]{0,12,9,1},new[]{7,10,3},new[]{2,14,16,5},
-                        new[]{12,9,0,1},new[]{3,7,10,13},new[]{2,4,11,14,15}};
-        int watched=rng.Next(100)<17?(rng.Next(2)==0?2:5):-1;
+                        new[]{12,9,0,1},new[]{3,7,10,13},new[]{2,4,11,14,15},
+                        new[]{12,10,7},new[]{3,4,13,16},new[]{2,5,11,15}};
+        int watched=rng.Next(100)<17?(rng.Next(YardSites.Length)*3+2):-1;
         for(int i=0;i<offers.Length;i++){
             int kind=i==watched?8:stock[i][rng.Next(stock[i].Length)];
             if(day==1&&i==0)kind=0;
@@ -65,7 +67,7 @@ public partial class TownState {
         }
         // One other buyer can beat you at each event. The remaining goods
         // are 30% off during the last hour, even when the owner is away.
-        for(int site=0;site<2;site++){
+        for(int site=0;site<YardSites.Length;site++){
             int choice=site*3+rng.Next(1,3);
             offers[choice].rivalAt=YardOpen(site)+rng.Next(7,12)*.5f;
         }

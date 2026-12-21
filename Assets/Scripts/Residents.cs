@@ -121,12 +121,16 @@ public partial class Scenery{
             a.Look(Clamp(head*.64f,-28,28));
             t.rotation=Quaternion.RotateTowards(t.rotation,Quaternion.Euler(0,yaw+Clamp(head*.36f,-32,32),0),dt*126);
         }
-        int bx=FloorToInt(viewer.x/80),bz=RoundToInt(viewer.z/64);
+        bool east=viewer.x>480,north=!east&&viewer.z>336;
+        int bx=FloorToInt(viewer.x/80),bz=RoundToInt((viewer.z-(north?32:0))/64);
         int Nearest(int cell,int slot)=>cell+((slot-cell+16)%3)-1;
         for(int i=0;i<walkers.Count;i++){
             var a=walkers[i];var ped=a.transform;
             int x=80*Nearest(bx,i%3)+40,z=64*Nearest(bz,i/3%3);
             int side=(i/9)%2==0?1:-1;
+            if(north)z+=32;
+            // The final Glass Yard block is 96 metres deep.
+            if(east&&z==384)z=416;
             bool fast=i%7==3,carrying=a.parcel!=null;
             float speed=(fast?2.75f:carrying?.94f:1.13f+(i%5)*.084f)*ped.localScale.x;
             float path=54/speed,pause=carrying?0:fast?1.2f:5.7f;
@@ -139,14 +143,17 @@ public partial class Scenery{
             float u=Repeat(clock,cycle);
             bool rest=u>=path;
             float px=x+dir*(Min(path,u)*speed-27);
-            float lane=side*(i<18?8.72f:9.66f);
+            float lane=side*(east||north?(i<18?8.69f:9.57f):(i<18?8.72f:9.66f));
             // Give service doors and the stand room without moving anyone into traffic.
             float bend=0;
-            if(z==0&&side<0)bend-=1.1f*(1-SmoothStep(0,1,InverseLerp(2,5,Abs(px-13))));
-            if(z==0&&side<0)bend-=.6f*(1-SmoothStep(0,1,InverseLerp(4,7,Abs(px-60))));
+            if(!east&&z==0&&side<0)bend-=1.1f*(1-SmoothStep(0,1,InverseLerp(2,5,Abs(px-13))));
+            if(!east&&z==0&&side<0)bend-=.6f*(1-SmoothStep(0,1,InverseLerp(4,7,Abs(px-60))));
             if(z==0&&side>0&&x==-200)bend-=.68f*(1-SmoothStep(0,1,InverseLerp(1,4,Abs(px+192))));
             var p=V(px,.115f,z+lane+bend);
-            bool show=x>=-360&&x<=360&&z>=-192&&Abs(p.z)<321&&(p-viewer).sqrMagnitude<110*110;
+            bool sidewalk=east?x>=600&&x<=840&&p.z>=-249&&p.z<=409&&z<=416:
+                north?x>=-280&&x<=360&&p.z>352&&p.z<544:
+                x>=-360&&x<=240&&z>=-192&&Abs(p.z)<321;
+            bool show=sidewalk&&(p-viewer).sqrMagnitude<110*110;
             if(active!=show)a.gameObject.SetActive(show);
             if(!show)continue;
             bool snap=!active||(ped.position-p).sqrMagnitude>36;
@@ -154,6 +161,7 @@ public partial class Scenery{
             float shift=truck<4.6f?SmoothStep(0,3.4f,InverseLerp(4.6f,2.4f,truck))*Mathf.Sign(p.z-pickup.position.z):0;
             float range=Vector3.Distance(p,viewer);
             if(range<1.6f&&chatting!=i)shift+=SmoothStep(0,.72f,InverseLerp(1.6f,.37f,range))*Mathf.Sign(p.z-viewer.z);
+            if(east||north)shift=side*Clamp(shift*side,8.35f-Abs(lane),2.02f+8-Abs(lane));
             var avoid=Vector3.forward*shift;
             bypass[i]=snap?avoid:Vector3.MoveTowards(bypass[i],avoid,3*dt);
             p+=bypass[i];ped.position=p;

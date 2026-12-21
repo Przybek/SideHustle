@@ -10,17 +10,19 @@ public partial class Harbor {
     Texture2D grid,arrow;
     int mapTab;
     void MakeAtlas(){
-        const int w=1080,h=920;
+        RegionNavigation.Build();
+        const int w=1984,h=1432;
         var pixels=new Color32[w*h];
         Color road=C("fff8e4"), trunk=C("ffd28c"),edge=C("928c82"), sea=C("73acc6");
         Color[] land={C("d5baa4"),C("afc998"),C("d5cdb3"),C("b0b7bc"),C("d9cbbb")};
         var rng=new System.Random(828);
         for(int j=0;j<h;j++)for(int i=0;i<w;i++){
-            int x=i-w/2,z=j-h/2,dx=Abs(x-RoundToInt(x/80f)*80),dz=Abs(z-RoundToInt(z/64f)*64);
+            int x=i-w/2+380,z=j-h/2+20,dx=Abs(x-RoundToInt(x/80f)*80),dz=Abs(z-RoundToInt(z/64f)*64);
             int k=z < -192?1:x>240?2:x< -240?3:z>=64?0:4;
             int d=Min(dx,dz);
             Color c=land[k];
-            if(Abs(x)>420||Abs(z)>340)c=x< -420?sea:land[1]*.86f;
+            if(!Region.Core(x,z))c=RegionNavigation.Paper(x,z,road,trunk,sea,land);
+            else if(z>326)c=Region.RoadAt(x,z)?road:land[1];
             else if(Abs(x)<=406&&Abs(z)<=326&&d<=7){
                 c=d==7?edge:Abs(x)<=6||Abs(z)<=6?trunk:road;
             }else if(d>=11&&d<21&&k!=1&&((dx<21&&dz%17>3)||(dz<21&&dx%19>3))) c*=.897f;
@@ -66,6 +68,12 @@ public partial class Harbor {
                 if(clip.Contains(p))Disc(p.x,p.y,walk?3.7f:4.7f,"d64e28");
             }
         }
+        if(!Region.Core(pos.x,pos.z)||!Region.Core(marker.x,marker.z)){
+            var path=RegionNavigation.Path(pos,marker);
+            if(path!=null&&Distance(marker)>14)
+                for(int i=0;i<path.Count;i++)Line(path[i],i==0);
+            Line(marker,true);return;
+        }
         var a=Road(pos,out var east);
         var b=Road(marker,out var eastDest);
         if(Distance(marker)<14){Line(marker,true);return;}
@@ -85,7 +93,7 @@ public partial class Harbor {
         float Y(float z)=>r.center.y-(z-centre.z)*scale;
         float ClampX(float x)=>Clamp(x,r.x+10,r.xMax-10);
         float ClampY(float y)=>Clamp(y,r.y+10,r.yMax-10);
-        GUI.DrawTextureWithTexCoords(r,grid,new Rect(.5f+(centre.x-r.width/(2*scale))/grid.width,.5f+(centre.z-r.height/(2*scale))/grid.height,
+        GUI.DrawTextureWithTexCoords(r,grid,new Rect(.5f+(centre.x-RegionNavigation.Centre.x-r.width/(2*scale))/grid.width,.5f+(centre.z-RegionNavigation.Centre.z-r.height/(2*scale))/grid.height,
                                                        r.width/(scale*grid.width),r.height/(scale*grid.height)));
         if(markerName!="")Route(r,centre,scale);
         void Dot(Vector3 v,string col,string letter="",int size=18){
@@ -99,14 +107,17 @@ public partial class Harbor {
                 T(X(x)-80,Y(z)-11,160,22,text,17,"675f55",true,1);
             }
             Zone(-320,226,"WEST DOCKS"); Zone(120,226,"DOWNTOWN");
-            Zone(320,162,"OAK HEIGHTS"); Zone(40,-286,"PINE WOODS");
+            Zone(350,302,"OAK HEIGHTS"); Zone(34,-386,"PINE WOODS");
+            Zone(6,478,"NORTHBANK"); Zone(728,134,"GLASS YARD");
+            Zone(1040,62,"CROWN HILL"); Zone(799,-371,"CEDAR RUN");
             for(int i=0;i<list.Length;i++){
                 string name=names[i];
                 float x=ClampX(X(list[i].x)),y=ClampY(Y(list[i].z));
                 if(i>0&&Vector2.Distance(new Vector2(x,y),new Vector2(X(list[i-1].x),Y(list[i-1].z)))<31){
                     x=ClampX(x+31);y=ClampY(y+i%2*12);
                 }
-                if(name=="Pickup"&&Vector3.Distance(Pawn,state.truck)<43)x=ClampX(x-27);
+                if(name=="Pickup"&&Vector3.Distance(Pawn,state.truck)<43)x=ClampX(x-30);
+                if(name==YardNames[0]||name==YardNames[1])y=ClampY(y+28);
                 var pin=new Rect(x-15,y-15,30,30);
                 Disc(x,y,32,foam);
                 Disc(x,y,28,pin.Contains(Event.current.mousePosition)||name==markerName?orange:ink,(i+1).ToString(),18);
@@ -156,12 +167,12 @@ public partial class Harbor {
         Backdrop();
         Header(true);
         bool shops=mapTab==1,loot=mapTab==2;
-        Vector3[] places=shops?Desks:loot?Bins:new[]{Pawn,Table,Lot,Yard,Pier,state.truck};
-        string[] names=shops?StoreNames:loot?BinNames:new[]{"Pine Pawn","Lucky Gull","Lot 07","Salvage","Pier","Pickup"};
+        Vector3[] places=shops?Desks:loot?Bins:new[]{Pawn,Table,Lot,Yard,Pier,state.truck,YardSites[0],YardSites[1],YardSites[2]};
+        string[] names=shops?StoreNames:loot?BinNames:new[]{"Pine Pawn","Lucky Gull","Lot 07","Salvage","Pier","Pickup",YardNames[0],YardNames[1],YardNames[2]};
         float lift=14*(1-EaseIn),cy=124+lift;
         Slab(28,cy,1384,630,cCream,26,4,8);
         Round(46,cy+18,860,594,cLine,16);
-        Atlas(new Rect(50,cy+22,852,586),Vector3.zero,.86f,false,places,names);
+        Atlas(new Rect(50,cy+22,852,586),RegionNavigation.Centre,RegionNavigation.Scale,false,places,names);
         float lx=930,lw=462;
         IconSquare(lx,cy+20,50,AppFills[3],"pin");
         D(lx+66,cy+14,380,42,"Pinebay Map",32);
@@ -188,4 +199,3 @@ public partial class Harbor {
         if(k==0)ScreenPage("");
     }
 }
-

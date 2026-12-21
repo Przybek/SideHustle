@@ -36,7 +36,11 @@ public sealed class PinebayLayout : ScriptableObject
         layer.SetParent(root, false);
         foreach (var item in items)
         {
-            if (item.prefab) item.Spawn(layer);
+            if (item.prefab) {
+                var spawned=item.Spawn(layer);
+                if(!Region.Keep(item))spawned.SetActive(false);
+                else spawned.transform.position=Region.LayoutPoint(item);
+            }
             else Debug.LogError("Missing Pinebay prefab " + item.id, this);
         }
         Debug.Log("Pinebay layout loaded " + layer.childCount + " placements");

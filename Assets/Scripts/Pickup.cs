@@ -143,7 +143,7 @@ public partial class Scenery {
             if(hit.point.y-point.y>.18f&&hit.normal.y>.9999f)continue;
             height=hit.point.y;
             // Borough creates the raised grassy lots on 68 x 52 m slabs.
-            loose=false;
+            loose=Land(hit.collider)&&!Region.RoadAt(point.x,point.z);
             if(hit.collider is BoxCollider slab&&Abs(slab.size.x-68)<.01f&&Abs(slab.size.z-52)<.01f){
                 // Use the struck slab's local bounds. The outer 3 m in Oak
                 // Heights are a paved sidewalk even on a grass lot.
@@ -227,27 +227,28 @@ public partial class Harbor {
         var rotation=Heading;
         float side=passengerSide?-1:1;
         bool Clear(Vector3 point){
-            if(Abs(point.x)>419||Abs(point.z)>339)return false;
+            if(!Region.Inside(point)||Region.Void(point.x,point.z))return false;
+            point=Region.OnLand(point);
             // The curb rises 11 cm, and Teleport adds a 12 cm spawn lift.
             return !Physics.CheckCapsule(point+Vector3.up*.52f,point+Vector3.up*1.62f,.34f,~0,QueryTriggerInteraction.Ignore);
         }
         foreach(float z in new[]{0f,-.79f,.79f,-1.58f,1.58f,-2.36f,2.36f}){
             var a=state.truck+rotation*V(1.89f*side,0,z);
-            if(Clear(a))return a;
+            if(Clear(a))return Region.OnLand(a);
             var b=state.truck+rotation*V(-1.89f*side,0,z);
-            if(Clear(b))return b;
+            if(Clear(b))return Region.OnLand(b);
         }
         foreach(float x in new[]{0f,-.79f,.79f,-1.58f,1.58f}){
             var a=state.truck+rotation*V(x,0,3.22f);
-            if(Clear(a))return a;
+            if(Clear(a))return Region.OnLand(a);
             var b=state.truck+rotation*V(x,0,-3.22f);
-            if(Clear(b))return b;
+            if(Clear(b))return Region.OnLand(b);
         }
         // A fully boxed-in truck can still have space a few feet away.
         for(int i=0;i<4;i++)for(int j=0;j<32;j++){
             float theta=2*PI*j/32;
             var p=state.truck+V(Cos(theta),0,Sin(theta))*(3.46f+.58f*i);
-            if(Clear(p)&&!Physics.Linecast(state.truck+Vector3.up*2.35f,p+Vector3.up*1.67f,~0,QueryTriggerInteraction.Ignore))return p;
+            if(Clear(p)&&!Physics.Linecast(state.truck+Vector3.up*2.35f,p+Vector3.up*1.67f,~0,QueryTriggerInteraction.Ignore))return Region.OnLand(p);
         }
         return Spawn;
     }
@@ -301,9 +302,9 @@ public partial class Harbor {
 
     AudioClip crunch,scrub;
     AudioSource impact;
-    bool Obstacle(Collider c)=>c!=body&&!c.transform.IsChildOf(city.pickup);
+    bool Obstacle(Collider c)=>c!=body&&!city.Land(c)&&!c.transform.IsChildOf(city.pickup);
     bool ClearTruck(Vector3 at,Quaternion q){
-        if(Abs(at.x)>417||Abs(at.z)>337)return false;
+        if(!Region.Inside(at,3)||Region.Void(at.x,at.z))return false;
         int n=Physics.OverlapBoxNonAlloc(at+q*truckHeight,truckSize,nearTruck,q,~0,QueryTriggerInteraction.Ignore);
         for(int i=0;i<n;i++)if(Obstacle(nearTruck[i]))return false;
         return n<nearTruck.Length;
@@ -432,7 +433,7 @@ public partial class Harbor {
             }
             Vector3 next=state.truck+dir*allowed;
             if(ClearTruck(next,pose))state.truck=next;
-            else normal=Abs(next.x)>417?-Sign(next.x)*Vector3.right:Abs(next.z)>337?-Sign(next.z)*Vector3.forward:-dir;
+            else normal=next.x<Region.West+3||next.x>Region.East-3?-Sign(next.x)*Vector3.right:next.z<Region.South+3||next.z>Region.North-3?-Sign(next.z)*Vector3.forward:-dir;
             if(normal==Vector3.zero)continue;
             float closing=Max(0,-Vector3.Dot(velocity,normal));
             var tangent=velocity+normal*closing;
@@ -464,7 +465,7 @@ public partial class Harbor {
         var arm=-forward*(6.55f+fast*.95f)+Vector3.up*2.88f;
         float radius=arm.magnitude;
         int count=Physics.SphereCastNonAlloc(focus,.235f,arm.normalized,sweepHits,radius,~0,QueryTriggerInteraction.Ignore);
-        for(int i=0;i<count;i++)if(Obstacle(sweepHits[i].collider))radius=Min(radius,Max(.5f,sweepHits[i].distance-.09f));
+        for(int i=0;i<count;i++)if(Obstacle(sweepHits[i].collider)||city.Land(sweepHits[i].collider))radius=Min(radius,Max(.5f,sweepHits[i].distance-.09f));
         camBoom=Min(radius,camBoom+Time.deltaTime*8);
         float kick=shake*shake*impactMotion;
         Vector3 jolt=V(Sin(Time.time*75),Cos(Time.time*56),Sin(Time.time*47))*.115f*kick;

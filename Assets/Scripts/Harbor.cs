@@ -96,8 +96,16 @@ public partial class Harbor:MonoBehaviour {
         if(state==null)state=Fresh();
         body.enabled=false;
         state.Upgrade();state.EnsureYardSales();viewingOffer=-1;
+        if(!Region.Inside(spawn,0)||Region.Void(spawn.x,spawn.z))spawn=Spawn;
+        spawn=Region.OnLand(spawn);
+        state.truck=Region.OnLand(state.truck);
+        foreach(var f in state.finds)if(!f.bag&&!f.cargo&&!f.airborne&&f.source==0){
+            float ground=Region.Ground(f.pos.x,f.pos.z);
+            if(f.pos.y<ground)f.pos.y=ground+.03f;
+        }
         city.pickup.SetPositionAndRotation(state.truck,Heading);
         Physics.SyncTransforms();
+        if(incoming==null)RecoverOldParking();
         if((spawn-state.truck).sqrMagnitude<7||Physics.CheckCapsule(spawn+Vector3.up*.54f,spawn+Vector3.up*1.48f,.27f))spawn=ExitPoint();
         Teleport(spawn);
         BeginTraffic();
@@ -110,7 +118,7 @@ public partial class Harbor:MonoBehaviour {
     void Save(){
         if(!inGame||testing||client)return;
         try{
-            var data=JsonUtility.ToJson(new SaveSlot{town=state,position=Driving?ExitPoint():V(pos.x,0,pos.z),yaw=yaw});
+            var data=JsonUtility.ToJson(new SaveSlot{town=state,position=Driving?ExitPoint():Region.OnLand(pos),yaw=yaw});
             File.WriteAllText(SavePath+".tmp",data);
             if(File.Exists(SavePath))File.Replace(SavePath+".tmp",SavePath,SavePath+".backup");
             else File.Move(SavePath+".tmp",SavePath);
@@ -210,13 +218,13 @@ public partial class Harbor:MonoBehaviour {
         }
         if(body.isGrounded)stepTime+=move.magnitude*dt*2.16f;
         var next=pos+move*dt;
-        if(Mathf.Abs(next.x)>419&&next.x*move.x>0)move.x=0;
-        if(Mathf.Abs(next.z)>339&&next.z*move.z>0)move.z=0;
+        if(next.x<Region.West+1&&move.x<0||next.x>Region.East-1&&move.x>0)move.x=0;
+        if(next.z<Region.South+1&&move.z<0||next.z>Region.North-1&&move.z>0)move.z=0;
         body.Move((move+Vector3.up*vertical)*dt);
         if(pos.y<-2)Teleport(Spawn);
         Look();
     }
-    float Distance(Vector3 v)=>Vector3.Distance(V(pos.x,0,pos.z),v);
+    float Distance(Vector3 v)=>Vector2.Distance(new Vector2(pos.x,pos.z),new Vector2(v.x,v.z));
     int focusedLocal=-1;
     void Aim(){
         prompt=null;action="";target=-1;aimLabel=null;

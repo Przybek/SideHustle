@@ -184,7 +184,7 @@ public partial class Harbor {
         if(h.normal.y<.97f||h.transform.IsChildOf(city.pickup)||MovingSupport(h.transform))return "Aim at a flat surface";
         var center=h.point+Vector3.up*(b.extents.y+.009f);
         var pivot=center-angle*b.center;
-        if(Abs(pivot.x)>418.9f||Abs(pivot.z)>338.9f||!ClearItem(center,b,angle)||
+        if(!Region.Inside(pivot,1.1f)||Region.Void(pivot.x,pivot.z)||!ClearItem(center,b,angle)||
            Physics.Linecast(eye,center,~0,QueryTriggerInteraction.Ignore)||Occupied(item,center,b,angle)||
            (SweepItem(eye,b,angle,center-eye,out var path)&&path.collider!=h.collider))
             return "Find a clear spot";
@@ -330,7 +330,7 @@ public partial class Harbor {
             f.airborne=true;
         }
         if(n.y>.65f&&rebound<.72f){
-            if(truck||MovingSupport(hit.surface)||Occupied(f,a.Center,a.shape,a.rotation)||f.pos.y>2.65f||
+            if(truck||MovingSupport(hit.surface)||Occupied(f,a.Center,a.shape,a.rotation)||f.pos.y>Region.Ground(f.pos.x,f.pos.z)+2.65f||
                !Physics.Raycast(a.Center,Vector3.down,a.shape.extents.y+.13f,~0,QueryTriggerInteraction.Ignore))
                 ResolveLanding(f,a.shape,a.rotation);
             f.motion=Vector3.zero;f.airborne=false;
@@ -375,7 +375,7 @@ public partial class Harbor {
             remaining-=slice;
             foreach(var body in looseGear){
                 var f=body.item;
-                if(f.airborne&&(f.pos.y< -1.5f||Abs(f.pos.x)>419||Abs(f.pos.z)>339)){
+                if(f.airborne&&(f.pos.y< -1.5f||!Region.Inside(f.pos)||Region.Void(f.pos.x,f.pos.z))){
                     ResolveLanding(f,body.shape,body.rotation);f.motion=Vector3.zero;f.airborne=false;
                     changed=true;
                 }
@@ -403,11 +403,12 @@ public partial class Harbor {
     // A tall roof, a moving cab or the map boundary cannot keep a find
     // permanently. Prefer nearby clear ground, then the shared bag or van.
     void ResolveLanding(Find item,Bounds b,Quaternion q){
-        var basePoint=V(Clamp(item.pos.x,-418,418),2.5f,Clamp(item.pos.z,-338,338));
+        var basePoint=V(Clamp(item.pos.x,Region.West+2,Region.East-2),0,Clamp(item.pos.z,Region.South+2,Region.North-2));
         for(int i=1;i<=36;i++){
             float r=.56f*Sqrt(i);
             var from=basePoint+V(Cos(i*2.4f)*r,0,Sin(i*2.4f)*r);
-            if(Abs(from.x)>418.9f||Abs(from.z)>338.9f||
+            from.y=Region.Ground(from.x,from.z)+2.5f;
+            if(!Region.Inside(from,1.1f)||Region.Void(from.x,from.z)||
                !Physics.Raycast(from,Vector3.down,out var hit,3.8f,~0,QueryTriggerInteraction.Ignore)||
                hit.normal.y<.95f||hit.transform.IsChildOf(city.pickup)||MovingSupport(hit.transform))continue;
             var c=hit.point+Vector3.up*(b.extents.y+.01f);

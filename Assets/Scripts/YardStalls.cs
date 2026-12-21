@@ -18,8 +18,8 @@ public partial class Scenery {
         public bool open;
         public float response;
     }
-    public readonly Stall[] sales=new Stall[2];
-    public static readonly Vector3[] Flyers={V(25.15f,.11f,-19.35f),V(287.4f,.11f,-16.3f)};
+    public readonly Stall[] sales=new Stall[YardSites.Length];
+    public static readonly Vector3[] Flyers={V(25.15f,.11f,-19.35f),V(287.4f,.11f,-16.3f),V(733,.11f,-49.3f)};
 
     TextMesh YardText(Transform t,string words,Vector3 at,float size,string colour){
         Sign(t,words,at.x,at.y,at.z,size,colour);
@@ -34,9 +34,9 @@ public partial class Scenery {
         for(int i=0;i<4;i++)Box(box,-w*.29f+i*w*.039f,w*.37f,-w*.433f,w*.018f,w*.12f,.008f,ink);
     }
     void BuildYard(int site){
-        bool first=site==0;
+        bool first=site==0,night=site==2;
         var s=sales[site]=new Stall();
-        string trim=first?"177e7b":"b55032",stripe=first?"ee6339":"368794",wall=first?"ac5644":"d4aa73";
+        string trim=night?"553875":first?"177e7b":"b55032",stripe=night?"e3ac3a":first?"ee6339":"368794",wall=first?"ac5644":"d4aa73";
         var root=s.root=Group(YardNames[site],YardSites[site],YardFacing(site).eulerAngles.y);
         root.gameObject.AddComponent<YardFixture>();
         // Recessed roll-up door, frame, shallow roof, wall and rain gutter.
@@ -79,7 +79,7 @@ public partial class Scenery {
         }
         Box(root,0,2.84f,-1.59f,3.06f,.61f,.1f,ink);
         Box(root,0,2.84f,-1.658f,2.98f,.54f,.05f,trim);
-        YardText(root,first?"ROSA'S  YARD  SALE":"CAL'S  GARAGE  SALE",V(0,2.86f,-1.7f),.297f,ivory);
+        YardText(root,night?"GLASS  NIGHT  MARKET":first?"ROSA'S  YARD  SALE":"CAL'S  GARAGE  SALE",V(0,2.86f,-1.7f),.297f,ivory);
         // Folding table, linen and brass price clips, all in world space.
         Box(root,0,.86f,0,3.68f,.12f,.95f,wood,true);
         Box(root,0,.926f,0,3.71f,.018f,.97f,"f2d89e");
@@ -105,13 +105,13 @@ public partial class Scenery {
         Box(board,0,.64f,-.054f,.715f,.97f,.032f,"263c46");
         for(int j=-1;j<=1;j+=2)Box(board,j*.32f,.16f,0,.064f,.32f,.065f,wood);
         s.headline=YardText(board,"OPEN",V(0,.92f,-.08f),.183f,gold);
-        s.hours=YardText(board,first?"8AM - 3PM":"12 - 7PM",V(0,.7f,-.08f),.126f,ivory);
+        s.hours=YardText(board,night?"3 - 10PM":first?"8AM - 3PM":"12 - 7PM",V(0,.7f,-.08f),.126f,ivory);
         YardText(board,"LAST HOUR",V(0,.49f,-.08f),.107f,ivory);
         YardText(board,"30% OFF",V(0,.33f,-.08f),.135f,"ffbc62");
         Carton(root,V(2.2f,0,-.14f),.61f,-7);
         Box(root,2.2f,.23f,-.14f,.6f,.46f,.49f,wood,true).GetComponent<Renderer>().enabled=false;
         Model("Chair_1",V(1.71f,.004f,1.08f),-32,.77f,display);
-        var seller=s.owner=Cast(YardSpot(site,V(-.15f,0,1.16f)),first?270:180,first?5:10,trim);
+        var seller=s.owner=Cast(YardSpot(site,V(-.15f,0,1.16f)),first?270:180,night?3:first?5:10,trim);
         seller.transform.SetParent(display,true);seller.Play(Motion.Idle,1,true);
         s.buyer=Cast(root.position,0,first?11:7,first?"d99437":"2461a3");
         s.buyer.transform.SetParent(display,true);s.buyer.gameObject.SetActive(false);
@@ -120,8 +120,8 @@ public partial class Scenery {
         Box(flyer,0,.57f,0,.083f,1.14f,.08f,wood,true);
         Box(flyer,0,1.09f,0,1.12f,.74f,.074f,trim,true);
         Box(flyer,0,1.09f,-.044f,1.076f,.69f,.026f,ivory);
-        YardText(flyer,first?"YARD SALE":"GARAGE",V(0,1.277f,-.07f),.178f,ink);
-        YardText(flyer,first?"8AM - 3PM":"12PM - 7PM",V(0,1.101f,-.07f),.131f,ink);
+        YardText(flyer,night?"MARKET":first?"YARD SALE":"GARAGE",V(0,1.277f,-.07f),.178f,ink);
+        YardText(flyer,night?"3PM - 10PM":first?"8AM - 3PM":"12PM - 7PM",V(0,1.101f,-.07f),.131f,ink);
         Box(flyer,0,.92f,-.069f,.62f,.052f,.015f,stripe);
         for(int j=-1;j<=1;j+=2)Beam(flyer,V(.18f,.92f+j*.106f,-.07f),V(.34f,.92f,-.07f),.052f,stripe);
     }

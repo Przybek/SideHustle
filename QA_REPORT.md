@@ -1,3 +1,41 @@
+# Pinebay · 0.7.2 · Region, wyprzedaże i fizyka
+
+21.12.2026 · Unity 6000.3.2f1 · Windows x64 · baza 7a8d09f · lokalne dowody w `../Playtest072/`. Poprzedni build pozostaje dostępny. Wszystkie sesje QA używały --playtest, bez zapisu do profilu gracza.
+
+| Próba | Wynik |
+|---|---|
+| Punkt wyjścia | Kopia 0.7.1, baseline.log, 174 PASS. Na wschodzie prosta siatka, las na płaskiej płycie. Referencjami były zrzut użytkownika oraz [Hyland Point](https://www.number13.de/schedule-1-map-alle-laeden-businesses-und-properties/) i [zdjęcia gry](https://store.steampowered.com/app/3164500/Schedule_I/). Plan Pinebay i geometria powstały w projekcie. |
+| Edytor | Na początku odczytano stan Pinebay przez Unity MCP. Po zamknięciu edytora port 8080 odmawiał połączenia. Kolejne kompilacje i testy uruchamiano lokalnie przez MakeTown.Build w trybie batch. p6.build.log zawiera Build Finished, Result Success. Logi kompilacji i gracza bez błędów C# oraz wyjątków. Brak końcowego odczytu Console przez MCP. |
+| 0.7.2 solo | p1.log 233 PASS po animacjach i otwarciu pierwszych dwóch stoisk, p2.log 233 po wdrożeniu terenu. p3 i p4 po 254, p5 256, p6 **259 PASS, 0 FAIL**, kod wyjścia 0. Sprawdzono starsze formaty, brak ofert w zapisie v3, odtworzenie parkingu zablokowanego przez nowy dom i zachowanie 2262 wpisów warstwy autorskiej. |
+| SH-029, 031, 037–039 | 11 prób dłoni i telefonu oraz 9 kabiny, drzwi i kamery. 20 prób przy krokach 15, 30, 60 i 144 FPS obejmowało rzut przez cienką ścianę, kontakt dwóch lecących przedmiotów, odwróconą kolejność listy, telewizor i nadjeżdżającą taksówkę. Próby objęły też wcześniejsze scenariusze jazdy i paki. Nie mierzono latencji urządzeń wejściowych. |
+| SH-041–047 | [Plan](Pinebay-Plan.png) i siatka 401 × 321 próbek co 4 m. W pięciu punktach trafienia mieściły się w 1 cm od interpolacji. Przejazd pickupem na wschód przez cztery mosty, jazda na wzniesieniu, zapis, wysiadanie i holowanie na Crown Hill. Na osi nowych dróg 8516 próbek co najwyżej co 3 m, bez statycznej przeszkody w sprawdzanym przekroju. Piesi w trzech okolicach, 376 + 316 + 183 pozycji bez kontaktu kapsuły z przeszkodą. To próbki, pełna szerokość każdej drogi, pobocza i wszystkie wejścia wymagają dalszej jazdy. |
+| SH-072 i 074–076 | 22 próby sprzedaży. Podejście do wszystkich 9 produktów, szyld, darmowe oględziny, płatność, brak gotówki, rywal, przecena, zamknięcie, odtworzenie zakupu i zmiana dnia. Oględziny sprawdzają stan. Wartość zależy od towaru i odbiorcy. Bez wielogodzinnego testu balansu. |
+| LAN | Dwie instancje na 127.0.0.1. server.log i guest.log po 12 PASS, obie zakończone kodem 0. Jeden współdzielony przedmiot, rzut, pasy, oba miejsca, ruch, wyjście, ponowne dołączenie i konkurencyjny zakup tego samego radia. Jedna sztuka i jedna opłata 35 USD. Bez próby na osobnych komputerach. |
+| Ocena kadrów | Oak Heights, Timber Pass i Crown Hill po pierwszym przejeździe wymagały zróżnicowania zieleni, poprawy podjazdów i zasłonięcia krawędzi terenu. Dodano ogrody, skrzynki, ogrodzenia, pofałdowane tło, szersze pasy zieleni i gęstszy las. Porównano oak-bend, ridge, timber, pass-road, lookout, suburb, bridge, northbank, glass, map, route-east i stoiska. W oddali widać odcięcia sylwetek we mgle. Wschód wciąż ma puste fasady i zbyt mało celów. |
+| Wydajność | Avenue, D3D11, 1920 × 1080, 240 klatek przy limicie 90. Punkt wyjścia 90,2 FPS, p95 11,14 ms i 174 MiB. p6 90,3 FPS, p95 11,12 ms i 252 MiB. Wzrost użycia pamięci o 78 MiB. Jeden widok nie określa wydajności całego regionu. |
+| Dystrybucja | Archiwum Windows ma 178 plików z planem, PLAY, JOBS i siedmioma plikami licencji. Pominięto katalog DoNotShip. Nie dodano zewnętrznych paczek ani nie zmieniono stylu UI. Atlas korzysta z nowej geografii, tras oraz pozycji stoisk. |
+
+### Ocena robocza po 0.7.2
+
+| Obszar | Ocena i przesłanka |
+|---|---|
+| Grafika | 6/10 · czytelne wzgórza i domy, nieciągłości odległego tła |
+| Kierunek artystyczny | 6/10 · zachowano paletę, fasady wciąż podobne |
+| Świat | 6/10 · dwie miejskie części, zielony pas i różne przejazdy przez kanał |
+| Światło | 5/10 · działający cykl dobowy, do sprawdzenia nocne oznakowanie |
+| Fizyka | 7/10 · koła na zboczach i wzajemne kontakty przedmiotów, pickup pozostaje kinematyczny |
+| Sterowanie | 6/10 · płynniejsze wsiadanie, potrzebna próba na żywo |
+| Odczucia z gry | 6/10 · zakupy o określonej porze i wybór trasy, brak testu z grupą |
+| Audio | 3/10 · bez odsłuchu w tej sesji |
+| Cząstki | 2/10 · brak nowego kurzu i efektów kontaktu kół |
+| Animacje | 6/10 · chwyt, telefon, drzwi, sprzedawca i rywal |
+| NPC | 5/10 · piesi na nowych chodnikach, ograniczone ścieżki |
+| Rozgrywka | 7/10 · trzy lokalizacje i dziewięć ofert dziennie |
+| Progresja | 4/10 · brak długiej próby cen i rozwoju |
+| UI/UX | 6/10 · zmieniono dane mapy, pozostał dotychczasowy styl |
+| Wydajność | 6/10 · podobny czas klatki w badanym miejscu, wyższy koszt pamięci |
+| Stabilność | 6/10 · automaty i lokalny LAN przeszły, długa sesja pozostaje otwarta |
+
 # Pinebay · 0.7.1 · Pickup i przedmioty
 
 19.12.2026 · baza 9dd0de0 (UI 0.7) · Unity 6000.3.2f1 Windows x64. Dowody lokalne w `../Playtest071/`. Poprzedni build i zapis gracza zachowane.

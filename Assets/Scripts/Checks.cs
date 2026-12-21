@@ -75,6 +75,11 @@ public partial class Harbor{
             }
             Must(state.CargoCount==1&&state.BagCount==0&&!state.loose&&state.finds.Count(o=>o.id==1&&o.cargo)==1,
                 "one secured radio after reconnect");
+            Teleport(YardSpot(0,V(-1.17f,0,-1.66f)));
+            yield return new WaitForSecondsRealtime(.55f);
+            Request("yardsale",state.yardOffers[0].ticket);
+            yield return new WaitForSecondsRealtime(.8f);
+            Must(state.yardOffers[0].sold&&state.BagCount==1&&state.wallet==165,"LAN / competing buyers pay once after reconnect");
             if(master)yield return new WaitForSecondsRealtime(1.35f);
             Application.Quit();yield break;
         }
@@ -88,7 +93,8 @@ public partial class Harbor{
         var design=Resources.Load<PinebayLayout>("PinebayLayout");
         var built=city.root.Find("Pinebay • Authored");
         Must(design && built && built.childCount==design.items.Count && design.items.Count>0,"world uses authored Pinebay layout");
-        if(design&&built)Must(design.items.Select((p,i)=>(p.position-built.GetChild(i).position).sqrMagnitude<.0001f).All(v=>v),"placements match editor coordinates");
+        if(design&&built)Must(design.items.Select((p,i)=>built.GetChild(i).gameObject.activeSelf==Region.Keep(p)&&
+            ((Region.Keep(p)?Region.LayoutPoint(p):p.position)-built.GetChild(i).position).sqrMagnitude<.0001f).All(v=>v),"authored coordinates preserved and legacy foliage follows relief");
         Aim();Must(action=="search","aim on spawn");
         Must(state.finds.All(o=>o.source>0),"no street spawns");
         notice="";
@@ -179,7 +185,7 @@ public partial class Harbor{
         Must(tempState.wallet==before&&tempState.CargoCount==0,"dock delivery");
         markerName="";notice="";
         state.truck=V(24,0,-12);state.heading=270;city.PlacePickup(state.truck,Heading);
-        Teleport(V(298,0,65));yaw=-22;pitch=-5;Look();Aim();yield return Shot("suburb");
+        Teleport(Region.OnLand(V(298,0,65)));yaw=-22;pitch=-5;Look();Aim();yield return Shot("suburb");
         Teleport(Bins[7]+Vector3.right*10);yaw=-86;pitch=2;Look();Aim();yield return Shot("woods");
         Teleport(V(-413,0,77));yaw=-55;pitch=-15;Look();Aim();yield return Shot("river");
         Teleport(V(-3,0,-4));yaw=77;pitch=-9;Look();Aim();city.Crowd(pos,Time.time);yield return Shot("street");
@@ -260,6 +266,7 @@ public partial class Harbor{
         DriveChecks();
         RecoveryChecks();
         ItemPhysicsChecks();
+        yield return RegionChecks();
         Teleport(V(-40,0,-12));
         state.truck=V(108,0,Lane(0));float startX=trafficX[0];
         for(int i=0;i<300;i++)Avenues(.02f);

@@ -70,7 +70,7 @@ public partial class Harbor {
             var r=c.BeginConnect(ip,Port,null,null);
             if(!r.AsyncWaitHandle.WaitOne(1300))throw new TimeoutException();
             c.EndConnect(r);host=new Link(c);
-            host.Send(new Packet{kind="hello",text="071-"+code});
+            host.Send(new Packet{kind="hello",text="072-"+code});
             status="Joining Pinebay...";
         }catch{c.Close();host=null;status="Could not reach that host.";}
     }
@@ -130,7 +130,7 @@ public partial class Harbor {
             return true;
         }
         if(!l.ready){
-            if(m.kind!="hello"||m.text!="071-"+code)return false;
+            if(m.kind!="hello"||m.text!="072-"+code)return false;
             l.ready=true;l.id=++peerId;
             l.model=city.Person(Spawn,0,aqua,true);
             Toast("A friend joined your crew");
@@ -138,10 +138,10 @@ public partial class Harbor {
         }
         if(m.kind=="seat")l.Send(new Packet{kind="note",text=Seat(l.id,l.player)});
         if(m.kind=="input"&&driver==l.id&&m.point.sqrMagnitude<4){controls=m.point;remoteAt=Time.time;remoteTow=m.op=="tow";}
-        if(m.kind=="pose"&&m.actor.sqrMagnitude<320000&&Mathf.Abs(m.angle)<100000){
+        if(m.kind=="pose"&&m.actor.sqrMagnitude<2000000&&Region.Inside(m.actor,0)&&Mathf.Abs(m.angle)<100000){
             l.player=m.actor;l.yaw=m.angle;Pose(l.model,m.actor,m.angle);
         }
-        if(m.kind=="action"&&m.point.sqrMagnitude<320000&&m.op!=null){
+        if(m.kind=="action"&&m.point.sqrMagnitude<2000000&&m.op!=null){
             string msg=ApplyAction(m.op,m.id,l.player,m.point,m.rot,l.id);
             l.Send(new Packet{kind="note",text=msg});Changed();
         }

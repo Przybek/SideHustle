@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using static Scenery;
 using static UnityEngine.Mathf;
 
@@ -30,6 +30,7 @@ public partial class Harbor{
             if(!drivers[i])drivers[i]=city.TrafficCar(i);
             float start=d==0?79:d==1?34:Repeat(121*d,377)-183;
             if(i>=16)start+=start>0?-362:362;
+            if(start>228&&i%16!=4&&i%16!=5)start-=180;
             trafficX[i]=start;
             if(Abs(Lane(i)-state.truck.z)<5&&Abs(start-state.truck.x)<9||Abs(Lane(i)-pos.z)<3&&Abs(start-pos.x)<5)trafficX[i]-=16*Travel(i);
             pace[i]=0;
@@ -59,9 +60,11 @@ public partial class Harbor{
                 foreach(var peer in peers)if(peer.ready)Yield(peer.player,1.54f,3.47f);
                 int other=i<8?i+16:i>=16?i-16:-1;
                 if(other>=0)Yield(drivers[other].position,1.7f,6.9f);
-                float next=-dir*389;
-                bool Near(Vector3 p)=>Abs(p.z-z)<80&&Abs(Abs(p.x)-389)<92;
-                if(x*dir>=388){
+                bool crossing=Abs(z)<6||Abs(z-192)<6;
+                float end=crossing?866:228;
+                float next=dir>0?-389:end;
+                bool Near(Vector3 p)=>Abs(p.z-z)<80&&(Abs(p.x+389)<90||Abs(p.x-end)<90);
+                if(dir>0?x>=end-1:x<=-388){
                     bool visible=Near(pos)||Near(state.truck)||other>=0&&Abs(trafficX[other]-next)<18;
                     foreach(var peer in peers)visible|=peer.ready&&Near(peer.player);
                     if(visible)limit=0;

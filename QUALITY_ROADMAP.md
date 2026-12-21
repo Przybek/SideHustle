@@ -1,14 +1,16 @@
 # SIDE HUSTLE — Development Roadmap & Checklist
 
-**Główna lista projektu · 0.7.1 · Pickup i przedmioty · 19.12.2026**
+**Główna lista projektu · 0.7.2 · Pinebay, teren i wyprzedaże · 21.12.2026**
 
 | Gotowe | W toku | Otwarte bez wdrożenia |
 |---|---|---|
-| 35 | 52 | 13 |
+| 41 | 48 | 11 |
 
 Zaznaczenie oznacza sprawdzone kryterium w opisanym zakresie. Częściowe wdrożenia pozostają odznaczone. Numer SH jest stały. Po każdej sesji zaktualizuj właściwe wiersze, liczniki, [dowody QA](QA_REPORT.md), [usterki](KNOWN_ISSUES.md) i [stan prac](NEXT_SESSION.md).
 
-**Teraz** — krok 1, SH-029–033 i 037–039. Po SH-025–028 sprawdź kolizje w ruchu, chwyt, sterowanie i zapis ustawień na żywo. [Edytor 2D](EDITOR_2D.md) i [pomocniczy plan techniczny](IMPLEMENTATION_PLAN.md) rozwijają poszczególne wymagania.
+**Teraz** — przejazd całej trasy ze znajomym, ocena czytelności dróg w lesie, dojście do stoisk, ruch i uzupełnienie nowych dzielnic. [Plan z góry](Pinebay-Plan.png) · [Edytor 2D](EDITOR_2D.md) · [Plan techniczny](IMPLEMENTATION_PLAN.md).
+
+W 0.7.2 przeszły próby SH-031 dla dłoni, telefonu, kabiny i drzwi kierowcy oraz pasażera. SH-041 i SH-047 obejmują profil terenu, las i zieleń na nowych trasach. SH-042–046 pozostają częściowe. SH-074–076 obejmują decyzje o zakupie na trzech stoiskach, zmienne ceny i stan towaru, konkurenta, szyldy i czasowe obniżki. SH-077 wymaga dłuższej gry.
 
 A step-by-step summary of everything that needs to be done, based on the Major Quality Overhaul (sections 1–12) and Autonomous Development (sections 13–32) documents.
 
@@ -86,7 +88,7 @@ Target: the first 15–30 minutes of gameplay are genuinely fun, and the game lo
 ### Character controls and game feel
 
 - [ ] **SH-030** `W TOKU` Polish movement, acceleration and stopping, jumping and the camera.
-- [ ] **SH-031** `W TOKU` Polish hand animations, pulling out the phone, picking up and throwing, opening doors and getting into the car.
+- [x] **SH-031** Polish hand animations, pulling out the phone, picking up and throwing, opening doors and getting into the car.
 - [ ] **SH-032** `W TOKU` Add subtle feedback through animation, audio and physical reactions.
 - [ ] **SH-033** `W TOKU` Avoid excessive camera shake, aggressive head bob and input lag, and make them adjustable.
 
@@ -115,13 +117,13 @@ Target: the first 15–30 minutes of gameplay are genuinely fun, and the game lo
   - Waterfront: harbor, piers, boats, restaurants, fishing
   - Forest Hills: forest, winding roads, cabins, hidden spots
   - Downtown: the town center
-- [ ] **SH-041** Give the terrain natural shape: hills, valleys, slopes and embankments.
-- [ ] **SH-042** Make roads follow the terrain, with winding roads, driveways, intersections, roundabouts and varied widths.
+- [x] **SH-041** Give the terrain natural shape: hills, valleys, slopes and embankments.
+- [ ] **SH-042** `W TOKU` Make roads follow the terrain, with winding roads, driveways, intersections, roundabouts and varied widths.
 - [ ] **SH-043** `W TOKU` Place buildings irregularly, give them proper foundations and use variants instead of repeated copies.
 - [ ] **SH-044** `W TOKU` Connect sidewalks, and make sure NPCs and vehicles can navigate everywhere.
 - [ ] **SH-045** `W TOKU` Add landmarks, parks, alleys and parking lots.
 - [ ] **SH-046** `W TOKU` Add street props: fences, dumpsters, signs, hydrants, benches and billboards.
-- [ ] **SH-047** `W TOKU` Use varied vegetation instead of a flat green surface.
+- [x] **SH-047** Use varied vegetation instead of a flat green surface.
 - [ ] **SH-048** `W TOKU` Furnish the interiors of accessible buildings.
 - [ ] **SH-049** `W TOKU` Add environmental storytelling: abandoned items, old ads, neglected garages, wealth differences between districts.
 - [ ] **SH-050** `W TOKU` Rule out the following:
@@ -190,7 +192,7 @@ Loop: discover an opportunity → decide → acquire the item → transport it �
 - [ ] **SH-071** `W TOKU` Item properties: condition, authenticity, rarity, brand, demand, weight, size, repairability, history, and different prices from different buyers.
 - [ ] **SH-072** `W TOKU` Money-making systems, polishing the best ones first:
   - flipping used items
-  - garage sales
+  - garage sales ✅ 0.7.2 · Old Town, Oak Heights, Glass Yard
   - storage auctions where you buy blind
   - deal hunting and haggling
   - electronics repair
@@ -201,9 +203,9 @@ Loop: discover an opportunity → decide → acquire the item → transport it �
   - rare collectibles
   - your own business
 - [ ] **SH-073** Make the player feel curiosity, surprise, risk and satisfaction, and laugh at physics moments.
-- [ ] **SH-074** `W TOKU` Let the player make mistakes, find great deals, take risks and use their own knowledge.
-- [ ] **SH-075** `W TOKU` Add limited-time opportunities, random world events and price differences between sellers.
-- [ ] **SH-076** `W TOKU` Let some tasks emerge from the world instead of from a mission list.
+- [x] **SH-074** Let the player make mistakes, find great deals, take risks and use their own knowledge.
+- [x] **SH-075** Add limited-time opportunities, random world events and price differences between sellers.
+- [x] **SH-076** Let some tasks emerge from the world instead of from a mission list.
 - [ ] **SH-077** `W TOKU` Balance the economy for many hours of progression. For example, there shouldn't be a guaranteed $2,500 watch on day one. 0.6: zegarek pojawia się w 40% dni, niezweryfikowany daje $120, oryginał 12% za $2,400–4,800, wycena $150. Długi balans nie był mierzony.
 
 ### The first 30 minutes

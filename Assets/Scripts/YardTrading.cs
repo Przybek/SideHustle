@@ -30,18 +30,18 @@ public partial class Harbor {
     }
     bool AimForSale(){
         Vector3 eye=cam.transform.position,look=cam.transform.forward;
-        for(int site=0;site<2;site++){
+        for(int site=0;site<YardSites.Length;site++){
             var sign=Flyers[site]+Vector3.up*1.08f;
             if((pos-Flyers[site]).sqrMagnitude<8.5f&&Vector3.Dot(look,(sign-eye).normalized)>.78f){
                 target=site;action="sale-pin";prompt="Track "+YardNames[site];
-                aimLabel=(site==0?"Old Town    8 AM - 3 PM":"Oak Heights    Noon - 7 PM")+"    /    Last hour 30% off";return true;
+                aimLabel=(site==0?"Old Town":site==1?"Oak Heights":"Glass Yard")+"    "+YardHours(site)+"    /    Last hour 30% off";return true;
             }
             if(!NearSale(site,pos))continue;
             var here=YardSpot(site,Vector3.up*1.14f);
             if(Vector3.Dot(look,(here-eye).normalized)<.33f)continue;
             if(state.hour<YardOpen(site)||state.hour>=YardClose(site)){
-                action="sale-other";target=1-site;prompt="Closed   /   Track "+YardNames[target];
-                aimLabel=site==0?"Open daily   8 AM - 3 PM":"Open daily   Noon - 7 PM";return true;
+                action="sale-other";target=(site+1)%YardSites.Length;prompt="Closed   /   Track "+YardNames[target];
+                aimLabel="Open daily   "+YardHours(site);return true;
             }
             float best=-1;
             YardOffer f=null;
@@ -54,7 +54,7 @@ public partial class Harbor {
             }
             if(f==null||best<.81f||!SaleVisible(f,eye))continue;
             if(!f.Available(state.hour)){
-                action="sale-other";target=1-site;prompt="Sold   /   Track "+YardNames[target];
+                action="sale-other";target=(site+1)%YardSites.Length;prompt="Sold   /   Track "+YardNames[target];
                 aimLabel=f.sold?"Your crew bought this one":"Someone got here first";return true;
             }
             int cost=f.Price(state.hour);
@@ -71,7 +71,7 @@ public partial class Harbor {
     bool InteractSale(){
         if(action=="sale-pin"||action=="sale-other"){
             Track(YardNames[target],YardSpot(target,Vector3.back*1.75f));
-            Toast(YardNames[target]+(target==0?"   /   8 AM - 3 PM":"   /   Noon - 7 PM"));
+            Toast(YardNames[target]+"   /   "+YardHours(target));
             return true;
         }
         if(action!="sale-item")return false;

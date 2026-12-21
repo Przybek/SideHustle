@@ -1,8 +1,16 @@
-# Side Hustle · Pinebay 0.7.1
+# Side Hustle · Pinebay 0.7.2
 
 **[Roadmap · 100 zadań](QUALITY_ROADMAP.md)** · [Co dalej](NEXT_SESSION.md) · [Testy](QA_REPORT.md) · [Edycja mapy w 2D](EDITOR_2D.md)
 
 Open this project in Unity 6000.3.2f1 with Windows build support. Open `Assets/Pinebay.unity` and press Play. The scene starts with Harbor and assembles the city at runtime. See [PLAY.txt](PLAY.txt) for controls, neighborhoods, LAN setup and save migration.
+
+## Region and relief
+
+[Open the street and contour plan](Pinebay-Plan.png). The 1,600 × 1,280 m rectangle includes the harbour and river. North is +Z. One Unity unit represents one metre. The original city occupies the western bank. Four bridges connect it to Glass Yard and the roads up Crown Hill.
+
+`Tools/PlanPinebay.py` generates `Assets/Resources/PinebayRegion.json`, `PinebaySurface.bytes`, `PinebayHeights.bytes` and the plan. Run `python Tools/PlanPinebay.py` from the project root on Windows with Pillow, NumPy and Segoe UI. These files are checked in, so playing or building from Unity needs no Python installation. The surface PNG stores pavement, road stripe and driveway masks. The 401 × 321 little-endian float grid is sampled at 4 m intervals. The player, wheels and thrown goods use the same terrain triangles.
+
+The original 2D layout retains 2,262 entries. Runtime filters hide retired generated suburb props and adapt forest heights. Edit new streets, home sites and relief in the generator. The printed roofs inside the old centre are schematic. Changing the seed would move sites and requires new access, clearance and save tests.
 
 ## Pinebay 2D
 
@@ -10,7 +18,7 @@ Open **Side Hustle > Pinebay > Open 2D editor** in Edit Mode. Drag a prefab onto
 
 ## Build and package
 
-**Side Hustle > Build Windows** runs `MakeTown.Build`. It keeps the saved startup scene, configures URP and writes `../SideHustle-0.7.1-Windows/Side Hustle.exe`. **Side Hustle > Prepare scene** creates the startup scene only if missing. Save changes to the layout and the scene before building.
+**Side Hustle > Build Windows** runs `MakeTown.Build`. It keeps the saved startup scene, configures URP and writes `../SideHustle-0.7.2-Windows/Side Hustle.exe`. **Side Hustle > Prepare scene** creates the startup scene only if missing. Save changes to the layout and the scene before building.
 
 The build copies `PLAY.txt`, `JOBS.txt` and the `Licenses` folder (CC0 credits, third-party notices and the Lato, Barlow and Rubik licenses). Include these with the executable, data, libraries and runtime folders. Exclude folders marked `DoNotShip`.
 
@@ -25,7 +33,7 @@ The build copies `PLAY.txt`, `JOBS.txt` and the `Licenses` folder (CC0 credits, 
 
 ## Local checks
 
-Create `../Playtest071` beside the Windows build directory. Run the player with `--playtest` for the scripted checks and screenshots in `Checks.cs`. Keep the window visible for captures. For the separate loopback check, start one copy with `--playtest --local-server` and a second with `--playtest --local-guest`. These modes use an isolated town and skip normal saves.
+Create `../Playtest072` beside the Windows build directory. Run the player with `--playtest` for the scripted checks and screenshots in `Checks.cs`. Keep the window visible for captures. For the separate loopback check, start one copy with `--playtest --local-server` and a second with `--playtest --local-guest`. These modes use an isolated town and skip normal saves.
 
 ## 3D assets
 

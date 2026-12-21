@@ -89,6 +89,20 @@ public partial class Harbor {
         return true;
     }
 
+    // Previously flat outskirts may now contain a house or a tree. Never
+    // change a valid pose, guest state, cargo or money on loading a town.
+    void RecoverOldParking(){
+        if(Region.Core(state.truck.x,state.truck.z))return;
+        if(ClearTruck(state.truck,city.WheelPose(ref state.truck,Heading,out _)))return;
+        if(FindTowSpot(out var point,out float angle)){
+            state.truck=point;state.heading=angle;
+        }else{
+            state.truck=V(24,0,-12);state.heading=270;
+        }
+        city.PlacePickup(state.truck,Heading,load:TruckLoad());
+        Physics.SyncTransforms();
+    }
+
     bool FindTowSpot(out Vector3 point,out float heading){
         // Borough's 80 x 64 m road grid. Try both traffic directions, skip
         // junctions and crosswalks, and keep the closest clear stretch.
@@ -99,10 +113,25 @@ public partial class Harbor {
         bool found=false;
         void TrySpot(Vector3 at,float yaw){
             float distance=(at-from).sqrMagnitude;
+            if(Region.Core(from.x,from.z)&&!Region.Core(at.x,at.z))return;
             if(distance>=best||!TowClear(ref at,Quaternion.Euler(0,yaw,0)))return;
             best=distance;destination=at;angle=yaw;found=true;
         }
-        for(int i=0;i<=10;i++){
+        if(!Region.Core(from.x,from.z)){
+            best=180*180;
+            foreach(var road in Region.Data.roads)for(int j=1;j<road.points.Length;j++){
+                var a=road.points[j-1].At;
+                var b=road.points[j].At;
+                float length=Vector3.Distance(a,b);
+                if(length<.1f)continue;
+                float angleToRoad=Quaternion.LookRotation(a-b).eulerAngles.y;
+                for(float s=0;s<length;s+=5){
+                    var spot=Region.OnLand(Vector3.Lerp(a,b,s/length));
+                    if(!Region.Inside(spot,6)||Region.Void(spot.x,spot.z)||!Region.RoadAt(spot.x,spot.z))continue;
+                    TrySpot(spot,angleToRoad);
+                }
+            }
+        }else for(int i=0;i<=10;i++){
             float offset=((i+1)/2)*(i%2==0?4:-4);
             float x=Clamp(from.x,-388,388)+offset,z=Clamp(from.z,-308,308)+offset;
             for(int dir=-1;dir<=1;dir+=2){
@@ -117,18 +146,20 @@ public partial class Harbor {
     }
 
     bool TowClear(ref Vector3 at,Quaternion facing){
+        bool core=Region.Core(at.x,at.z);
         bool Surface(Vector3 p,out float height){
             bool hit=Physics.Raycast(p+Vector3.up*.65f,Vector3.down,out var ground,1.3f,~0,QueryTriggerInteraction.Ignore);
             height=ground.point.y;
-            return hit&&ground.normal.y>.995f&&!ground.rigidbody&&!(ground.collider is CharacterController);
+            return hit&&ground.normal.y>(core?.995f:.96f)&&!ground.rigidbody&&!(ground.collider is CharacterController);
         }
         if(!Surface(at,out float y))return false;
         at.y=y;
         // Clearance for mirrors, open doors, tailgate, and a short run out.
-        if(Physics.CheckBox(at+Vector3.up*1.35f,V(2.35f,1.32f,4.25f),facing,~0,QueryTriggerInteraction.Ignore))return false;
+        foreach(var c in Physics.OverlapBox(at+Vector3.up*1.35f,V(2.35f,1.32f,4.25f),facing,~0,QueryTriggerInteraction.Ignore))
+            if(!city.Land(c))return false;
         for(int i=0;i<4;i++){
             var wheel=at+facing*V(i<2?-.997f:.997f,0,i%2==0?-1.461f:1.461f);
-            if(!Surface(wheel,out float h)||Abs(h-y)>.025f)return false;
+            if(!Surface(wheel,out float h)||Abs(h-y)>(core?.025f:.54f))return false;
         }
         // Crew, walkers and loose items can be visual-only objects.
         foreach(var p in peers)if(p.ready&&p.id!=driver&&p.id!=passenger&&(p.player-at).sqrMagnitude<25)return false;

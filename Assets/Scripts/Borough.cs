@@ -8,6 +8,11 @@ using Random=UnityEngine.Random;
 
 public static class Borough {
     public static string Area(Vector3 p){
+        if(p.x>890)return "Crown Hill";
+        if(p.x>530)return p.z< -260?"Cedar Run":"Glass Yard";
+        if(p.x>426)return "Channel";
+        if(p.z>340)return "Northbank";
+        if(p.z< -340)return "Timber Pass";
         if(p.z < -192)return "Pine Woods";
         if(p.x < -240)return "West Docks";
         if(p.x > 240)return "Oak Heights";
@@ -100,24 +105,26 @@ public partial class Scenery {
     static string Brick()=>Choose("955142","ba6643","7e4842","ae563c","b77d54","c09071","855342","894837","bc734e","6c5250");
     static string Pane()=>Choose("33526a","2e4053","476476","234257","385c69");
     void CreateBorough(){
+        Region.Load();
         townMat=new Material(Resources.Load<Shader>("Borough"));
         LoadStreetModels();LoadStreetModels("StreetLife");
         sea=Group("East River",Vector3.zero);
         Box(sea,0,-1.34f,0,2100,.1f,1600,"57879d");
         m.Begin(Group("Street grid",Vector3.zero),townMat);
-        m.Block(0,-.55f,0,840,1.1f,680,"555461",4,true);
+        m.Block(-88,-.55f,72,664,1.1f,536,"555461",4,true);
         for(int x=-400;x<=400;x+=80){
             for(int z=-320;z<=320;z+=64){
-                if(x<400)Strip(x+40,z,true,z< -192);
-                if(z<320)Strip(x,z+32,false,z< -192);
+                if(x<240&&z>=-192)Strip(x+40,z,true,z< -192);
+                if(x<=240&&z>=-192&&z<320)Strip(x,z+32,false,z< -192);
             }
         }
         m.Finish();
         for(int x=-360;x<=360;x+=80)for(int z=-288;z<=288;z+=64){
+            int first=root.childCount;
             m.Begin(Group("Block "+x+" / "+z,Vector3.zero),townMat);
             bool woodland=z< -192;
             bool garden=x>240||woodland;
-            m.Block(x,-.11f,z,68,.44f,52,garden?"88a263":"b6ada3",garden?0:3,true);
+            if(!woodland)m.Block(x,-.11f,z,68,.44f,52,garden?"88a263":"b6ada3",garden?0:3,true);
             if(!woodland){
                 for(int s=-1;s<=1;s+=2){
                     m.Block(x,.081f,z+s*25.87f,68,.092f,.26f,curb);
@@ -139,13 +146,13 @@ public partial class Scenery {
             else if((x==40&&z==96)||(x==-120&&z==-32)||(x==-200&&z==224)||(x==120&&z==-160))Park(x,z);
             else BlockRow(x,z);
             m.Finish();
+            // The authored layer and its random sequence stay reproducible in
+            // old projects. Do not retain obsolete straight suburb colliders.
+            if(!woodland&&Region.Retired(x,z))
+                for(int n=first;n<root.childCount;n++)root.GetChild(n).gameObject.SetActive(false);
         }
         Waterfront();StreetLife();
-        var walls=Group("Limits",Vector3.zero);
-        for(int s=-1;s<=1;s+=2){
-            Box(walls,s*419,.52f,0,.42f,1.04f,680,steel,true);
-            Box(walls,0,.52f,s*339,839,1.04f,.42f,steel,true);
-        }
+        ExpandBorough();
         for(int j=0;j<Bins.Length;j++)Crate(j);
         pickup=Truck(V(24,0,-12),270,aqua);Customize();
         Residents();

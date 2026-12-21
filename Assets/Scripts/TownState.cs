@@ -101,7 +101,8 @@ public static class Goods {
             !builds.Any(s=>(p-s.pos).magnitude<Radius(s.kind)+r-.1f);
     }
     public string Act(string op,int id,Vector3 actor,Vector3 pos,int rot=0){
-        actor.y=0;pos.y=0;
+        if(op!="take"&&op!="load"&&op!="unload"&&op!="loadall"&&op!="straps")actor.y=0;
+        pos.y=0;
         if(op=="errand")return Errand(id,actor);
         var o=finds.Find(q=>q.id==id);
         bool pawn=(actor-Pawn).magnitude<4.2f;
