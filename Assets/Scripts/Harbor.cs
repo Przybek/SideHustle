@@ -68,6 +68,7 @@ public partial class Harbor:MonoBehaviour {
         if((name=="phone"||IsApp(name))&&!(page=="phone"||IsApp(page)))phoneAt=Time.unscaledTime;
         if(name!=page){pick=0;winding=-1;}
         if(inGame&&MenuPage(name)&&!MenuPage(page)){blurReady=false;StartCoroutine(GrabBackdrop());}
+        if(name!=page)PhoneGesture(page,name);
         page=name;openedAt=Time.unscaledTime;openedFrame=Time.frameCount;pauseIndex=0;
         if(name!=""){walkVelocity=Vector3.zero;jumpUntil=-1;}
         bool locked=name==""||name=="build";
@@ -94,7 +95,7 @@ public partial class Harbor:MonoBehaviour {
         }
         if(state==null)state=Fresh();
         body.enabled=false;
-        state.Upgrade();
+        state.Upgrade();state.EnsureYardSales();viewingOffer=-1;
         city.pickup.SetPositionAndRotation(state.truck,Heading);
         Physics.SyncTransforms();
         if((spawn-state.truck).sqrMagnitude<7||Physics.CheckCapsule(spawn+Vector3.up*.54f,spawn+Vector3.up*1.48f,.27f))spawn=ExitPoint();
@@ -128,6 +129,7 @@ public partial class Harbor:MonoBehaviour {
     }
     void SyncProps(bool animateLoad=true){
         Freight();city.NeighborCargo(state);
+        state.EnsureYardSales();UpdateSales(!animateLoad);
         var keep=new HashSet<int>();int slot=0;
         foreach(var o in state.finds){
             if(o.bag||o.source>0)continue;
@@ -230,7 +232,7 @@ public partial class Harbor:MonoBehaviour {
             float rank=d*.45f+2.1f*(1-dot);
             if(rank<best){best=rank;prompt="Pick up   "+o.Name;aimLabel=o.Info+"    /    "+Cash(o.Price);target=o.id;action="take";}
         }
-        if(target>=0)return;
+        if(target>=0||AimForSale())return;
         if(driver<0&&Distance(state.Tail)<2.78f){
             prompt="Truck bed   "+state.CargoCount+"/"+state.CargoMax;action="bed";aimLabel=state.CargoCount==0?"G  Load bag    F  Drive":state.loose?"G  Load    R  Secure cargo":"Secured    R  Unstrap";return;
         }
@@ -273,6 +275,7 @@ public partial class Harbor:MonoBehaviour {
         }
     }
     void Interact(){
+        if(InteractSale())return;
         if(action=="drive"){ToggleSeat();return;}
         if(action=="take"){Sound(1.34f);Request("take",target);Aim();}
         else if(action=="build")BuildMode();
@@ -337,7 +340,7 @@ public partial class Harbor:MonoBehaviour {
             if(old!=state.tick){if(server!=null)BroadcastTown();}
             if(Time.time>=saveAt){Save();saveAt=Time.time+12;}
         }
-        LightWorld();
+        UpdateSales();LightWorld();
         city.Crowd(pos,state.hour*32+state.day*768,page=="chat"?focusedLocal:-1);
         if(!Driving&&(page==""||page=="build")){
             MovePlayer();

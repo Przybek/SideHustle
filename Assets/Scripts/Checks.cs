@@ -14,7 +14,7 @@ public partial class Harbor{
         for(int i=0;i<4;i++)yield return null;
         yield return new WaitForEndOfFrame();
         var tex=ScreenCapture.CaptureScreenshotAsTexture();
-        var dir=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Playtest071"));
+        var dir=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Playtest072"));
         Directory.CreateDirectory(dir);
         File.WriteAllBytes(Path.Combine(dir,name+".png"),tex.EncodeToPNG());
         Destroy(tex);
@@ -96,7 +96,9 @@ public partial class Harbor{
         ScreenPage("pause");yield return new WaitForSecondsRealtime(.18f);yield return Shot("pause");ScreenPage("");
         Interact();yield return Shot("search");ScreenPage("");Request("take",1);Must(state.BagCount==1,"take");
         notice="";yield return new WaitForSecondsRealtime(.44f);yield return Shot("hands");
+        yield return HandMotionChecks();
         yield return HandlingChecks();
+        yield return YardChecks();
         var fan=new Find{id=++state.seq,kind=5,wear=80,bag=true};state.finds.Add(fan);HoldItem(fan.id);yield return new WaitForSecondsRealtime(.46f);yield return Shot("fan");state.finds.Remove(fan);HoldItem(1);ScreenPage("bag");yield return Shot("bag");
         ScreenPage("phone");yield return Shot("phone");
         ScreenPage("map");yield return Shot("map");ScreenPage("jobs");yield return Shot("jobs");
@@ -111,6 +113,7 @@ public partial class Harbor{
         state.Act("sellbed",0,Pawn,Vector3.zero);Must(state.CargoCount==3,"reject remote sale");
         yield return new WaitForSecondsRealtime(.6f);
         ScreenPage("bed");yield return Shot("bed");ScreenPage("");
+        yield return CabChecks();
         ToggleSeat();Must(Driving,"enter truck");notice="";
         Track("Pine Pawn",Pawn);
         for(int i=0;i<104;i++)Simulate(.016f,V(state.heading>218?-1:0,0,1));
@@ -256,6 +259,7 @@ public partial class Harbor{
         Must(state.heading>94&&state.truck.z>0,"steer through turn");
         DriveChecks();
         RecoveryChecks();
+        ItemPhysicsChecks();
         Teleport(V(-40,0,-12));
         state.truck=V(108,0,Lane(0));float startX=trafficX[0];
         for(int i=0;i<300;i++)Avenues(.02f);

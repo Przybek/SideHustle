@@ -57,6 +57,7 @@ public partial class Harbor {
     // Shared by local input and guest requests. Only the host can move an
     // item between bag, air, ground and truck or commit a sale.
     string ApplyAction(string op,int id,Vector3 actor,Vector3 point,int rot,int who){
+        if(op=="yardsale")return BuyYardItem(id,actor,who);
         if(op=="throw"||op=="place"||op=="drop"){
             if(who==driver||who==passenger)return "Step out of the pickup first";
             Find item=state.finds.Find(t=>t.id==id);
@@ -86,7 +87,8 @@ public partial class Harbor {
                 reach=Min(reach,toward.magnitude*.55f);
             }
             Vector3 center=start+direction*reach;
-            if(!ClearItem(start,b,angle)||!ClearItem(center,b,angle)||SweepItem(start,b,angle,direction*reach,out _))
+            if(!ClearItem(start,b,angle)||!ClearItem(center,b,angle)||SweepItem(start,b,angle,direction*reach,out _)||
+               Occupied(item,center,b,angle)||Occupied(item,start,b,angle))
                 return "No room to release it";
             Vector3 momentum=drop?direction*.42f:LaunchSpeed(item,point.magnitude-1)*direction+Vector3.up*1.38f;
             if(lob){
@@ -141,7 +143,7 @@ public partial class Harbor {
         for(int i=0;i<count;i++)if(!(itemOverlaps[i] is CharacterController))return false;
         return true;
     }
-    bool SweepItem(Vector3 center,Bounds shape,Quaternion angle,Vector3 move,out RaycastHit closest){
+    bool SweepItem(Vector3 center,Bounds shape,Quaternion angle,Vector3 move,out RaycastHit closest,bool skipTraffic=false){
         closest=default;
         float len=move.magnitude;
         if(len<.00001f)return false;
@@ -149,7 +151,7 @@ public partial class Harbor {
         int n=Physics.BoxCastNonAlloc(center,shape.extents,dir,itemHits,angle,len+.002f,~0,QueryTriggerInteraction.Ignore);
         for(int i=0;i<n;i++){
             RaycastHit h=itemHits[i];
-            if(h.collider is CharacterController||Vector3.Dot(h.normal,dir)>=-.001f)continue;
+            if(h.collider is CharacterController||Vector3.Dot(h.normal,dir)>=-.001f||skipTraffic&&TrafficSurface(h.transform))continue;
             if(!closest.collider||h.distance<closest.distance)closest=h;
         }
         return closest.collider;
@@ -157,7 +159,7 @@ public partial class Harbor {
     bool Occupied(Find self,Vector3 center,Bounds b,Quaternion angle){
         var box=new Bounds(center,RotatedSize(b.size,angle));
         foreach(var f in state.finds){
-            if(f==self||f.bag||f.cargo||f.source>0||f.airborne)continue;
+            if(f==self||f.bag||f.cargo||f.source>0)continue;
             Bounds other=city.Silhouette(f);
             if(box.Intersects(new Bounds(ItemCenter(f),RotatedSize(other.size,Quaternion.Euler(0,f.facing,0)))))return true;
         }
@@ -183,7 +185,8 @@ public partial class Harbor {
         var center=h.point+Vector3.up*(b.extents.y+.009f);
         var pivot=center-angle*b.center;
         if(Abs(pivot.x)>418.9f||Abs(pivot.z)>338.9f||!ClearItem(center,b,angle)||
-           Physics.Linecast(eye,center,~0,QueryTriggerInteraction.Ignore)||Occupied(item,center,b,angle))
+           Physics.Linecast(eye,center,~0,QueryTriggerInteraction.Ignore)||Occupied(item,center,b,angle)||
+           (SweepItem(eye,b,angle,center-eye,out var path)&&path.collider!=h.collider))
             return "Find a clear spot";
         // Require support on both sides of the base. A thin rail is not a shelf.
         for(int i=-1;i<=1;i+=2)for(int j=-1;j<=1;j+=2){
@@ -199,61 +202,203 @@ public partial class Harbor {
         var p=city.pickup.InverseTransformPoint(at);
         return Abs(p.x)<1.02f&&p.z>.47f&&p.z<2.39f;
     }
-    bool MovingSupport(Transform surface){
+    bool MovingSupport(Transform surface)=>TrafficSurface(surface)||surface.GetComponentInParent<YardFixture>()!=null;
+    bool TrafficSurface(Transform surface){
         foreach(var vehicle in drivers)if(vehicle&&surface.IsChildOf(vehicle))return true;
         return false;
     }
-    void TickItems(float dt){
-        bool settled=false;
-        foreach(var f in state.finds){
-            if(!f.airborne)continue;
-            if(client){
-                // Interpolate host snapshots only. A guest cannot grant itself cargo on landing.
-                if(props.TryGetValue(f.id,out var view)){
-                    var next=f.pos+f.motion*.045f;
-                    view.position=Vector3.Lerp(view.position,next,1-Exp(-dt*30));
-                }
+    // The host advances all loose finds on one timeline. Resolve the first
+    // contact before moving the rest of the step, including on slow frames.
+    readonly struct GearBody {
+        public readonly Find item;
+        public readonly Bounds shape;
+        public readonly Quaternion rotation;
+        public readonly Vector3 right,forward,offset,trafficSpeed;
+        public readonly Transform vehicle;
+        public GearBody(Find item,Bounds shape,Quaternion rotation,Transform vehicle=null,Vector3 velocity=default){
+            this.item=item;this.shape=shape;this.rotation=rotation;
+            this.vehicle=vehicle;trafficSpeed=velocity;
+            right=rotation*Vector3.right;forward=rotation*Vector3.forward;offset=rotation*shape.center;
+        }
+        public Vector3 Center=>item==null?offset:item.pos+offset;
+        public Vector3 Velocity=>item==null?trafficSpeed:item.airborne?item.motion:Vector3.zero;
+        public float RadiusOn(Vector3 axis){
+            var e=shape.extents;
+            return e.x*Abs(Vector3.Dot(axis,right))+e.z*Abs(Vector3.Dot(axis,forward))+e.y*Abs(axis.y);
+        }
+    }
+    readonly List<GearBody> looseGear=new List<GearBody>();
+    readonly List<GearBody> roadBodies=new List<GearBody>(Cars);
+    struct GearContact {
+        public GearBody body,other;
+        public Transform surface;
+        public Vector3 normal;
+        public float time;
+    }
+
+    // Products have yaw but no roll or pitch in world space. Project the
+    // relative path onto the four horizontal face normals plus the vertical.
+    static void FindGearContact(GearBody a,GearBody b,float remaining,ref GearContact best){
+        var relative=a.Center-b.Center+b.trafficSpeed*remaining;
+        if(relative.sqrMagnitude>(b.vehicle?36:9))return;
+        Vector3 velocity=a.Velocity-b.Velocity;
+        float enter=float.NegativeInfinity,exit=best.time;
+        Vector3 normal=Vector3.zero;
+        for(int i=0;i<5;i++){
+            Vector3 axis=i switch{0=>Vector3.up,1=>a.right,2=>a.forward,3=>b.right,_=>b.forward};
+            float r=a.RadiusOn(axis)+b.RadiusOn(axis);
+            float p=Vector3.Dot(relative,axis),v=Vector3.Dot(velocity,axis);
+            if(Abs(v)<.00001f){
+                if(Abs(p)>r)return;
                 continue;
             }
-            var b=city.Silhouette(f);
-            var q=Quaternion.Euler(0,f.facing,0);
-            float left=Min(.12f,dt);
-            while(left>0&&f.airborne){
-                float h=Min(left,1f/100);
-                left-=h;
-                f.motion.y-=9.81f*h;
-                var delta=f.motion*h;
-                if(SweepItem(f.pos+q*b.center,b,q,delta,out var hit)){
-                    f.pos+=delta.normalized*Max(0,hit.distance-.004f);
-                    float closing=Max(0,-Vector3.Dot(f.motion,hit.normal));
-                    bool truck=hit.transform.IsChildOf(city.pickup);
-                    if(hit.normal.y>.65f&&truck&&driver<0&&OverBed(f.pos)&&state.CargoCount<state.CargoMax){
-                        f.cargo=true;f.airborne=false;f.motion=Vector3.zero;
-                        state.loose=true;
-                        Toast("Loaded   /   R at the tailgate to strap down");
-                    }else{
-                        float rebound=closing*Restitution(f);
-                        var along=Vector3.ProjectOnPlane(f.motion,hit.normal);
-                        f.motion=along*(hit.normal.y>.65f?.38f:.73f)+hit.normal*rebound;
-                        if(hit.normal.y>.65f&&rebound<.72f){
-                            if(truck||MovingSupport(hit.transform)||Occupied(f,f.pos+q*b.center,b,q)||f.pos.y>2.65f||
-                               !Physics.Raycast(f.pos+q*b.center,Vector3.down,b.extents.y+.13f,~0,QueryTriggerInteraction.Ignore))
-                                ResolveLanding(f,b,q);
-                            f.motion=Vector3.zero;f.airborne=false;
-                        }
-                    }
-                }else f.pos+=delta;
-                if(f.pos.y< -1.5f||Abs(f.pos.x)>419||Abs(f.pos.z)>339){
-                    ResolveLanding(f,b,q);f.motion=Vector3.zero;f.airborne=false;
+            float t=-p/v,span=r/Abs(v);
+            if(t-span>enter){enter=t-span;normal=-Sign(v)*axis;}
+            exit=Min(exit,t+span);
+            if(enter>exit)return;
+        }
+        // Already separating or initially overlapped. Don't invent an impact
+        // normal for spawn overlaps, especially when traffic wraps the map.
+        if(enter<-.00001f||exit<0)return;
+        best=new GearContact{body=a,other=b,surface=b.vehicle,normal=normal,time=Max(0,enter)};
+    }
+
+    GearContact NextGearContact(float horizon,float remaining){
+        var best=new GearContact{time=horizon};
+        for(int i=0;i<looseGear.Count;i++){
+            var a=looseGear[i];
+            if(a.item.bag||a.item.cargo||a.item.source>0)continue;
+            if(a.item.airborne){
+                var delta=a.Velocity*horizon;
+                if(SweepItem(a.Center,a.shape,a.rotation,delta,out var hit,true)){
+                    float t=hit.distance/a.Velocity.magnitude;
+                    if(t<=best.time)best=new GearContact{body=a,surface=hit.transform,normal=hit.normal,time=t};
+                }
+                for(int j=0;j<looseGear.Count;j++){
+                    var b=looseGear[j];
+                    if(i==j||b.item.bag||b.item.cargo||b.item.source>0||b.item.airborne&&j<i)continue;
+                    FindGearContact(a,b,0,ref best);
                 }
             }
-            if(props.TryGetValue(f.id,out var model))model.position=f.pos;
-            if(!f.airborne){
-                settled=true;
-                if(!f.cargo&&Distance(f.pos)<18)impact.PlayOneShot(scrub,.14f+.2f*Clamp01(Mass(f)/15));
+            foreach(var car in roadBodies)
+                if(a.item.airborne||car.trafficSpeed.sqrMagnitude>.0001f)FindGearContact(a,car,remaining,ref best);
+        }
+        return best;
+    }
+
+    // Wake resting gear only if hit hard enough. Tiny closing speeds at
+    // contact should not cause perpetual wake/sleep or incremental drift.
+    bool ResolveGearContact(GearContact hit){
+        var a=hit.body;
+        var f=a.item;
+        Vector3 n=hit.normal;
+        var other=hit.other.item;
+        float closing=Max(0,-Vector3.Dot(a.Velocity-hit.other.Velocity,n));
+        f.pos+=n*.003f;
+        if(other!=null){
+            float restitution=Min(Restitution(f),Restitution(other));
+            float impulse=(1+restitution)*closing/(1/Mass(f)+1/Mass(other));
+            f.motion+=n*(impulse/Mass(f));
+            bool wake=!other.airborne&&impulse/Mass(other)>.3f&&Abs(n.y)<.65f;
+            if(wake)other.airborne=true;
+            if(other.airborne)other.motion-=n*(impulse/Mass(other));
+            // No stacking on a removable item. Settle a gentle vertical hit
+            // beside it before it can bounce in place or hang in mid-air.
+            if(!other.airborne&&n.y>.65f&&f.motion.y<.72f){
+                ResolveLanding(f,a.shape,a.rotation);
+                f.motion=Vector3.zero;f.airborne=false;
+                return true;
+            }
+            return wake;
+        }
+        bool truck=hit.surface.IsChildOf(city.pickup);
+        if(n.y>.65f&&truck&&driver<0&&OverBed(f.pos)&&state.CargoCount<state.CargoMax){
+            f.cargo=true;f.airborne=false;f.motion=Vector3.zero;
+            state.loose=true;
+            Toast("Loaded   /   R at the tailgate to strap down");
+            return true;
+        }
+        bool wasFlying=f.airborne;
+        float rebound=closing*Restitution(f);
+        var along=Vector3.ProjectOnPlane(f.motion,n);
+        f.motion=along*(n.y>.65f?.38f:.73f)+n*(rebound+Vector3.Dot(hit.other.trafficSpeed,n));
+        if(hit.other.vehicle&&Abs(n.x)>.8f&&closing>.4f){
+            // A bumper redirects loose gear toward the near shoulder.
+            float side=Sign(a.Center.z-hit.other.Center.z);
+            f.motion.z+=side*Min(2.6f,closing*.3f);
+            f.motion=Vector3.ClampMagnitude(f.motion,14);
+            f.airborne=true;
+        }
+        if(n.y>.65f&&rebound<.72f){
+            if(truck||MovingSupport(hit.surface)||Occupied(f,a.Center,a.shape,a.rotation)||f.pos.y>2.65f||
+               !Physics.Raycast(a.Center,Vector3.down,a.shape.extents.y+.13f,~0,QueryTriggerInteraction.Ignore))
+                ResolveLanding(f,a.shape,a.rotation);
+            f.motion=Vector3.zero;f.airborne=false;
+            if(Distance(f.pos)<18)impact.PlayOneShot(scrub,.14f+.2f*Clamp01(Mass(f)/15));
+            return true;
+        }
+        return wasFlying!=f.airborne;
+    }
+
+    bool SimulateGear(float dt){
+        if(dt<=0)return false;
+        looseGear.Clear();
+        foreach(var f in state.finds)
+            if(!f.bag&&!f.cargo&&f.source==0&&(f.airborne||f.positioned))
+                looseGear.Add(new GearBody(f,city.Silhouette(f),Quaternion.Euler(0,f.facing,0)));
+        if(looseGear.Count==0)return false;
+        float remaining=Min(.12f,dt);
+        roadBodies.Clear();
+        for(int i=0;i<Cars;i++){
+            Transform car=drivers[i];
+            if(!car||!car.gameObject.activeInHierarchy)continue;
+            bool nearby=false;
+            foreach(var obj in looseGear)if((obj.Center-car.position).sqrMagnitude<100){nearby=true;break;}
+            if(!nearby||!car.TryGetComponent<BoxCollider>(out var hull))continue;
+            // Traffic moves along world X, once per frame, capped at 75 ms.
+            var velocity=Vector3.right*(pace[i]*Travel(i)*Min(1,.075f/remaining));
+            roadBodies.Add(new GearBody(null,hull.bounds,Quaternion.identity,car,velocity));
+        }
+        bool changed=false;
+        while(remaining>.000001f){
+            float slice=Min(remaining,.01f);
+            foreach(var body in looseGear)if(body.item.airborne)body.item.motion.y-=9.81f*slice;
+            // A bounded pass cannot loop forever in a pinched corner.
+            for(int contacts=0;contacts<8&&slice>.000001f;contacts++){
+                var hit=NextGearContact(slice,remaining);
+                foreach(var body in looseGear)if(body.item.airborne)body.item.pos+=body.item.motion*hit.time;
+                remaining-=hit.time;
+                slice-=hit.time;
+                if(hit.body.item==null)break;
+                changed|=ResolveGearContact(hit);
+            }
+            remaining-=slice;
+            foreach(var body in looseGear){
+                var f=body.item;
+                if(f.airborne&&(f.pos.y< -1.5f||Abs(f.pos.x)>419||Abs(f.pos.z)>339)){
+                    ResolveLanding(f,body.shape,body.rotation);f.motion=Vector3.zero;f.airborne=false;
+                    changed=true;
+                }
             }
         }
-        if(settled)Changed();
+        return changed;
+    }
+
+    void TickItems(float dt){
+        if(client){
+            // Interpolate host snapshots only. A guest cannot grant itself cargo on landing.
+            foreach(var f in state.finds)if(f.airborne&&props.TryGetValue(f.id,out var view)){
+                var next=f.pos+f.motion*.045f;
+                view.position=Vector3.Lerp(view.position,next,1-Exp(-dt*30));
+            }
+            return;
+        }
+        bool changed=SimulateGear(dt);
+        foreach(var body in looseGear){
+            var f=body.item;
+            if(f.airborne&&props.TryGetValue(f.id,out var view))view.position=f.pos;
+        }
+        if(changed)Changed();
     }
     // A tall roof, a moving cab or the map boundary cannot keep a find
     // permanently. Prefer nearby clear ground, then the shared bag or van.

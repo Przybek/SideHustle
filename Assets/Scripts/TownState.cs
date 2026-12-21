@@ -51,7 +51,7 @@ public static class Goods {
     public TownState(){}
     public static TownState Fresh(){
         var s=new TownState();
-        s.StockYard();
+        s.StockYard();s.EnsureYardSales();
         s.Log("Welcome to Pinebay",200);
         return s;
     }
@@ -77,7 +77,7 @@ public static class Goods {
         hour+=dt/32f;
         if(hour>=24){
             hour-=24; day++;cratesToday=0;
-            StockYard();
+            StockYard();EnsureYardSales();
             if(bank>=100){int interest=bank/100;bank+=interest;Log("Savings interest",interest);}
         }
         int period=day*48+Mathf.FloorToInt(hour*2);

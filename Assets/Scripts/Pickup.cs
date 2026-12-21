@@ -9,7 +9,7 @@ public partial class Scenery {
     Transform[] tires;
     Transform brakes;
     // Octagonal cross sections keep the corners chamfered and the windshield raked.
-    void PanelShell(Transform parent,string paint,float y,float top,float a,float b,float w,float a2,float b2,float w2,float bevel){
+    void PanelShell(Transform parent,string paint,float y,float top,float a,float b,float w,float a2,float b2,float w2,float bevel,bool openings=false){
         Vector3[] Ring(float lo,float hi,float h,float r){
             float d=bevel;
             return new[]{V(-r+d,h,lo),V(r-d,h,lo),V(r,h,lo+d),V(r,h,hi-d),V(r-d,h,hi),V(-r+d,h,hi),V(-r,h,hi-d),V(-r,h,lo+d)};
@@ -19,8 +19,23 @@ public partial class Scenery {
         var v=new System.Collections.Generic.List<Vector3>();
         for(int i=0;i<8;i++){
             int j=(i+1)%8;
-            v.AddRange(new[]{lower[i],upper[i],lower[j],lower[j],upper[i],upper[j]});
-            if(i>0&&i<7)v.AddRange(new[]{upper[0],upper[j],upper[i],lower[0],lower[i],lower[j]});
+            if(openings&&(i==2||i==6)){
+                float start=i==2?CabFront:CabRear,end=i==2?CabRear:CabFront;
+                var ls=V(lower[i].x,y,start);var us=V(upper[i].x,top,start);
+                var le=V(lower[j].x,y,end);var ue=V(upper[j].x,top,end);
+                v.AddRange(new[]{lower[i],upper[i],ls,ls,upper[i],us,le,ue,lower[j],lower[j],ue,upper[j]});
+            }else v.AddRange(new[]{lower[i],upper[i],lower[j],lower[j],upper[i],upper[j]});
+            if(i>0&&i<7){
+                if(!openings)v.AddRange(new[]{upper[0],upper[j],upper[i]});
+                if(!openings||y<.49f)v.AddRange(new[]{lower[0],lower[i],lower[j]});
+            }
+        }
+        // Leave the cab hollow between the hood and the bed.
+        if(openings&&top<1.23f){
+            var cap=top<1.1f?
+                new[]{V(-w2,top,CabRear),V(w2,top,CabRear),upper[3],upper[4],upper[5],upper[6]}:
+                new[]{upper[0],upper[1],upper[2],V(w2,top,CabFront),V(-w2,top,CabFront),upper[7]};
+            for(int j=2;j<cap.Length;j++)v.AddRange(new[]{cap[0],cap[j],cap[j-1]});
         }
         var mesh=new Mesh{name="Pressed panel"};
         mesh.vertices=v.ToArray();mesh.triangles=Enumerable.Range(0,v.Count).ToArray();mesh.RecalculateNormals();
@@ -34,11 +49,12 @@ public partial class Scenery {
         var hull=t.gameObject.AddComponent<BoxCollider>();hull.center=V(0,.84f,0);hull.size=V(2.26f,1.22f,4.76f);
         var cab=t.gameObject.AddComponent<BoxCollider>();cab.center=V(0,1.74f,-.41f);cab.size=V(1.95f,.68f,1.71f);
         Box(t,0,.45f,0,1.84f,.38f,4.34f,rubber);
-        PanelShell(t,color,.48f,1.01f,-2.31f,2.29f,1.01f,-2.32f,2.29f,1.078f,.105f);
-        PanelShell(t,color,1.01f,1.22f,-2.32f,.48f,1.078f,-2.26f,.48f,1.025f,.14f);
-        PanelShell(t,"254058",1.219f,1.99f,-1.47f,.44f,1,-1.12f,.375f,.927f,.105f);
+        PanelShell(t,color,.48f,1.01f,-2.31f,2.29f,1.01f,-2.32f,2.29f,1.078f,.105f,true);
+        PanelShell(t,color,1.01f,1.22f,-2.32f,.48f,1.078f,-2.26f,.48f,1.025f,.14f,true);
+        PanelShell(t,"254058",1.219f,1.99f,-1.47f,.44f,1,-1.12f,.375f,.927f,.105f,true);
         PanelShell(t,cream,1.97f,2.095f,-1.2f,.456f,.992f,-1.16f,.405f,.93f,.12f);
-        Box(t,0,1.22f,-1.04f,1.99f,.071f,.92f,color);
+        CabInterior(t,color);
+        Box(t,0,1.211f,-1.82f,1.99f,.032f,.87f,color);
         Box(t,0,1.283f,.443f,1.92f,.12f,.082f,color);
         Box(t,0,1.184f,.45f,1.8f,.17f,.075f,color);
         Box(t,0,1.19f,2.207f,2,.61f,.16f,color);
@@ -49,16 +65,12 @@ public partial class Scenery {
             float x=1.084f*s;
             Box(t,0,.515f,2.31f*s,2.23f,.186f,.18f,chrome);
             Box(t,0,.466f,2.394f*s,2.07f,.061f,.037f,seal);
-            Box(t,x,.808f,-.01f,.021f,.112f,4.41f,cream);
-            Box(t,x,.708f,-.01f,.02f,.04f,4.41f,gold);
+            CabDoor(t,color,s);
             Beam(t,V(.934f*s,1.208f,-1.419f),V(.873f*s,1.972f,-1.094f),.102f,color);
             Beam(t,V(.94f*s,1.208f,.39f),V(.879f*s,1.972f,.32f),.152f,color);
-            Beam(t,V(1.003f*s,1.19f,.065f),V(.928f*s,1.963f,.065f),.058f,seal);
             Beam(t,V(1.058f*s,1.102f,-1.2f),V(1.181f*s,1.47f,-1.08f),.047f,chrome);
             Box(t,s*1.173f,1.447f,-1.06f,.204f,.236f,.109f,rubber);
             Box(t,s*1.173f,1.447f,-.998f,.166f,.189f,.02f,chrome);
-            Box(t,s*1.07f,1.1f,-.072f,.056f,.062f,.241f,chrome);
-            Box(t,s*1.07f,1.16f,-.52f,.033f,.037f,1.68f,chrome);
             Box(t,s*1.14f,.407f,0,.179f,.073f,1.72f,seal);
             Box(t,s*.982f,1.24f,1.325f,.192f,.53f,1.794f,color);
             Box(t,s*.987f,1.51f,1.3f,.21f,.06f,1.878f,seal);
@@ -101,6 +113,7 @@ public partial class Scenery {
     }
     void Customize(){
         tires=pickup.Cast<Transform>().Where(q=>q.name=="Axle").ToArray();
+        cabDoors=new[]{pickup.Find("Driver door"),pickup.Find("Passenger door")};
         enamel=new Material(Paint(aqua));
         foreach(var r in pickup.GetComponentsInChildren<MeshRenderer>())if(r.sharedMaterial==Paint(aqua))r.sharedMaterial=enamel;
         rack=Group("Cargo rails",Vector3.zero,0,pickup);
@@ -240,6 +253,8 @@ public partial class Harbor {
     }
     void Driver(int id,int rider=-1){
         if(id==driver&&passenger==rider)return;
+        var oldView=new UnityEngine.Pose(cam.transform.position,cam.transform.rotation);
+        bool driverChanged=driver!=id,passengerChanged=passenger!=rider;
         bool before=Driving,wasPassenger=Riding;
         if(driver!=id){winding=-1;ResetRecovery();controls=Vector3.zero;slide=yawKick=recoil=steer=observedSpeed=bodyPitch=bodyLean=0;}
         driver=id;passenger=rider;orbit=0;
@@ -254,6 +269,7 @@ public partial class Harbor {
         }
         foreach(var p in peers)if(p.ready)p.model.gameObject.SetActive(p.id!=driver&&p.id!=passenger);
         foreach(var g in guests)g.Value.gameObject.SetActive(g.Key!=driver&&g.Key!=passenger);
+        BeginCabMotion(driverChanged,passengerChanged,before!=Driving,oldView);
     }
     string Seat(int id,Vector3 player){
         if(driver==id){
@@ -454,7 +470,7 @@ public partial class Harbor {
         Vector3 jolt=V(Sin(Time.time*75),Cos(Time.time*56),Sin(Time.time*47))*.115f*kick;
         cam.transform.position=focus+arm.normalized*camBoom+jolt;
         cam.transform.LookAt(focus+forward*1.63f);
-        cam.transform.Rotate(0,0,kick*2.3f*Sin(Time.time*42)-steer*fast*1.18f);
+        cam.transform.Rotate(0,0,kick*2.3f*Sin(Time.time*42)-steer*fast*1.18f*sway);
         cam.fieldOfView=Lerp(cam.fieldOfView,fov-3+fast*6,1-Exp(-Time.deltaTime*4));
     }
     void Vehicle(){
@@ -483,7 +499,8 @@ public partial class Harbor {
         HoldItem();
     }
     void LateUpdate(){
-        if(!inGame)return;
+        if(!inGame){ResetCab();return;}
+        if(!testing)StepCab(Time.deltaTime);
         city.Tide(Time.time);
         AnimateHold();
         for(int i=0;i<city.lids.Length;i++){

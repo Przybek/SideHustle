@@ -247,7 +247,7 @@ public partial class Scenery {
         for(int s=-1;s<=1;s+=2)Box(t,s*.127f,y+.043f,0,.036f,.093f,.043f,chrome);
         Box(t,0,y+.091f,0,.278f,.041f,.052f,ink);
     }
-    // Supporting both undersides keeps the fingers on the housing, away from moving parts.
+    // Both palms support wide objects. The handset frees the other hand.
     public Transform Carry(Find f,Transform cam){
         var carry=Group("In hand",Vector3.zero,0,cam);
         var item=ObjectModel(f);item.SetParent(carry,false);
@@ -268,43 +268,52 @@ public partial class Scenery {
         item.localScale=Vector3.one*scale;
         float width=scale*half,depth=scale*front;
         const string skin="eba36d",warm="d58657";
+        bool phone=Goods.list[f.kind].type=="phone";
         for(int s=-1;s<=1;s+=2){
-            var grip=Group(s<0?"Left":"Right",Vector3.zero,0,arms);
-            bool sideGrip=s==1&&Goods.list[f.kind].type=="radio";
+            if(phone&&s<0)continue;
+            var arm=Group(s<0?"Left":"Right",Vector3.zero,0,arms);
+            bool sideGrip=s==1&&(phone||Goods.list[f.kind].type=="radio");
             var wrist=V(s*(width+.027f),sideGrip?.021f:-.022f,-depth-.037f);
             var elbow=V(s*.31f,-.21f,-.32f);
             Vector3 cuff=Vector3.Lerp(wrist,elbow,.24f);
-            Limb(grip,elbow,cuff,.082f,"304665",.71f);
-            Limb(grip,cuff,Vector3.Lerp(cuff,wrist,.32f),.062f,"192944",.96f);
-            Limb(grip,cuff,wrist,.046f,warm,.93f);
+            // Gesture pivots are in wrist space. Keep the sleeve independent
+            // so that opening the thumb doesn't also turn the elbow.
+            var palm=Group("Wrist",wrist,0,arm);
+            var thumbBase=Group("Thumb",Vector3.zero,0,palm);
+            var digits=Group("Knuckles",V(0,sideGrip?.03f:.006f,.049f),0,palm);
+            var thumbParts=Group("Skin",-wrist,0,thumbBase);
+            var fingers=Group("Skin",-wrist-digits.localPosition,0,digits);
+            var grip=Group("Palm",-wrist,0,palm);
+            Limb(arm,elbow,cuff,.082f,"304665",.71f);
+            Limb(arm,cuff,Vector3.Lerp(cuff,wrist,.32f),.062f,"192944",.96f);
+            Limb(arm,cuff,wrist,.046f,warm,.93f);
             if(sideGrip){
-                // One palm under the cabinet, the other wrapped around its right edge.
-                Oval(grip,V(width+.027f,.051f,-.021f),V(.032f,.056f,.064f),skin);
+                Oval(grip,V(width+.027f,.051f,-depth*.38f),V(.032f,.056f,depth*.7f+.025f),skin);
                 for(int j=0;j<4;j++){
                     float y=.024f+.02f*j;
                     var knuckle=V(width+.013f,y,depth+.011f);
-                    Limb(grip,V(width+.019f,y,.009f),knuckle,.012f,skin,.94f);
-                    Limb(grip,knuckle,V(width-.029f,y+.005f,depth+.014f),.011f,skin,.91f);
+                    Limb(fingers,V(width+.019f,y,-.002f),knuckle,.012f,skin,.94f);
+                    Limb(fingers,knuckle,V(width-(phone?.052f:.029f),y+.005f,depth+.014f),.011f,skin,.91f);
                 }
                 var thumb=V(width+.022f,.066f,-depth-.019f);
-                var pad=V(width-.008f,.097f,-depth-.018f);
-                Limb(grip,wrist,thumb,.026f,skin,.78f);
-                Limb(grip,thumb,pad,.021f,skin,.82f);
-                Ball(grip,pad.x,pad.y,pad.z,.034f,skin);
+                var pad=V(width-(phone?.026f:.008f),.097f,-depth-.018f);
+                Limb(thumbParts,wrist,thumb,.026f,skin,.78f);
+                Limb(thumbParts,thumb,pad,.021f,skin,.82f);
+                Ball(thumbParts,pad.x,pad.y,pad.z,.034f,skin);
                 continue;
             }
             Oval(grip,V(s*(width+.013f),-.01f,-depth*.62f),V(.038f,.048f,depth*.62f+.041f),skin);
             for(int j=0;j<4;j++){
                 var a=V(s*(width+.018f),-.016f,-depth*.58f+j*(depth*.45f+.004f));
                 var b=a+V(-s*(.047f+.009f*Sin(j)),0,.004f);
-                Limb(grip,a,b,.014f,skin,.91f);
-                Ball(grip,b.x,b.y,b.z,.024f,skin);
+                Limb(fingers,a,b,.014f,skin,.91f);
+                Ball(fingers,b.x,b.y,b.z,.024f,skin);
             }
             Vector3 joint=V((width+.007f)*s,.032f,-depth-.019f);
             Vector3 tip=V((width-.026f)*s,.062f,-depth-.016f);
-            Limb(grip,wrist,joint,.026f,skin,.79f);
-            Limb(grip,joint,tip,.021f,skin,.83f);
-            Ball(grip,tip.x,tip.y,tip.z,.034f,skin);
+            Limb(thumbParts,wrist,joint,.026f,skin,.79f);
+            Limb(thumbParts,joint,tip,.021f,skin,.83f);
+            Ball(thumbParts,tip.x,tip.y,tip.z,.034f,skin);
         }
         foreach(var r in carry.GetComponentsInChildren<Renderer>()){
             r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -316,7 +325,7 @@ public partial class Scenery {
 
 public partial class Harbor {
     bool holstered;
-    float wristLift,turnLag,pitchLag,windup,inspectAmount,carryScale,drawAfter;
+    float wristLift,turnLag,pitchLag,windup,inspectAmount,carryScale,gripWeight;
     Bounds inspectBounds;
     Quaternion inspectRotation;
     readonly HashSet<int> seenBag=new HashSet<int>();
@@ -331,35 +340,14 @@ public partial class Harbor {
         foreach(var item in state.finds)if(item.bag)seenBag.Add(item.id);
         int id=next?.id??-1;
         if(held==id&&hands)return;
-        if(hands){
-            if(windup>.04f&&hands.gameObject.activeSelf&&state.finds.Exists(f=>f.id==held&&f.airborne))
-                StartCoroutine(FollowThrough(hands));
-            else Destroy(hands.gameObject);
-        }
+        if(hands)ReleaseGrip(state.finds.Find(f=>f.id==held));
         held=id;wristLift=windup=inspectAmount=0;
         if(next==null){hands=null;holstered=false;return;}
+        gripWeight=Clamp01(Mass(next)/20);
         hands=city.Carry(next,cam.transform);
         carryScale=hands.GetChild(0).localScale.x;
         inspectBounds=city.Silhouette(next);
         hands.gameObject.SetActive(false);
-    }
-    // Animate the empty grip only when the host really released this particular item.
-    System.Collections.IEnumerator FollowThrough(Transform outgoing){
-        const float duration=.15f;
-        drawAfter=Time.time+duration;
-        outgoing.GetChild(0).gameObject.SetActive(false);
-        var arms=outgoing.GetChild(1);
-        var start=outgoing.localPosition;
-        var pose=outgoing.localRotation;
-        for(float t=0;t<1&&outgoing&&inGame&&page==""&&!Driving;t+=Time.deltaTime/duration){
-            float push=SmoothStep(0,1,t*2.35f);
-            float retract=SmoothStep(0,1,(t-.37f)/.63f);
-            outgoing.localPosition=Vector3.Lerp(start,V(.024f,-.054f,.201f),push)-V(0,.182f,.049f)*retract;
-            outgoing.localRotation=Quaternion.Slerp(pose,Quaternion.Euler(-10,2,1),push);
-            for(int i=0;i<2;i++)arms.GetChild(i).localPosition=Vector3.right*((i*2-1)*.142f*push);
-            yield return null;
-        }
-        if(outgoing)Destroy(outgoing.gameObject);
     }
     // Delta is a signed mouse drag in degrees. Rotate about the visual centre.
     void InspectPose(float amount,Vector2 delta){
@@ -398,8 +386,10 @@ public partial class Harbor {
         product.SetLocalPositionAndRotation(offset,spin);
     }
     void AnimateHold(){
-        if(!hands||Time.time<drawAfter)return;
-        if(page==""&&!Driving&&!testing){
+        if(!sampleHands)AdvanceHandMotion(Time.deltaTime);
+    }
+    void AdvanceHandMotion(float dt){
+        if(hands&&page==""&&!Driving&&!testing){
             if(Input.GetKeyDown(KeyCode.H))holstered=!holstered;
             if(Input.GetKeyDown(KeyCode.Q)){
                 var items=state.finds.Where(x=>x.bag).ToList();
@@ -408,27 +398,37 @@ public partial class Harbor {
                 holstered=false;Sound(.86f);
             }
         }
-        bool show=!Driving&&page==""&&!holstered;
-        wristLift=MoveTowards(wristLift,show?1:0,Time.deltaTime*3.65f);
-        hands.gameObject.SetActive(!Driving&&wristLift>0);
+        bool releasing=AdvanceRelease(dt);
+        bool usingPhone=AdvanceHandset(dt);
+        if(!hands)return;
+        bool show=!Driving&&page==""&&!holstered&&!releasing&&!usingPhone;
+        float duration=show?.208f+.074f*gripWeight:.161f;
+        wristLift=Driving?0:MoveTowards(wristLift,show?1:0,dt/duration);
+        hands.gameObject.SetActive(wristLift>0);
         if(!hands.gameObject.activeSelf){InspectPose(0,Vector2.zero);windup=0;return;}
-        float k=1-Exp(-Time.deltaTime*11);
+        float k=1-Exp(-dt*11);
         bool inspect=show&&!testing&&Inspecting;
         var mouse=testing?Vector2.zero:new Vector2(Input.GetAxisRaw("Mouse X"),Input.GetAxisRaw("Mouse Y"));
         turnLag=Lerp(turnLag,inspect?0:Clamp(mouse.x,-4,4),k);
         pitchLag=Lerp(pitchLag,inspect?0:Clamp(mouse.y,-4,4),k);
         float lowered=1-SmoothStep(0,1,wristLift);
         float bob=sway*(.007f*Sin(stepTime)+.0045f*Sin(2.7f*Time.time));
-        windup=MoveTowards(windup,show&&!inspect&&!testing?ThrowCharge:0,Time.deltaTime*7);
+        windup=MoveTowards(windup,show&&!inspect?ThrowCharge:0,dt*7);
         float pull=SmoothStep(0,1,windup);
+        float liftArc=Sin(PI*wristLift);
+        float settle=Sin(PI*Clamp01((wristLift-.54f)/.46f));
+        float reachOut=liftArc*(1-gripWeight*.45f);
         // Keep the entire view model inside the controller radius.
         const float reach=.285f;
         hands.localScale=Vector3.one*reach;
-        hands.localPosition=V(.224f+.013f*sway*Sin(stepTime*.5f)-turnLag*.006f+.061f*pull,
-            -.266f+bob-.41f*lowered-pitchLag*.005f+.074f*pull,.621f-.053f*pull)*reach;
-        hands.localRotation=Quaternion.Euler(-7+pitchLag-16*lowered+8*pull,13+turnLag-9*pull,
-            -4+1.4f*sway*Sin(stepTime*.5f)+turnLag-6*pull);
-        float amount=testing?inspectAmount:MoveTowards(inspectAmount,inspect?1:0,Time.deltaTime*4.3f);
+        hands.localPosition=V(.224f+.013f*sway*Sin(stepTime*.5f)-turnLag*.006f+.061f*pull-.108f*reachOut,
+            -.266f+bob-.475f*lowered-pitchLag*.005f+.074f*pull+.048f*settle,
+            .621f-.053f*pull+.083f*reachOut)*reach;
+        hands.localRotation=Quaternion.Euler(-7+pitchLag-16*lowered+8*pull+6*settle,
+            13+turnLag-9*pull-11*reachOut,-4+1.4f*sway*Sin(stepTime*.5f)+turnLag-6*pull-8*liftArc);
+        float amount=testing?inspectAmount:MoveTowards(inspectAmount,inspect?1:0,dt*4.3f);
+        float open=show?1-SmoothStep(0,1,wristLift*1.73f):0;
+        FingerPose(hands,Max(open,Clamp01(amount*3)),pull*7);
         InspectPose(amount,inspect?mouse*(3.25f*sensitivity):Vector2.zero);
     }
     // A single layer in both beds. Keep individual item silhouettes clear of adjacent slots.
