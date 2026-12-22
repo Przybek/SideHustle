@@ -16,8 +16,6 @@ public partial class Harbor:MonoBehaviour {
     Camera cam;
     Material sky;
     CharacterController body;
-    AudioSource audioOut;
-    AudioClip tap;
     float pitch=7,yaw,vertical,saveAt,toastUntil,stepTime,spinUntil,hitAt;
     string page="menu",notice="",prompt,action,aimLabel;
     Vector3 pos=>body.transform.position;
@@ -47,28 +45,21 @@ public partial class Harbor:MonoBehaviour {
         sky=new Material(Resources.Load<Shader>("Coast"));RenderSettings.skybox=sky;
         cam.nearClipPlane=.055f;cam.farClipPlane=435;ReadControls();
         go.AddComponent<AudioListener>();
-        audioOut=go.AddComponent<AudioSource>();
-        var samples=new float[6400];
-        for(int i=0;i<samples.Length;i++)samples[i]=.21f*Mathf.Sin(i*.116f)*Mathf.Exp(-i*.0011f)*Mathf.Clamp01(i/90f);
-        tap=AudioClip.Create("Click",samples.Length,1,44100,false);tap.SetData(samples,0);
-        MakeSounds();Engine();ScreenPage("menu");
+        StartAudio();ScreenPage("menu");
         if(testing)StartCoroutine(Check());
     }
-    void Sound(float speed=1){
-        audioOut.pitch=speed;audioOut.PlayOneShot(tap);
-    }
     void Toast(string msg){
+        ToastSound(msg);
         if(string.IsNullOrEmpty(msg))return;
-        if(msg.StartsWith("Loaded ")&&(markerName==""||markerName=="Pickup")){markerName="Pine Pawn";marker=Pawn;}
-        if(msg.StartsWith("Sold")||msg.Contains("returned")){audioOut.pitch=1;audioOut.PlayOneShot(coins);}
-        notice=msg;toastUntil=Time.unscaledTime+2.55f;
+        if(msg.StartsWith("Loaded ")&&(markerName==""||markerName=="Pickup")){markerName=Names.Pawn;marker=Pawn;}
+        notice=msg;toastUntil=Time.unscaledTime+2.55f;Heard(msg);
     }
     void ScreenPage(string name){
         if(page=="controls"&&name!="controls")SaveControls();
         if((name=="phone"||IsApp(name))&&!(page=="phone"||IsApp(page)))phoneAt=Time.unscaledTime;
         if(name!=page){pick=0;winding=-1;}
         if(inGame&&MenuPage(name)&&!MenuPage(page)){blurReady=false;StartCoroutine(GrabBackdrop());}
-        if(name!=page)PhoneGesture(page,name);
+        if(name!=page){PhoneGesture(page,name);PageSound(page,name);}
         page=name;openedAt=Time.unscaledTime;openedFrame=Time.frameCount;pauseIndex=0;
         if(name!=""){walkVelocity=Vector3.zero;jumpUntil=-1;}
         bool locked=name==""||name=="build";
@@ -110,10 +101,11 @@ public partial class Harbor:MonoBehaviour {
         Teleport(spawn);
         BeginTraffic();
         gearHintShown=false;inGame=true;markerName="";vertical=0;saveAt=Time.time+8;
-        SyncProps(false);ScreenPage("");Look();LightWorld();city.Crowd(pos,state.hour*32+state.day*768,page=="chat"?focusedLocal:-1);
-        Toast(spawn==Spawn?"E   Search the van     /     J   Local gigs":"Welcome back   /   M opens the street map");
+        RefreshHeavy();SyncProps(false);ScreenPage("");Look();LightWorld();city.Crowd(pos,StreetClock,page=="chat"?focusedLocal:-1);
+        Toast(spawn==Spawn?"E   Search the van     /     J   Work":"Welcome back   /   M opens the street map");
+        Introduce();
     }
-    void Teleport(Vector3 v){walkVelocity=Vector3.zero;bobWeight=vertical=0;jumpUntil=groundUntil=-1;body.enabled=false;body.transform.position=v+Vector3.up*.12f;body.enabled=true;}
+    void Teleport(Vector3 v){walkVelocity=shove=Vector3.zero;bobWeight=vertical=0;jumpUntil=groundUntil=-1;body.enabled=false;body.transform.position=v+Vector3.up*.12f;body.enabled=true;}
     [Serializable] class SaveSlot {public TownState town;public Vector3 position;public float yaw;}
     void Save(){
         if(!inGame||testing||client)return;
@@ -126,10 +118,10 @@ public partial class Harbor:MonoBehaviour {
         }catch(Exception ex){Debug.LogWarning(ex.Message);Toast("Save failed. Check disk access.");}
     }
     void ExitTown(){
-        Save();Driver(-1);StopNet();engine.volume=0;speed=0;if(hands)Destroy(hands.gameObject);held=-1;music.pitch=1;inGame=false;notice="";
+        Save();Driver(-1);StopNet();HushAll();speed=0;if(hands)Destroy(hands.gameObject);held=-1;inGame=false;notice="";
         if(city!=null)city.root.gameObject.SetActive(false);
         foreach(var m in props.Values)if(m)Destroy(m.gameObject);
-        props.Clear();ScreenPage("menu");
+        props.Clear();ClearStreet();ScreenPage("menu");
     }
     void OnApplicationQuit(){if(page=="controls")SaveControls();Save();StopNet();}
     void OnApplicationFocus(bool focus){
@@ -163,8 +155,17 @@ public partial class Harbor:MonoBehaviour {
         }
         foreach(int k in props.Keys.Where(i=>!keep.Contains(i)).ToArray()){Destroy(props[k].gameObject);props.Remove(k);}
         city.lotSign.gameObject.SetActive(!state.owned);
+        RefreshHeavy();
+    }
+    // Seconds on the pavement. Has to run as fast as real time, or feet and ground disagree.
+    float StreetClock=>(state.hour+state.day%50*24)*TownState.HourLength;
+    void CoreTick(float dt){
+        CrewTick(dt);ContactTick(dt);StreetTick(dt);HeavyTick(dt);BeastTick(dt);CopTick(dt);NightTick(dt);
+        if(server!=null)WriteMob();
+        if(state.Toastline!=null){Announce(state.Toastline);state.Toastline=null;}
     }
     void Request(string op,int id=0,Vector3 at=default){
+        Ask(op,id);
         if(client){SendRequest(op,id,at);return;}
         var msg=ApplyAction(op,id,pos,at,rotation,ownId);
         Toast(msg);
@@ -176,25 +177,13 @@ public partial class Harbor:MonoBehaviour {
         if(server!=null)BroadcastTown();
         if(!testing)Save();
     }
-    void LightWorld(){
-        float phase=(state.hour-6)*Mathf.PI/12;
-        float day=Mathf.Clamp01(Mathf.Sin(phase)*2.1f+.18f);
-        bool afternoon=state.hour>12;
-        city.sun.transform.rotation=Quaternion.Euler(12+day*(26+13*Mathf.Sin(phase)),Mathf.Lerp(-54,53,(state.hour-6)/12),0);
-        city.sun.color=Color.Lerp(C("90adff"),C(afternoon?"ffd4a3":"ffe2ba"),day);
-        sky.SetFloat("_Sun",day);
-        city.sun.intensity=Mathf.Lerp(.24f,1.25f,day);
-        cam.backgroundColor=Color.Lerp(C("142844"),C("75c8eb"),day);
-        RenderSettings.fogColor=Color.Lerp(C("263757"),C("bcd6e3"),day);
-        Shader.SetGlobalFloat("_CityDay",day);
-        RenderSettings.ambientSkyColor=Color.Lerp(C("7084ac"),C("93adc9"),day);
-        RenderSettings.ambientEquatorColor=Color.Lerp(C("686990"),C("979ba9"),day);
-        RenderSettings.ambientGroundColor=Color.Lerp(C("363661"),C("878377"),day);
-        foreach(var l in city.lamps)l.intensity=10*(1-day);
-    }
+    void LightWorld()=>Lighting.Apply(city,cam,sky,state.hour,state.Happening);
     void Look(){
-        cam.transform.SetPositionAndRotation(pos+Vector3.up*(1.59f+.025f*sway*bobWeight*Mathf.Sin(stepTime)),Quaternion.Euler(pitch,yaw,0));
+        cam.transform.SetPositionAndRotation(pos+Vector3.up*(1.59f+sway*(.034f*bobWeight*Mathf.Sin(stepTime)+dip_.x)),Quaternion.Euler(pitch+LensPitch+sway*tip_.x,yaw,LensRoll+sway*roll_.x));
     }
+    // Tired heads droop and sway, high ones drift.
+    float LensRoll=>state==null?0:sway*((WearyStage>=2?2.6f*Mathf.Sin(Time.time*.8f):0)+(Time.time<highUntil?4*Mathf.Sin(Time.time*.55f):0));
+    float LensPitch=>Time.time<nodUntil?9*lids:0;
     void MovePlayer(){
         float dt=Time.deltaTime;
         if(!Inspecting){
@@ -203,31 +192,30 @@ public partial class Harbor:MonoBehaviour {
         }
         var move=Quaternion.Euler(0,yaw,0)*Vector3.ClampMagnitude(V(Input.GetAxisRaw("Horizontal"),0,Input.GetAxisRaw("Vertical")),1);
         bool run=Input.GetKey(KeyCode.LeftShift);
-        move*=run?7.1f:4.15f;
+        move*=(run&&Hauling==null?7.1f:4.15f)*Stride();
         walkVelocity=Approach(walkVelocity,move,body.isGrounded,dt);
-        move=walkVelocity;
+        shove*=Mathf.Exp(-dt*(body.isGrounded?3.4f:.6f));if(shove.sqrMagnitude<.04f)shove=Vector3.zero;
+        move=Leash(walkVelocity)+shove;
         if(Input.GetKeyDown(KeyCode.Space))jumpUntil=Time.time+.11f;
         if(body.isGrounded&&vertical<=0){vertical=-2;groundUntil=Time.time+.085f;}
-        if(Time.time<=jumpUntil&&Time.time<=groundUntil){vertical=6.5f;groundUntil=jumpUntil=-1;}
+        if(Time.time<=jumpUntil&&Time.time<=groundUntil){vertical=6.5f;groundUntil=jumpUntil=-1;PlayAt("jump",pos,.5f);}
         bobWeight=Mathf.MoveTowards(bobWeight,body.isGrounded?Mathf.Clamp01(body.velocity.magnitude/4):0,dt*10);
         vertical-=19*dt;
-        if(body.isGrounded&&move.sqrMagnitude>1&&Time.time>footAt){
-            footAt=Time.time+(run?.28f:.41f);
-            audioOut.pitch=1+Mathf.Sin(stepTime)*.09f;
-            audioOut.PlayOneShot(gravel,.72f);
-        }
-        if(body.isGrounded)stepTime+=move.magnitude*dt*2.16f;
+        if(body.isGrounded)Footfall(move.magnitude*dt,run);
         var next=pos+move*dt;
-        if(next.x<Region.West+1&&move.x<0||next.x>Region.East-1&&move.x>0)move.x=0;
+        if(next.x<Region.West-5&&move.x<0||next.x>Region.East-1&&move.x>0)move.x=0;
         if(next.z<Region.South+1&&move.z<0||next.z>Region.North-1&&move.z>0)move.z=0;
         body.Move((move+Vector3.up*vertical)*dt);
-        if(pos.y<-2)Teleport(Spawn);
+        WallBump(move,walkVelocity);HeadTick(dt);
+        if(pos.y<-6)Teleport(Spawn);
+        Landing();
         Look();
     }
     float Distance(Vector3 v)=>Vector2.Distance(new Vector2(pos.x,pos.z),new Vector2(v.x,v.z));
     int focusedLocal=-1;
     void Aim(){
         prompt=null;action="";target=-1;aimLabel=null;
+        if(AimHeld())return;
         float best=3.45f;
         foreach(var o in state.finds){
             if(o.bag||o.cargo||o.source>0||o.airborne)continue;
@@ -240,11 +228,11 @@ public partial class Harbor:MonoBehaviour {
             float rank=d*.45f+2.1f*(1-dot);
             if(rank<best){best=rank;prompt="Pick up   "+o.Name;aimLabel=o.Info+"    /    "+Cash(o.Price);target=o.id;action="take";}
         }
-        if(target>=0||AimForSale())return;
+        if(target>=0||AimForSale()||AimRadio()||AimStreet())return;
         if(driver<0&&Distance(state.Tail)<2.78f){
-            prompt="Truck bed   "+state.CargoCount+"/"+state.CargoMax;action="bed";aimLabel=state.CargoCount==0?"G  Load bag    F  Drive":state.loose?"G  Load    R  Secure cargo":"Secured    R  Unstrap";return;
+            prompt="Truck bed   "+state.BedUse+"/"+state.CargoMax;action="bed";aimLabel=(state.BedUse==0?"G  Load bag    F  "+(SeatOffer()=="Climb on the bed"?"Climb on":"Drive"):state.loose?"G  Load    R  Secure cargo":"Secured    R  Unstrap")+(state.HeavyCargo>0?"    T  Unload":"");return;
         }
-        if(Distance(state.truck)<3.6f&&passenger<0){prompt=driver<0?"Drive pickup":"Ride shotgun";action="drive";return;}
+        if(Distance(state.truck)<3.6f&&SeatOffer() is string offer){prompt=offer;aimLabel=DeadEngine?"Out of gas  ·  Shift + W to push":null;action="drive";return;}
         for(int i=0;i<Bins.Length;i++){
             if(Distance(Bins[i])>3.32f)continue;
             if(Distance(Bins[i])>1.7f&&Vector3.Dot((Bins[i]-pos).normalized,cam.transform.forward)<-.15f)continue;
@@ -254,14 +242,14 @@ public partial class Harbor:MonoBehaviour {
         for(int i=0;i<Desks.Length;i++)if(Distance(Desks[i])<3.12f){
             prompt=StoreNames[i];target=i;action="store";return;
         }
-        if(Distance(Pawn)<3.6f&&pos.z>Pawn.z+.08f){prompt="Trade at Pine Pawn";action="pawn";}
+        if(Distance(Pawn)<3.6f&&pos.z>Pawn.z+.08f){prompt="Trade at "+Names.Pawn;action="pawn";}
         if(Distance(Table)<4.87f&&pos.z>Table.z-4.4f){
             bool slots=Mathf.Abs(pos.x-Table.x)>2.32f;
             prompt=slots?"Play the slots":"Play blackjack";action=slots?"slots":"blackjack";
         }
-        if(!state.owned&&Distance(Lot)<3.8f){prompt="Inspect Lot 07    $800";action="lot";}
+        if(!state.owned&&Distance(Lot)<3.8f){prompt="Inspect "+Names.Lot+"    $800";action="lot";}
         if(state.owned&&Distance(Center)<13){
-            prompt="Build on Lot 07";action="build";
+            prompt="Build on "+Names.Lot;action="build";
             if(state.builds.Any(s=>s.kind==3&&Distance(s.pos)<2.4f)){prompt="Repair gear";action="bench";}
         }
         if(action==""){
@@ -273,24 +261,25 @@ public partial class Harbor:MonoBehaviour {
                 if(d>nearest||Vector3.Dot(face.normalized,cam.transform.forward)<.34f)continue;
                 if(Physics.Linecast(cam.transform.position,spot+Vector3.up*1.53f,out var obstruction)&&obstruction.transform!=city.neighbors[i].transform)continue;
                 nearest=d;target=i;action="neighbor";prompt="Talk to "+NeighborNames[i];
-                if(state.NextNeighbor==i)aimLabel="QuickJob   /   "+Runs[state.RunIndex].title;
+                if(state.NextNeighbor==i)aimLabel="Delivery   /   "+Runs[state.RunIndex].title;
             }
         }
         if(action=="")for(int i=0;i<city.people.Count;i++){
             if(!city.people[i].gameObject.activeSelf||Distance(city.people[i].position)>2.42f)continue;
             if(Vector3.Dot(cam.transform.forward,(city.people[i].position-pos).normalized)<.45f)continue;
-            focusedLocal=i;action="chat";target=i%locals.Length;prompt="Talk to "+locals[target];break;
+            focusedLocal=i;action="chat";target=1000+i;prompt="Talk to "+PersonName(target);break;
         }
     }
     void Interact(){
-        if(InteractSale())return;
+        if(InteractSale()||UseStreet())return;
         if(action=="drive"){ToggleSeat();return;}
-        if(action=="take"){Sound(1.34f);Request("take",target);Aim();}
+        if(action=="radio"){UseRadio();return;}
+        if(action=="take"){Request("take",target);Aim();}
         else if(action=="build")BuildMode();
-        else if(action!=""){Sound();selected=target;ScreenPage(action);}
+        else if(action!=""){selected=target;ScreenPage(action);}
     }
     void BuildMode(){
-        if(!state.owned){Toast("Buy Lot 07 first. Follow the orange sign.");Track("Lot 07",Lot);return;}
+        if(!state.owned){Toast("Buy "+Names.Lot+" first. Follow the orange sign.");Track(Names.Lot,Lot);return;}
         ScreenPage("build");pitch=24;
     }
     void Construction(){
@@ -316,28 +305,30 @@ public partial class Harbor:MonoBehaviour {
     void Track(string name,Vector3 point){marker=point;markerName=name;ScreenPage("");}
     void Update(){
         if(Input.GetKeyDown(KeyCode.F8))ToggleSound();
-        UpdateNet();
+        UpdateNet();SoundTick();
         if(testing)return;
         if(!inGame){
             if((page=="credits"||page=="controls")&&Input.GetKeyDown(KeyCode.Escape))ScreenPage("menu");
             return;
         }
-        if(page=="controls" && Input.GetKeyDown(KeyCode.Escape)){ScreenPage("pause");return;}
+        if((page=="controls"||page=="keys") && Input.GetKeyDown(KeyCode.Escape)){ScreenPage("pause");return;}
         if(Input.GetKeyDown(KeyCode.F11))Screen.fullScreen=!Screen.fullScreen;
         if(Input.GetKeyDown(KeyCode.Escape)){
-            bool phoneApp=IsApp(page)&&page!="map"&&page!="jobs"&&page!="guide";
+            if(CreatorOpen){CloseCreator(false);return;}
+            if(page=="haggle"){LeaveHaggle();return;}
+            bool phoneApp=IsApp(page)&&page!="map"&&page!="jobs"&&page!="goals";
             ScreenPage(page==""?"pause":phoneApp?"phone":"");return;
         }
         // Hub tabs: the same key opens its tab from anywhere and closes it again.
-        if(page!="pause"&&page!="build"){
-            string tab=Input.GetKeyDown(KeyCode.Tab)?"phone":Input.GetKeyDown(KeyCode.I)?"bag":Input.GetKeyDown(KeyCode.M)?"map":Input.GetKeyDown(KeyCode.J)?"jobs":Input.GetKeyDown(KeyCode.L)?"guide":null;
+        if(page!="pause"&&page!="build"&&!CreatorOpen){
+            string tab=Input.GetKeyDown(KeyCode.Tab)?"phone":Input.GetKeyDown(KeyCode.I)?"bag":Input.GetKeyDown(KeyCode.M)?"map":Input.GetKeyDown(KeyCode.J)?"jobs":Input.GetKeyDown(KeyCode.L)?"goals":null;
             if(tab!=null){
-                bool here=page==tab||tab=="phone"&&(page=="phone"||IsApp(page))&&page!="map"&&page!="jobs"&&page!="guide";
+                bool here=page==tab||tab=="phone"&&(page=="phone"||IsApp(page))&&page!="map"&&page!="jobs"&&page!="goals";
                 ScreenPage(here?"":tab);return;
             }
         }
-        if(!Driving&&Input.GetKeyDown(KeyCode.B)){if(page=="")BuildMode();else ScreenPage("");return;}
-        if((page=="pause"||page=="controls")&&!Online){engine.volume=0;return;}
+        if(!Driving&&!CreatorOpen&&Input.GetKeyDown(KeyCode.B)){if(page=="")BuildMode();else ScreenPage("");return;}
+        if((page=="pause"||page=="controls"||page=="keys")&&!Online)return;
         Avenues(Time.deltaTime);
         Vehicle();
         TickItems(Time.deltaTime);
@@ -349,11 +340,12 @@ public partial class Harbor:MonoBehaviour {
             if(Time.time>=saveAt){Save();saveAt=Time.time+12;}
         }
         UpdateSales();LightWorld();
-        city.Crowd(pos,state.hour*32+state.day*768,page=="chat"?focusedLocal:-1);
+        city.Crowd(pos,StreetClock,page=="chat"?focusedLocal:-1);PeopleTick();
         if(!Driving&&(page==""||page=="build")){
-            MovePlayer();
+            if(!selfDown&&!Dreaming)MovePlayer();
             if(page=="build")Construction();
-            else HandleGear();
+            else if(!selfDown&&!Dreaming)HandleGear();
         }
+        CoreTick(Time.deltaTime);TalkCamera(Time.deltaTime);
     }
 }

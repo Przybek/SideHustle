@@ -30,7 +30,7 @@ public sealed class PinebayLayout : ScriptableObject
 
     public List<Placement> items = new List<Placement>();
 
-    public void Populate(Transform root)
+    public void Populate(Transform root,Action<Placement,GameObject> dress=null)
     {
         var layer = new GameObject("Pinebay • Authored").transform;
         layer.SetParent(root, false);
@@ -39,7 +39,7 @@ public sealed class PinebayLayout : ScriptableObject
             if (item.prefab) {
                 var spawned=item.Spawn(layer);
                 if(!Region.Keep(item))spawned.SetActive(false);
-                else spawned.transform.position=Region.LayoutPoint(item);
+                else{spawned.transform.position=Region.LayoutPoint(item);dress?.Invoke(item,spawned);}
             }
             else Debug.LogError("Missing Pinebay prefab " + item.id, this);
         }

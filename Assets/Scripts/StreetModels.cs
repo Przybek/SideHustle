@@ -7,7 +7,7 @@ using static UnityEngine.Mathf;
 // Read each model once and reuse the mesh, texture and materials across blocks.
 public partial class Scenery {
     readonly Dictionary<string,(Mesh mesh,Material[] mats)> streetModels=new Dictionary<string,(Mesh,Material[])>();
-    void LoadStreetModels(string name="Streets") => ReadBank(name, townMat, streetModels, true);
+    void LoadStreetModels(string name="Streets"){ReadBank(name,townMat,streetModels,true);if(name=="Streets")OpenShowroom();}
     public static void ReadBank(string name, Material townMat, Dictionary<string,(Mesh mesh,Material[] mats)> streetModels, bool discardCPU){
         var bank=Resources.Load<TextAsset>(name);
         var mats=new Dictionary<string,Material>{{"",townMat}};
@@ -16,6 +16,7 @@ public partial class Scenery {
         for(int i=0;i<count;i++){
             string key=r.ReadString();
             int len=r.ReadInt32(),parts=r.ReadInt32();
+            bool vehicle=System.Array.IndexOf(parked,key)>=0;
             var mesh=new Mesh{name=key};
             var vertices=new Vector3[len];var normals=new Vector3[len];
             var tex=new Vector2[len];var colors=new Color32[len];
@@ -23,6 +24,7 @@ public partial class Scenery {
             for(int j=0;j<len;j++){
                 vertices[j]=Vec();normals[j]=Vec();
                 tex[j]=new Vector2(r.ReadSingle(),r.ReadSingle());
+                if(vehicle&&tex[j].x==2)tex[j].x=12; // car windows never light up like a flat
                 colors[j]=new Color32(r.ReadByte(),r.ReadByte(),r.ReadByte(),r.ReadByte());
             }
             mesh.vertices=vertices;mesh.normals=normals;mesh.colors32=colors;mesh.uv=tex;

@@ -1,69 +1,54 @@
-SIDE HUSTLE  /  PINEBAY 0.7.2
-Windows x64
+SIDE HUSTLE  /  PINEBAY 0.8
+Windows x64, solo or up to four friends on one local network
 
-Extract the entire ZIP. Run Side Hustle.exe with the data and runtime folders beside it.
+Extract the entire ZIP and run Side Hustle.exe. Everyone in a session needs the same build.
+Esc > Keys shows every key in the game. Esc > Settings has field of view, mouse, head bob, crash shake and separate volumes.
 
-Settings in the title or pause menu let you adjust field of view, mouse sensitivity, head bob, crash shake and volume. Leaving Settings saves your choices. F8 toggles mute.
-Use the same 0.7.2 build and the same map for everyone in a local session.
+THE IDEA
+You start broke, with a camper, an old pickup and $200. Everything in town can be turned into money, and everything can go wrong on the way.
 
-YOUR FIRST RUN
-1. Open M, choose Finds and select Moving day. Walk to the crate, press E and pack the radio. Press J to see Gigs and the current Pine Pawn order.
-2. Select Track pickup or use M > Town > Pickup. Go to the tailgate while the cab is empty. Press G to load as much of the bag as fits. E lets you move individual items. Press R to secure your load before driving. Loading the bed marks Pine Pawn unless another destination is selected.
-3. Press F near the cab. Drive to Pine Pawn in Old Town. Brake in front of the shop until the prompt says Park at Pine Pawn, then press F to get out.
-4. Walk inside and press E at the counter. Fill any special order first. Selling a truckload of at least four remaining items pays an extra $75.
+YOUR FIRST HOUR
+1. Make your character. You can change it later under Esc > Appearance.
+2. Search the moving van next to you and take what looks good.
+3. Load it at the tailgate (G) and strap it down (R). Loose cargo falls out.
+4. Drive (F) to Pine Street Pawn, brake in front and sell. Press H at the counter to bargain.
+5. Press J for work, L for goals and M for the map.
 
-DAILY SALES
-Press M, open Town and pick a sale. Near a sale sign, press E to track it.
-7  Rosa's Yard Sale         Old Town near the moving van    8 AM to 3 PM
-8  Cal's Garage Sale        Oak Heights beside Lot 07       Noon to 7 PM
-9  Glass Yard Night Market  Park east of the river          3 PM to 10 PM
-Walk up to a lot. Press E to inspect it for free. Press E again within seven seconds to pay from your wallet. Check condition and the resale destination first. A rival can buy one lot. Remaining lots cost 30% less in the final hour. Stock changes at midnight.
-From Old Town, follow the main avenue east across the red bridge to Glass Yard. Stay east for the climb up Crown Hill. South of Pine Woods, the long forest loop takes you over Timber Pass.
+WAYS TO MAKE MONEY
+Reselling      Free finds, daily sales and special orders. Repair things before you sell them.
+Moving jobs    Couches, fridges and pianos. One person drags, two people carry.
+Deliveries     Three timed runs for the neighbors.
+Growing        Plant, water, trim, weigh, bag. Sell to passers-by or take phone orders. Police notice.
+Wrecks         Buy a dead car, tow it home, fix four parts, sell it.
+Hunting        Track game in Pine Woods, haul it to Silas. Bears hit back.
+Fishing        Rod from Ridgeline Arms. Sell at the stall by the pier. Big fish pull you in.
+Detecting      Follow the beeps in parks. Not everything under the grass is treasure.
+Businesses     Vending route, laundry, car wash, food cart. They need supplies and somebody to empty the till.
+Property       A house with room for eight more pots. A warehouse for stock.
+Lucky Gull     Slots and blackjack for game money only.
 
-NEIGHBORHOOD JOBS
-Start with Ray at the hot dog cart near the moving van. Face him and press E. Press J to see all three routes in Gigs. See JOBS.txt for payouts and co-op rules.
+STAYING AWAKE
+A day lasts 24 minutes. After 16 hours awake you slow down, after 24 you sway, after 36 you nod off, and at 48 you wake up at the clinic with a bill.
+Sleep in any bed you own and choose 1 to 12 hours. In co-op everyone goes to bed and the host confirms the hours.
+Coffee and energy drinks buy time. Each one works less than the one before.
 
-GETTING AROUND
-The minimap points north. The arrow shows your heading. Orange lines follow streets and bridges. Dots connect you and the destination to the nearest street. Watch for traffic and parked cars.
-T  Pickup     $  Pine Pawn     7  Lucky Gull     L  Lot 07
-Green dots mark available finds, dark dots show shops and purple dots show teammates.
-Use M to switch between Town, Shops and Finds. Click a pin or a list entry to track it.
+TROUBLE
+Shots, weapons in the open and street deals raise Heat. An officer can stop you. Let them search you, pay, or run.
+People you hit remember it. People you help give better prices.
 
-ON FOOT
-WASD    Move        Mouse       Look          Left Shift    Sprint
-Space   Jump        E           Interact      I             Bag / drop
-H       Stow/show   Q           Cycle gear    Tab           Phone
-M       Street map  Esc         Back / menu   F8 / F11      Sound / fullscreen
+FRIENDS
+Hold N to talk to people near you. Hold Shift + N for the walkie-talkie.
+Carry each other (G), wave at each other for a high five (T), ride in the truck bed, throw things, get thrown.
+If somebody is down, slap them awake.
+Host: Local co-op > Host your town, then share the address and PIN. Guests: Local co-op > Join.
+The crew shares money, gear and the truck. The host must stay connected. The game uses TCP port 28163.
 
-HANDLING FINDS
-Hold the right mouse button and move the mouse to turn the item. Release to return to your grip.
-Tap the left mouse button to place it on clear level ground, a bench or a shelf. Aim at the surface. Your storage shed has two shelves against its back wall.
-Hold the left button to wind up and release to throw. A watch flies further than an amplifier. Tap X to drop the held item. Press E to pick it up again.
-At the tailgate you can aim at the bed and tap the left button, or lob a find over the rail. G loads the bag. Each new load undoes the straps. Press R by the parked tailgate to fasten or undo them. A hard crash can throw loose goods over the side. Collect them before selling. Only cargo still aboard counts for a truck sale.
-
-IN THE PICKUP
-W / S   Forward / reverse     A / D   Steer      Space   Brake
-C       Look back             Hold right mouse and move to orbit the camera.
-F       Enter or exit when stopped. A friend can take the passenger seat.
-Stuck in both directions? Stop, then hold Backspace for 2 seconds. The driver can call a tow to a clear stretch of road. Release to cancel.
-
-WHERE TO GO
-Old Town      Wave Records pays double for guitars, amps and speakers in your bag. Tide Auto sells a cargo rack and resprays.
-Downtown      Fresh Mart sells bag upgrades and surplus boxes. Visit Vault Bank or play blackjack and slots on the ground floor of Lucky Gull. Casino games use fictional money only.
-West Docks    Search the salvage yard and pier. At Dock Exchange, park within 18 m of the counter to sell three items from the truck for their value plus $110.
-South End     Drift Supplies repairs worn gear in your bag.
-Pine Woods    Check the ranger cabin and camp lockers. Pine Pawn can appraise an Auremont watch for $150.
-Oak Heights   Bayside Motel skips to 8 AM for the entire crew. Finds restock at midnight. Buy Lot 07 at the sign for $800.
-
-BUILDING
-Press B at your lot to enter or leave build mode. Use 1-8 or the wheel to select a plan and R to rotate. Left-click to build. Right-click to salvage for half the cost. A shed adds six bag slots. A workbench lets you repair gear.
-
-LOCAL CO-OP
-Use the same 0.7.2 build on a trusted LAN. Choose Local co-op > Host your town. Share the local IPv4 address and six-digit PIN with up to three friends. They choose Local co-op, enter those details and click Join town.
-The crew shares money, gear, one two-seat pickup, casino bets and buildings. Guests can spend cash and salvage buildings. The host must stay connected. Menus leave the town running in co-op. The game uses TCP port 28163.
+MUSIC
+Music only plays from the portable radio in the camper. E turns it on, R changes the station, G picks it up. It fits on the dashboard.
 
 SAVES
-Solo and hosting use the same autosave. Choose Esc > Save and return to menu before quitting. Joining another town leaves your own save alone.
+Solo and hosted towns use the same autosave. Joining a friend never touches your own save.
 %USERPROFILE%\AppData\LocalLow\Harbor Arcade\Side Hustle\pinebay-v3.json
+Saves from 0.7 load in 0.8.
 
-Version 0.7.2 continues your v3 save. If a new house blocks your old parking spot, your pickup may move to a clear stretch of road. Cargo from an older save starts secured. If v3 is absent, the game loads v2 first or falls back to v1. The original files stay separate. You and the pickup restart in Old Town, and your buildings move to Lot 07. Loose v2 drops move to Moving day. In v1, items outside the bag reset with the new crate stock.
+All people, shops and brands are fictional. Everyone in town is an adult.

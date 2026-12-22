@@ -6,7 +6,7 @@ using static UnityEngine.Mathf;
 // The hinges are part of the display model. The swept chassis and control
 // authority stay identical for the host, passenger and observers.
 public partial class Scenery {
-    const float CabFront=-.874f,CabRear=.205f;
+    const float CabFront=-.874f,CabRear=.205f,CabRoof=2.05f;
     public Transform[] cabDoors {get;private set;}
 
     void CabInterior(Transform t,string color){
@@ -16,22 +16,22 @@ public partial class Scenery {
         Box(t,0,1.02f,-1.126f,1.95f,.39f,.50f,vinyl);
         Box(t,0,1.167f,-.854f,1.91f,.115f,.16f,inset);
         Box(t,0,1.168f,-.766f,.284f,.095f,.022f,"8aa1ab");
-        Box(t,0,.791f,-.302f,.256f,.29f,.81f,inset);
+        Box(t,0,.74f,-.302f,.22f,.19f,.81f,inset);
         for(int s=-1;s<=1;s+=2){
             float x=.516f*s;
             Box(t,1.014f*s,.551f,-.329f,.116f,.156f,1.14f,color);
-            Box(t,x,.736f,-.182f,.621f,.201f,.541f,vinyl);
-            Box(t,x,.867f,-.192f,.661f,.132f,.586f,canvas);
-            Box(t,x,1.187f,.08f,.654f,.65f,.157f,shade).localEulerAngles=V(8,0,0);
-            Box(t,x,1.212f,.018f,.494f,.53f,.074f,canvas).localEulerAngles=V(8,0,0);
-            Box(t,x,1.573f,.121f,.424f,.211f,.162f,canvas);
+            // Low seats and no headrests: shoulders sit at the sill, so the whole face fills the window.
+            Box(t,x,.70f,-.16f,.661f,.11f,.62f,canvas);
+            Box(t,x,1.0f,.16f,.654f,.62f,.13f,shade).localEulerAngles=V(8,0,0);
+            Box(t,x,1.01f,.10f,.494f,.5f,.06f,canvas).localEulerAngles=V(8,0,0);
             Box(t,x,1.166f,-.766f,.32f,.068f,.022f,"576776");
-            Box(t,x*.395f,.966f,-.16f,.043f,.058f,.082f,"ce5039");
+            Box(t,x*.32f,.85f,-.16f,.043f,.058f,.082f,"ce5039");
         }
         // Steering column, faceted wheel, hub and two spokes.
-        var wheel=Group("Steering wheel",V(.514f,1.23f,-.59f),0,t);
-        wheel.localEulerAngles=V(22,0,0);
+        var wheel=Group("Steering wheel",V(.514f,1.23f,-.56f),0,t);
+        wheel.localEulerAngles=V(26,0,0);
         Beam(wheel,Vector3.zero,V(0,0,-.377f),.055f,vinyl);
+        wheel=Group("Rim",Vector3.zero,0,wheel);
         Beam(wheel,V(-.179f,0,0),V(.179f,0,0),.033f,vinyl);
         Box(wheel,0,0,0,.121f,.083f,.054f,inset);
         for(int j=0;j<12;j++){
@@ -58,11 +58,12 @@ public partial class Scenery {
         Box(door,.081f*s,1.101f,length-.194f,.047f,.043f,.189f,alloy);
         var glass=Group("Window frame",V(-.031f*s,1.199f,0),0,door);
         glass.localEulerAngles=V(0,0,5.4f*s);
-        Box(glass,0,.395f,mid,.041f,.763f,length-.044f,"254058");
+        // Rolled all the way down, with a sliver of glass left in the slot.
         Box(glass,0,.028f,mid,.069f,.049f,length-.019f,rubber);
-        Box(glass,0,.761f,mid,.066f,.047f,length-.021f,seal);
-        foreach(float z in new[]{.031f,length-.031f})
-            Box(glass,0,.399f,z,.069f,.775f,.058f,seal);
+        Box(glass,0,.062f,mid,.014f,.03f,length-.09f,"a9cdd2");
+        Box(glass,0,CabRoof-1.21f,mid,.05f,.036f,length-.021f,seal);
+        foreach(float z in new[]{.024f,length-.024f})
+            Box(glass,0,.42f,z,.05f,.83f,.04f,seal);
         Box(door,-.059f*s,.901f,mid,.057f,.54f,length-.075f,seal);
         Box(door,-.094f*s,1.003f,mid,.123f,.077f,.557f,"bf7552");
         Box(door,-.094f*s,1.127f,.27f,.048f,.047f,.144f,alloy);
@@ -108,7 +109,7 @@ public partial class Harbor {
             float next=Min(desired,reached+6);
             var orient=truck.rotation*Quaternion.Euler(0,sign*next,0);
             var center=hinge.position+orient*V(-.034f*sign,1.29f,.54f);
-            int n=Physics.OverlapBoxNonAlloc(center,V(.198f,.733f,.562f),cabOverlaps,orient,~0,QueryTriggerInteraction.Ignore);
+            int n=Physics.OverlapBoxNonAlloc(center,V(.198f,.733f,.562f),cabOverlaps,orient,Solid,QueryTriggerInteraction.Ignore);
             if(n>=cabOverlaps.Length)break;
             for(int j=0;j<n;j++)
                 if(!cabOverlaps[j].transform.IsChildOf(truck))return reached;
@@ -151,7 +152,7 @@ public partial class Harbor {
         // An obstructed orbit is abandoned for the regular clearance-tested
         // chase or foot view instead of passing through a wall.
         if(len>.0001f){
-            int count=Physics.SphereCastNonAlloc(lastCabEye,.125f,step/len,sweepHits,len,~0,QueryTriggerInteraction.Ignore);
+            int count=Physics.SphereCastNonAlloc(lastCabEye,.125f,step/len,sweepHits,len,Solid,QueryTriggerInteraction.Ignore);
             for(int j=0;j<count;j++)if(sweepHits[j].collider!=body){
                 cabClock=1;return;
             }

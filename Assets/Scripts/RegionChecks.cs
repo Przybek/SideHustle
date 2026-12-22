@@ -23,7 +23,7 @@ public partial class Harbor {
                 foreach(var person in city.people){
                     if(!person.gameObject.activeInHierarchy||(person.position-district).sqrMagnitude>10000||Abs(person.position.y-.115f)>.001f)continue;
                     paths++;
-                    if(Physics.CheckCapsule(person.position+Vector3.up*.39f,person.position+Vector3.up*1.44f,.24f,~0,QueryTriggerInteraction.Ignore))blocked++;
+                    if(Physics.CheckCapsule(person.position+Vector3.up*.39f,person.position+Vector3.up*1.44f,.24f,Solid,QueryTriggerInteraction.Ignore))blocked++;
                 }
             }
             Must(paths>20&&blocked==0,"region / "+paths+" pedestrian samples at "+district+" overlaps "+blocked);
@@ -50,7 +50,7 @@ public partial class Harbor {
             float length=Vector3.Distance(a,b);
             for(float q=0;q<length;q+=3){
                 var p=Region.OnLand(Vector3.Lerp(a,b,q/length));
-                int n=Physics.OverlapBoxNonAlloc(p+Vector3.up*1.25f,V(1.16f,.61f,1.16f),colliders,Quaternion.identity,~0,QueryTriggerInteraction.Ignore);
+                int n=Physics.OverlapBoxNonAlloc(p+Vector3.up*1.25f,V(1.16f,.61f,1.16f),colliders,Quaternion.identity,Solid,QueryTriggerInteraction.Ignore);
                 samples++;
                 for(int i=0;i<n;i++){
                     var hit=colliders[i];
@@ -64,10 +64,10 @@ public partial class Harbor {
         crashReady=float.PositiveInfinity;
         foreach(int z in Region.Crossings){
             speed=slide=steer=yawKick=recoil=0;
-            state.truck=V(399,0,z);state.heading=270;
+            state.truck=V(399,Region.Ground(399,z),z);state.heading=270;
             city.PlacePickup(state.truck,Heading);Physics.SyncTransforms();
             for(int i=0;i<580;i++)Simulate(1f/60,Vector3.forward);
-            Must(state.truck.x>560&&Abs(state.truck.z-z)<.7f&&Abs(state.truck.y)<.2f,
+            Must(state.truck.x>560&&Abs(state.truck.z-z)<.7f&&Abs(state.truck.y-Region.Ground(state.truck.x,state.truck.z))<.35f,
                 "region / pickup crosses "+z+" reaches "+state.truck);
         }
         var high=Region.OnLand(V(1110,0,66));

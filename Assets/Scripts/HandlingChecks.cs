@@ -7,7 +7,7 @@ using static UnityEngine.Mathf;
 
 public partial class Harbor {
     IEnumerator HandlingChecks(){
-        // A temporary test state on Lot 07. Preserve the active quest, backpack and pickup.
+        // A temporary test state on 7 Summit Lane. Preserve the active quest, backpack and pickup.
         var saved=state;
         var home=pos;
         float backYaw=yaw,backPitch=pitch;

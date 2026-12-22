@@ -8,11 +8,12 @@ using static TownState;
 // Phone tab, after the owner's mockup: the phone with its app grid on the left, the open app
 // on a big cream card in the middle, the current gig and today's opportunities on the right.
 public partial class Harbor {
-    static readonly string[] AppNames={"Flippr","Texts","Gigs","Map","Bank-ish","Stonks","Brickly","Hot Tips"};
-    static readonly string[] AppPages={"flippr","texts","jobs","map","bank","market","land","guide"};
-    static readonly string[] AppFills={"ff8a3d","3fbf5c","fc785e","5cc3fc","89fcd0","fed84a","c99efc","c7fa98"};
-    static readonly int[] AppArtIndex={-1,-2,3,2,0,1,4,5};
-    static readonly string[] StickyNotes={"Call mom back\n(she found out)","Rent due Friday.\nProbably.","Do NOT play\nthe slots","Pawn guy owes\nme $5","Buy strings for\nthe Foxtail","Fix the tailgate.\nSomeday."};
+    static readonly string[] AppNames={"Listings","Messages","Work","Map","Bank","Stocks","Property","Contacts","Goals","News","Tips"};
+    static readonly string[] AppPages={"flippr","texts","jobs","map","bank","market","land","contacts","goals","news","guide"};
+    static readonly string[] AppFills={"ff8a3d","3fbf5c","fc785e","5cc3fc","89fcd0","fed84a","c99efc","ff9ec7","ffc83d","9ec9f5","c7fa98"};
+    static readonly int[] AppArtIndex={-1,-2,3,2,0,1,4,-3,-4,-5,5};
+    static readonly string[] AppGlyphs={"cart","chat","people","star","paper"};
+    static readonly string[] StickyNotes={"Call mom back","Rent is due\non Friday","Water the\nplants","Fill up before\nthe forest road","New strings for\nthe guitar","Fix the tailgate"};
     int flipprTab,listScroll;bool byValue;
     void PhoneHub(){
         Backdrop();
@@ -32,7 +33,7 @@ public partial class Harbor {
         Round(x,y+lift,s,s,AppFills[i],s*.28f);
         int art=AppArtIndex[i];
         if(art>=0)AppArt(x+s*.07f,y+s*.07f+lift,s*.86f,art);
-        else Glyph(art==-1?"cart":"chat",x+s*.22f,y+s*.22f+lift,s*.56f,cLine,AppFills[i]);
+        else Glyph(AppGlyphs[-1-art],x+s*.22f,y+s*.22f+lift,s*.56f,cLine,AppFills[i]);
     }
     void PhoneBody(float x,float y,string app){
         float slide=1-Ease(phoneAt,5);
@@ -51,14 +52,14 @@ public partial class Harbor {
         for(int i=0;i<4;i++)Round(x+w-88+i*7,y+36-i*4,4,6+i*4,"ffffff",1);
         Round(x+w-54,y+26,26,14,"ffffff",4,.9f);Round(x+w-51,y+29,14,8,cBerry,2);
         for(int i=0;i<AppNames.Length;i++){
-            float ix=x+42+i%3*80,iy=y+70+i/3*104;
-            var r=new Rect(ix-10,iy-6,80,98);
+            float ix=x+46+i%3*78,iy=y+58+i/3*84;
+            var r=new Rect(ix-11,iy-4,74,82);
             bool over=Over(r),on=AppPages[i]==app;
             float lift=over?-3:0;
-            if(on)Round(ix-8,iy-8+lift,76,76,cSun,22);
-            AppIcon(ix,iy,60,i,lift);
-            DOut(ix-24,iy+66,108,22,AppNames[i],14,"ffffff",1,1.5f);
-            if(i==1&&state.history.Count>0){Dot(ix+58,iy+2,22,cBerry,2.5f);DOut(ix+47,iy-9,22,22,Mathf.Min(9,state.history.Count).ToString(),12,"ffffff",1,1.2f);}
+            if(on)Round(ix-7,iy-7+lift,66,66,cSun,20);
+            AppIcon(ix,iy,52,i,lift);
+            DOut(ix-26,iy+56,104,20,AppNames[i],13,"ffffff",1,1.5f);
+            int unread=state.orders.Count(q=>!q.accepted);if(i==1&&unread>0){Dot(ix+50,iy+2,20,cBerry,2.5f);DOut(ix+39,iy-9,22,22,unread.ToString(),12,"ffffff",1,1.2f);}
             if(GUI.Button(r,"",GUIStyle.none)){Sound();listScroll=0;ScreenPage(AppPages[i]);}
         }
         var nm=Tilt(4,x+w/2,y+420);
@@ -79,7 +80,7 @@ public partial class Harbor {
             if(GUI.Button(r,"",GUIStyle.none)){
                 Sound();
                 if(i==0)ScreenPage("texts");
-                if(i==1)Toast("Camera lens is cracked. Classic Pinebay.");
+                if(i==1)Toast("The camera lens is cracked.");
                 if(i==2)ScreenPage("controls");
             }
         }
@@ -92,27 +93,30 @@ public partial class Harbor {
         Slab(x,y,w,h,cCream,26,4,8);
         Slab(x+24,y+22,58,58,AppFills[i],15,3,3);
         int art=AppArtIndex[i];
-        if(art>=0)AppArt(x+28,y+26,50,art);else Glyph(art==-1?"cart":"chat",x+38,y+36,30,cLine,AppFills[i]);
-        string[] titles={"Flippr Marketplace","Texts","Gigs","Map","Bank-ish","Stonks","Brickly","Hot Tips"};
-        string[] subs={"One person's junk is your rent money.",state.history.Count+" new. Mom is typing...","Odd jobs around Pinebay. Cash, no questions.","","Vault Bank. 1% a night, no hidden fees. Probably.","Buy low, sell high. Or the other way.","Real estate for people with a pickup.","What the locals won't tell tourists."};
+        if(art>=0)AppArt(x+28,y+26,50,art);else Glyph(AppGlyphs[-1-art],x+38,y+36,30,cLine,AppFills[i]);
+        string[] titles={"Listings","Messages","Work","Map","Pinebay Savings","Stocks","Property","Contacts","Goals","News","Tips"};
+        string[] subs={"Free finds around town and everything you carry.","Family, the bank and people who want something.","Moving jobs and deliveries. Paid in cash.","","Your savings earn 1% every midnight.","Four local companies. Prices change every day.","Places you own, places you could own.","Everyone you have talked to, and how it went.","What to aim for next.","What is going on in Pinebay today.","Things worth knowing."};
         D(x+98,y+18,w-120,42,titles[i],32);
         B(x+100,y+56,w-120,24,subs[i],15,cMuted);
         float cy=y+100;
         switch(app){
             case "flippr":Flippr(x,cy,w,h-100);break;
             case "texts":Texts(x,cy,w);break;
-            case "jobs":GigsApp(x,cy,w);break;
+            case "jobs":WorkApp(x,cy,w);break;
             case "bank":BankApp(x,cy,w);break;
             case "market":Stonks(x,cy,w);break;
-            case "land":Brickly(x,cy,w);break;
-            case "guide":HotTips(x,cy,w);break;
+            case "land":LandApp(x,cy,w);break;
+            case "contacts":ContactsApp(x,cy,w);break;
+            case "goals":GoalsApp(x,cy,w);break;
+            case "news":NewsApp(x,cy,w);break;
+            case "guide":TipsApp(x,cy,w);break;
         }
     }
     // ---------- Flippr ----------
     void Flippr(float x,float y,float w,float h){
         float sx=x+24,sw=w-48;
         Round(sx-3,y-3,sw+6,56,cLine,28);Round(sx,y,sw,50,cCream2,25);
-        string[] tabs={"Browse","My Junk","Wishlist"};
+        string[] tabs={"Browse","My stuff","Wishlist"};
         float segW=(sw-12)/3;
         for(int i=0;i<3;i++){
             float tx=sx+6+i*segW;
@@ -124,13 +128,13 @@ public partial class Harbor {
         List<Find> rows;string info;
         if(flipprTab==0){
             rows=state.finds.Where(o=>o.source>0).OrderBy(o=>byValue?-o.Price:Distance(o.pos)).ToList();
-            info="Free stuff near you  ·  "+rows.Count+" listings";
+            info="Free finds near you  ·  "+rows.Count+" listings";
         }else if(flipprTab==1){
             rows=state.finds.Where(o=>o.bag||o.cargo).OrderByDescending(o=>o.Price).ToList();
-            info="Your junk  ·  worth "+Cash(rows.Sum(o=>o.Price));
+            info="What you carry  ·  worth "+Cash(rows.Sum(o=>o.Price));
         }else{
             rows=state.finds.Where(o=>o.kind==state.job&&!o.bag&&!o.cargo).OrderBy(o=>Distance(o.pos)).ToList();
-            info="Pine Pawn wants a "+Title(new Find{kind=state.job});
+            info=Names.Pawn+" wants a "+Title(new Find{kind=state.job});
         }
         float iy=y+64;
         Round(sx-2.5f,iy-2.5f,sw+5,49,cLine,14);Round(sx,iy,sw,44,"ffffff",12);
@@ -143,9 +147,9 @@ public partial class Harbor {
             Round(sx+12,ly+12,94,94,cLine,14);Round(sx+15,ly+15,88,88,cTile,11);Icon(sx+18,ly+18,82,state.job);
             B(sx+124,ly+10,240,22,"Special order",14,cMuted);
             D(sx+124,ly+30,260,32,Title(new Find{kind=state.job}),23);
-            B(sx+124,ly+62,260,44,"Any condition. Bring it to the Pine Pawn counter.",13,cMuted);
+            B(sx+124,ly+62,260,44,"Any condition. Bring it to the "+Names.Pawn+" counter.",13,cMuted);
             var sm=Tilt(-4,sx+sw-70,ly+58);Slab(sx+sw-128,ly+34,108,48,cLeaf,12,3,4);DOut(sx+sw-128,ly+32,108,48,Cash(state.Reward),22);GUI.matrix=sm;
-            if(ToonBtn(sx+sw-250,ly+70,110,34,"Track",cCream,15))Track("Pine Pawn",Pawn);
+            if(ToonBtn(sx+sw-250,ly+70,110,34,"Track",cCream,15))Track(Names.Pawn,Pawn);
             ly+=134;
         }
         int visible=flipprTab==2?2:4;
@@ -155,7 +159,7 @@ public partial class Harbor {
         if(Press(KeyCode.S)||Press(KeyCode.DownArrow))listScroll++;
         if(Press(KeyCode.W)||Press(KeyCode.UpArrow))listScroll--;
         listScroll=Mathf.Clamp(listScroll,0,Mathf.Max(0,rows.Count-visible));
-        if(rows.Count==0)Note(sx+10,ly+20,sw-20,flipprTab==0?"all picked clean. new stuff at midnight":flipprTab==1?"nothing to flip yet. go dig":"no leads today",18,cMuted,-2);
+        if(rows.Count==0)Note(sx+10,ly+20,sw-20,flipprTab==0?"picked clean. new finds at midnight":flipprTab==1?"you carry nothing yet":"nobody has seen one today",18,cMuted,-2);
         for(int i=listScroll;i<Mathf.Min(rows.Count,listScroll+visible);i++){
             var o=rows[i];
             float ry=ly+(i-listScroll)*96;
@@ -175,64 +179,87 @@ public partial class Harbor {
             if(o.Watch&&!o.checkedOut){
                 var stm=Tilt(-8,sx+sw-200,ry+20);
                 Round(sx+sw-252,ry+8,108,26,cBerry,5);Round(sx+sw-250,ry+10,104,22,cPaper,4);
-                Txt(sx+sw-252,ry+8,108,26,"SUS SELLER",14,cBerry,titleFont,1,false);
+                Txt(sx+sw-252,ry+8,108,26,"UNVERIFIED",14,cBerry,titleFont,1,false);
                 GUI.matrix=stm;
             }
             if(GUI.Button(r,"",GUIStyle.none)){
                 Sound();
                 if(o.source>0)Track(BinNames[o.source-1],o.pos);
-                else if(o.bag||o.cargo)Track("Pine Pawn",Pawn);
+                else if(o.bag||o.cargo)Track(Names.Pawn,Pawn);
                 else Track("Dropped gear",o.pos);
             }
         }
-        if(rows.Count>visible)B(sx,ly+visible*96-6,sw,22,(listScroll+1)+"–"+Mathf.Min(rows.Count,listScroll+visible)+" of "+rows.Count+"  ·  scroll for more",13,cMuted,1);
+        if(rows.Count>visible)B(sx,ly+visible*96-6,sw,22,(listScroll+1)+" to "+Mathf.Min(rows.Count,listScroll+visible)+" of "+rows.Count+"  ·  scroll for more",13,cMuted,1);
     }
-    // ---------- Texts ----------
+    // ---------- Messages ----------
+    // Two ways each regular asks. {0} bags, {1} strain, {2} place.
+    static readonly string[] OrderTexts={
+        "{0} of {1}. {2}. I have a slot between two calls, so be the slot.","Need {0} {1} at {2}. This is a calendar invite. Accept the calendar invite.",
+        "{0} of the {1}. {2}. Come alone. Come as somebody else if you can.","Use the word 'parsnip' at {2}. Then {0} {1}. If I say 'turnip', run.",
+        "heyyy. {0} {1}? at {2}. or whichever corner i'm at. i think it's {2}","ok so {0} {1}, and i'll be at {2}, i'm already here, i left early by a day",
+        "BRO. {0} {1}. {2}. It's for recovery. I've got a lot to recover.","{0} {1} at {2}, king. I'll be the one doing lunges.",
+        "Hello dear, {0} of the {1} please, at {2}. For my knees. Both knees.","It's Bea. {0} {1} for the choir. {2}. Bring a cardigan, it's windy.",
+        "Good day. {0} {1}. {2}. I pay what we said. I come on time. Goodbye.","{0} {1} at {2}. Last time was correct. Please be correct again.",
+        "are you awake? {0} {1}, {2}. i know it's late. it's early? it's one of them","{0} {1}. {2}. don't ring, my roommates can hear a phone think",
+        "{0} of the... the good one. {1}! That's it. {2}. I'm standing by a pole.","It's Cole. This is my phone. {0} {1} at {2}? If I'm not there, wait, I'll fall past."};
+    string OrderText(Order o)=>string.Format(OrderTexts[o.who*2+o.id%2],o.qty,Strains[o.strain].name,Meets[o.spot].name);
+    static readonly string[] MomTexts={"Are you eating? Real food, not gas station food.","Your cousin bought a house. I'm just telling you. It's got a second toilet.","Call me back. I found the receipts.","Proud of you. Also, where's my lawnmower?","I told the neighbors you're 'in logistics'.","A man on TV looked like you. He was in trouble. Call me.","I made soup. There's a chair here with your name on it. I wrote it on."};
     void Texts(float x,float y,float w){
-        string[] mom={"Are you eating? Real food, not gas station food.","Your cousin bought a house. Just saying.","Call me back. I found the receipts.","Proud of you. Also where is my lawnmower."};
-        var threads=new List<(string who,string fill,string msg,string when)>{
-            ("Mom",cPink,mom[(state.day-1)%mom.Length],"9:02 AM"),
-            ("Vault Bank",AppFills[4],state.history.Count>0?state.history[0].Replace("    "," "):"Your balance is "+Cash(state.bank)+". Earn 1% tonight.","Today"),
-            ("Pinebay Daily",cSky,state.news,"Today"),
-            ("Pine Pawn",cSun,"Still looking for a "+Title(new Find{kind=state.job})+". Paying "+Cash(state.Reward)+", any condition.","Day "+state.day)};
-        if(state.activeRun>0)threads.Insert(0,(NeighborNames[state.NextNeighbor],cTeal,"You on your way? "+Runs[state.RunIndex].title+" won't deliver itself.","Now"));
         float sx=x+24,sw=w-48;
-        for(int i=0;i<Mathf.Min(5,threads.Count);i++){
+        var threads=new List<(string who,string fill,string msg,string when,Order order,Look face)>();
+        foreach(var o in state.orders)threads.Add((Regulars[o.who],cLeaf,OrderText(o),o.accepted?Left(o.until-state.Now):"New",o,People.Of(People.Regulars[o.who]).look));
+        if(state.activeRun>0)threads.Add((NeighborNames[state.NextNeighbor],cTeal,"You on your way? "+Runs[state.RunIndex].title+" is still in your hands.","Now",null,People.Of(People.Neighbors[state.NextNeighbor]).look));
+        threads.Add(("Mom",cPink,MomTexts[(state.day-1)%MomTexts.Length],"9:02 AM",null,null));
+        threads.Add(("Abe, "+Names.Pawn,cSun,"Still looking for a "+Title(new Find{kind=state.job})+". "+Cash(state.Reward)+", any condition. Don't make me beg, I've got a cough.","Day "+state.day,null,People.Of("abe").look));
+        threads.Add(("Pinebay Savings",AppFills[4],state.history.Count>0?state.history[0].Trim().Replace("    ","  "):"Your balance is "+Cash(state.bank)+". Earn 1% tonight.","Today",null,null));
+        const int show=5;int from=Scrolled(new Rect(sx,y-6,sw,show*104),threads.Count,show);
+        for(int i=from;i<Mathf.Min(from+show,threads.Count);i++){
             var t=threads[i];
-            float ry=y+i*102;
-            Slab(sx,ry,sw,90,cPaper,16,3,3);
-            Dot(sx+40,ry+45,50,t.fill,3);
-            DOut(sx+15,ry+20,50,50,t.who.Substring(0,1),24);
-            D(sx+78,ry+6,sw-180,28,t.who,19);
-            B(sx+sw-104,ry+6,92,26,t.when,13,cMuted,2);
-            Txt(sx+78,ry+34,sw-96,50,t.msg,14,"4a4050",roundFont,3,true);
+            float ry=y-6+(i-from)*104;bool on=t.order!=null&&t.order.accepted;
+            Slab(sx,ry,sw,94,t.order!=null?"ffffff":cPaper,16,3,t.order!=null?5:3);
+            var face=t.face==null?null:city.Portrait(t.face.Code);
+            Dot(sx+40,ry+40,54,t.fill,3);
+            if(face)GUI.DrawTexture(new Rect(sx+15,ry+15,50,50),face,ScaleMode.ScaleAndCrop,false,0,Color.white,0,25);
+            else DOut(sx+15,ry+15,50,50,t.who.Substring(0,1),24);
+            D(sx+78,ry+4,sw-200,28,t.who,19);
+            B(sx+sw-134,ry+4,122,26,t.when,13,t.when=="New"?cBerry:cMuted,2);
+            float tw=t.order!=null?sw-218:sw-96;
+            Txt(sx+78,ry+31,tw,56,t.msg,14,"4a4050",roundFont,3,true);
+            if(t.order==null)continue;
+            var o=t.order;bool ready=state.bags[o.strain]>=o.qty;
+            D(sx+sw-132,ry+26,120,26,Cash(o.pay),18,cLeafDk,2);
+            if(ToonBtn(sx+sw-132,ry+53,118,32,on?"Mark":ready?"I'm coming":"Accept",on?cSun:cLeaf,14)){
+                if(on)Track(t.who,Meets[o.spot].at);
+                else{Request("accept",o.id);Aimed(t.who,Meets[o.spot].at);}
+            }
         }
+        if(threads.Count>show)B(sx,y+show*104-10,sw,22,(from+1)+" to "+Mathf.Min(from+show,threads.Count)+" of "+threads.Count,13,cMuted,1);
     }
-    // ---------- Bank-ish ----------
+    // ---------- Bank ----------
     void BankApp(float x,float y,float w){
         float sx=x+24,sw=w-48;
         Slab(sx,y,sw,132,cPaper,18,3,3);
         B(sx+22,y+12,200,22,"Savings",15,cMuted);
         D(sx+20,y+30,sw-40,64,Cash(state.bank),54,cLeafDk);
         B(sx+22,y+94,sw-40,26,"1% every midnight  ·  Cash on hand "+Cash(state.wallet),15,cMuted);
-        Note(sx+sw-210,y+14,190,"interest, baby",15,cBerry,-4,2);
+        Note(sx+sw-210,y+14,190,"+"+Cash(Mathf.RoundToInt(state.bank*.01f))+" tonight",15,cBerry,-4,2);
         float bw=(sw-18)/2;
         if(ToonBtn(sx,y+150,bw,52,"Deposit $100",cLeaf,18))Request("deposit");
         if(ToonBtn(sx+bw+18,y+150,bw,52,"Withdraw $100",cCream,18))Request("withdraw");
         if(ToonBtn(sx,y+218,bw,46,"Deposit all",cCream,16))Request("deposit",1);
         if(ToonBtn(sx+bw+18,y+218,bw,46,"Withdraw all",cCream,16))Request("withdraw",1);
         D(sx,y+282,200,28,"Recent",19);
-        if(state.history.Count==0)B(sx,y+314,sw,26,"No money moves yet.",15,cMuted);
+        if(state.history.Count==0)B(sx,y+314,sw,26,"No payments yet.",15,cMuted);
         for(int i=0;i<Mathf.Min(6,state.history.Count);i++){
             float ry=y+314+i*34;
             if(i%2==0)Round(sx,ry,sw,32,cCream2,8,.7f);
             string line=state.history[i];bool minus=line.Contains("-$");
             int cut=line.LastIndexOf(' ');
-            Txt(sx+14,ry,sw-150,32,line.Substring(0,Mathf.Max(0,cut)).Replace("    ","  ·  ").Trim(),14,cLine,roundFont,0,false);
+            Txt(sx+14,ry,sw-150,32,line.Substring(0,Mathf.Max(0,cut)).Trim().Replace("    ","  ·  "),14,cLine,roundFont,0,false);
             D(sx+sw-140,ry,126,32,line.Substring(cut+1),15,minus?cBerry:cLeafDk,2);
         }
     }
-    // ---------- Stonks ----------
+    // ---------- Stocks ----------
     void Stonks(float x,float y,float w){
         float sx=x+24,sw=w-48;
         B(sx,y,sw,40,state.news,14,cMuted);
@@ -252,34 +279,13 @@ public partial class Harbor {
             if(ToonBtn(sx+sw-98,ry+26,84,42,"Sell",cSun,17))Request("trade",i);
         }
     }
-    // ---------- Brickly ----------
-    void Brickly(float x,float y,float w){
-        float sx=x+24,sw=w-48;
-        Slab(sx,y,sw,212,cPaper,18,3,3);
-        Slab(sx+16,y+16,180,180,AppFills[6],18,3,3);
-        AppArt(sx+20,y+20,172,4);
-        D(sx+214,y+12,sw-230,40,"Lot 07",30);
-        float cx=sx+214;
-        Chip(ref cx,y+54,state.owned?"Owned":Cash(LotPrice),false,15,state.owned?cLeaf:cSun,false,false);
-        Chip(ref cx,y+54,Borough.Area(Lot),false,15,cCream2,false,false);
-        Txt(sx+214,y+96,sw-232,100,state.owned?"Your lot. Press B nearby to build. A workbench repairs gear, a shed doubles your bag.":"A 19 × 19 m lot with a harbor breeze. Cash only. Build a cabin, a workbench and a shed.",14,"4a4050",roundFont,3,true);
-        if(ToonBtn(sx,y+232,sw/2-9,50,"Track lot",cSun,18))Track("Lot 07",Lot);
-        D(sx+sw/2+9,y+232,sw/2-9,50,state.builds.Count+" structures",18,cMuted,1);
-        D(sx,y+304,300,28,"Build list",19);
-        float bx=sx,by=y+340;
-        for(int i=0;i<builds.Length;i++){
-            string label=builds[i]+"  "+Cash(prices[i]);
-            if(bx+Wd(label,14)+28>sx+sw){bx=sx;by+=44;}
-            Chip(ref bx,by,label,false,14,cCream,false,false);
-        }
-    }
-    // ---------- Hot Tips ----------
-    void HotTips(float x,float y,float w){
+    // ---------- Tips ----------
+    void TipsApp(float x,float y,float w){
         float sx=x+24,sw=w-48;
         Slab(sx,y,sw,96,cSun,18,3,4);
         AppArt(sx+12,y+10,76,5);
-        D(sx+100,y+6,sw-116,32,"The Auremont thing",21);
-        Txt(sx+100,y+36,sw-116,56,"Originals fetch $2,400–4,800. Most are $35 fakes. Pine Pawn pays $120 blind or checks it for $150.",13,cLine,roundFont,3,true);
+        D(sx+100,y+6,sw-116,32,"Auremont watches",21);
+        Txt(sx+100,y+36,sw-116,56,"A real one brings $2,400 to $4,800. Most are $35 copies. "+Names.Pawn+" pays $120 unchecked or checks it for $150.",13,cLine,roundFont,3,true);
         for(int i=0;i<5;i++){
             float ry=y+112+i*66;
             Slab(sx,ry,sw,56,cPaper,14,3,3);
@@ -291,50 +297,59 @@ public partial class Harbor {
     }
     // ---------- right column ----------
     void GigCard(float x,float y,float w,float h){
-        TabCard(x,y,w,h,"CURRENT GIG",cSky);
+        TabCard(x,y,w,h,"CURRENT JOB",cSky);
         bool running=state.activeRun>0;
         int idx=running?state.RunIndex:System.Array.FindIndex(Runs,r=>!state.RunPaid(System.Array.IndexOf(Runs,r)));
         Round(x+18,y+24,w-36,112,cLine,14);
         Round(x+21,y+27,w-42,106,"2b4a6e",11);
         Round(x+21,y+90,w-42,43,"23405f",11);
         for(int i=0;i<5;i++)Round(x+40+i*80,y+104,46,6,"f3d56b",3,.7f);
-        string title,route,note,fee;Vector3 target;string targetName;int icon;
-        if(idx>=0){
+        string title,route,note,fee;Vector3 target;string targetName;int icon=-1;var load=new List<string>();
+        if(state.move>0){
+            int inBed=state.heavy.Count(q=>q.job==1&&q.cargo),left=state.heavy.Count(q=>q.job==1);
+            var to=Addresses[inBed>0?state.moveTo:state.moveFrom];
+            title="Moving job";fee=Cash(state.movePay);route=Addresses[state.moveFrom].name+" → "+Addresses[state.moveTo].name;
+            note=inBed+" of "+left+" in the truck, "+Left(state.moveUntil-state.Now);target=to.at;targetName=to.name;
+            foreach(var q in state.heavy)if(q.job==1&&load.Count<3)load.Add("heavy"+q.kind);
+        }else if(idx>=0){
             var job=Runs[idx];
             int stop=running?state.NextNeighbor:job.start;
             title=job.title;fee=Cash(job.fee);
             route=job.Route.Replace("   /   "," → ")+"  ·  3 stops";
             note=running?(state.TipLeft>0?"tip +"+Cash(job.tip)+" if you hurry":"next stop: "+NeighborNames[stop]):"talk to "+NeighborNames[stop]+" to start";
-            target=NeighborSites[stop];targetName="Meet "+NeighborNames[stop];icon=-1;
+            target=NeighborSites[stop];targetName="Meet "+NeighborNames[stop];load.Add(JobKey(idx,running?state.runLeg:0));
         }else{
             title="Special order";fee=Cash(state.Reward);
-            route="Pine Pawn wants a "+Title(new Find{kind=state.job});
-            note="runs are done. back tomorrow";
-            target=Pawn;targetName="Pine Pawn";icon=state.job;
+            route=Names.Pawn+" wants a "+Title(new Find{kind=state.job});
+            note="deliveries are done for today";
+            target=Pawn;targetName=Names.Pawn;icon=state.job;
         }
-        Icon(x+w/2-52,y+28,104,icon);
+        if(icon>=0)Icon(x+w/2-52,y+28,104,icon);
+        for(int i=0;i<load.Count;i++)JobPicture(x+w/2-load.Count*56+i*112+3,y+27,106,load[i],false);
         D(x+22,y+142,w-150,40,title,26);
         D(x+w-140,y+142,118,40,fee,28,cLeafDk,2);
         B(x+22,y+180,w-44,22,route,14,cMuted);
         Note(x+22,y+204,w-44,note,15,cBerry,-2);
         float bw=(w-60)/2;
         if(ToonBtn(x+22,y+240,bw,52,"View on Map",cPaper,17)){marker=target;markerName=targetName;ScreenPage("map");}
-        if(ToonBtn(x+38+bw,y+240,bw,52,"Let's go!",cSun,19))Track(targetName,target);
+        if(ToonBtn(x+38+bw,y+240,bw,52,"Mark it",cSun,19))Track(targetName,target);
     }
     void Opportunities(float x,float y,float w,float h){
         Slab(x,y,w,h,cCream,22,4,7);
         D(x+22,y+12,w,36,"Today's Opportunities",22);
-        Note(x+w-170,y+18,150,"act fast, think later",12,cMuted,-2,2);
+        Note(x+w-170,y+18,150,"new every morning",12,cMuted,-2,2);
         var ops=new List<(string title,string desc,int art,string fill,bool hot,Vector3 at,string name)>();
         bool lead=state.finds.Exists(o=>o.kind==state.job&&!o.bag&&!o.cargo);
-        ops.Add(("Special Order · Pine Pawn","Wants a "+Title(new Find{kind=state.job})+". Pays "+Cash(state.Reward)+".",3,AppFills[2],lead,Pawn,"Pine Pawn"));
+        if(state.Happening is Trouble.LostFreight or Trouble.Bear)ops.Add(state.Happening==Trouble.Bear?("Bear · "+GreenNames[0],"The ranger pays $400 to whoever moves it.",3,AppFills[2],true,state.troubleAt,GreenNames[0]):("Lost freight","A crate fell off a truck. Nobody has claimed it.",3,AppFills[2],true,state.troubleAt,"Lost crate"));
+        if(state.move==0&&state.movePay>0)ops.Add(("Moving job · "+Addresses[state.moveFrom].name,Cash(state.movePay)+" for every piece you deliver.",3,AppFills[2],false,Addresses[state.moveFrom].at,Addresses[state.moveFrom].name));
+        ops.Add(("Order · "+Names.Pawn,"Wants a "+Title(new Find{kind=state.job})+". Pays "+Cash(state.Reward)+".",3,AppFills[2],lead,Pawn,Names.Pawn));
         var watch=state.finds.FirstOrDefault(o=>o.Watch&&o.source>0);
-        if(watch!=null)ops.Add(("Rare Find · "+BinNames[watch.source-1],"Someone dumped an Auremont. Real? Maybe.",5,AppFills[7],true,watch.pos,BinNames[watch.source-1]));
+        if(watch!=null)ops.Add(("Rare Find · "+BinNames[watch.source-1],"A gold watch among the boxes. Could be fake.",5,AppFills[7],true,watch.pos,BinNames[watch.source-1]));
         int best=-1,count=0;
         for(int b=0;b<Bins.Length;b++){int c=state.finds.Count(o=>o.source==b+1);if(c>count){count=c;best=b;}}
-        if(best>=0)ops.Add(("Free Pile · "+BinNames[best],count+" things up for grabs. Worth "+Cash(state.finds.Where(o=>o.source==best+1).Sum(o=>o.Price))+".",2,AppFills[3],count>=3,Bins[best],BinNames[best]));
-        if(!state.owned)ops.Add(("Real Estate · Harbor View","Lot 07 for $800. Empires start small.",4,AppFills[6],false,Lot,"Lot 07"));
-        ops.Add(("Lucky Gull · Downtown","Feeling lucky? (Don't.)",1,AppFills[5],false,Table,"Lucky Gull"));
+        if(best>=0)ops.Add(("Free Pile · "+BinNames[best],count+" free finds. Worth "+Cash(state.finds.Where(o=>o.source==best+1).Sum(o=>o.Price))+".",2,AppFills[3],count>=3,Bins[best],BinNames[best]));
+        if(!state.owned)ops.Add(("Real Estate · "+Borough.Area(Lot),Names.Lot+" for $800. Room to build.",4,AppFills[6],false,Lot,Names.Lot));
+        ops.Add((Names.Casino+" · "+Borough.Area(Table),"Slots and blackjack for game cash.",1,AppFills[5],false,Table,Names.Casino));
         for(int i=0;i<3&&i<ops.Count;i++){
             var o=ops[i];
             float ry=y+56+i*68;

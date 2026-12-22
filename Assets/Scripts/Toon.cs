@@ -94,6 +94,8 @@ public partial class Harbor {
             case "clip": R(.16f,.12f,.68f,.86f,.1f);H(.26f,.28f,.48f,.6f,.05f);R(.34f,.02f,.32f,.18f,.06f);R(.34f,.42f,.32f,.07f,.03f);R(.34f,.58f,.32f,.07f,.03f);R(.34f,.74f,.22f,.07f,.03f);break;
             case "book": R(.16f,.04f,.68f,.92f,.08f);H(.3f,.14f,.46f,.74f,.04f);R(.36f,.26f,.32f,.07f,.03f);R(.36f,.42f,.32f,.07f,.03f);R(.36f,.58f,.2f,.07f,.03f);break;
             case "cart": R(.02f,.14f,.22f,.1f,.05f);R(.16f,.24f,.74f,.44f,.08f);H(.27f,.34f,.52f,.07f,.03f);H(.27f,.48f,.52f,.07f,.03f);R(.24f,.74f,.2f,.2f,.1f);R(.64f,.74f,.2f,.2f,.1f);break;
+            case "people":R(.3f,.08f,.4f,.4f,.2f);R(.12f,.54f,.76f,.4f,.2f);break;
+            case "paper":R(.08f,.12f,.84f,.76f,.07f);H(.2f,.24f,.3f,.24f,.03f);H(.58f,.24f,.24f,.07f,.02f);H(.58f,.4f,.24f,.07f,.02f);H(.2f,.58f,.62f,.07f,.02f);H(.2f,.72f,.46f,.07f,.02f);break;
             case "chat": Spin(45,.18f,.6f,.22f,.22f,col);R(.06f,.1f,.88f,.64f,.22f);H(.24f,.38f,.12f,.12f,.06f);H(.44f,.38f,.12f,.12f,.06f);H(.64f,.38f,.12f,.12f,.06f);break;
             case "bank": Spin(45,.25f,.08f,.5f,.5f,col);H(.0f,.36f,1,.2f);R(.08f,.36f,.84f,.1f,.03f);R(.16f,.48f,.13f,.32f);R(.435f,.48f,.13f,.32f);R(.71f,.48f,.13f,.32f);R(.06f,.82f,.88f,.12f,.03f);break;
             case "chart": R(.08f,.56f,.2f,.38f,.05f);R(.4f,.38f,.2f,.56f,.05f);R(.72f,.12f,.2f,.82f,.05f);break;
@@ -101,7 +103,7 @@ public partial class Harbor {
             case "bulb": R(.2f,.04f,.6f,.6f,.3f);R(.34f,.56f,.32f,.2f,.04f);R(.36f,.8f,.28f,.14f,.07f);H(.42f,.2f,.16f,.3f,.08f);break;
             case "search": Spin(45,.56f,.6f,.36f,.16f,col);R(.06f,.06f,.62f,.62f,.31f);H(.17f,.17f,.4f,.4f,.2f);break;
             case "tag": Spin(-45,.14f,.2f,.72f,.5f,col);H(.62f,.22f,.14f,.14f,.07f);break;
-            case "yeet": Spin(-45,.2f,.44f,.62f,.14f,col);Spin(0,.46f,.1f,.44f,.14f,col);Spin(0,.76f,.1f,.14f,.44f,col);break;
+            case "drop": Spin(-45,.2f,.44f,.62f,.14f,col);Spin(0,.46f,.1f,.44f,.14f,col);Spin(0,.76f,.1f,.14f,.44f,col);break;
             case "gear": for(int i=0;i<8;i++)Spin(i*45,.42f,.02f,.16f,.96f,col);R(.14f,.14f,.72f,.72f,.36f);H(.34f,.34f,.32f,.32f,.16f);break;
             case "sun": for(int i=0;i<4;i++)Spin(i*45,.44f,0,.12f,1,col);H(.16f,.16f,.68f,.68f,.34f);R(.24f,.24f,.52f,.52f,.26f);break;
             case "moon": R(.1f,.1f,.8f,.8f,.4f);H(.34f,.02f,.72f,.72f,.36f);break;
@@ -227,7 +229,7 @@ public partial class Harbor {
 
     // ---------- blurred backdrop for menus ----------
     RenderTexture blur;bool blurReady,grabbing;
-    bool MenuPage(string p)=>p=="pause"||p=="controls"||p=="bag"||p=="phone"||IsApp(p)||p=="search"||p=="bed"||p=="pawn"||p=="bench"||p=="slots"||p=="blackjack";
+    bool MenuPage(string p)=>p=="pause"||p=="creator"||p=="controls"||p=="keys"||p=="bag"||p=="phone"||IsApp(p)||p=="search"||p=="bed"||p=="pawn"||p=="bench"||p=="slots"||p=="blackjack";
     IEnumerator GrabBackdrop(){
         grabbing=true;
         yield return new WaitForEndOfFrame();
@@ -252,7 +254,7 @@ public partial class Harbor {
 
     // ---------- header: rank, tabs, cash, clock ----------
     static readonly int[] RankSteps={0,150,400,750,1200,1800,2600,3600,4800,6300,8000,10000,12500,15500,19000};
-    static readonly string[] RankTitles={"Curb Rookie","Curb Rookie","Garage Goblin","Garage Goblin","Flea Market Fox","Flea Market Fox","Certified Hustler","Certified Hustler","Pawn Whisperer","Pawn Whisperer","Pinebay Mogul"};
+    static readonly string[] RankTitles={"Newcomer","Newcomer","Picker","Picker","Reseller","Reseller","Trader","Trader","Dealer","Dealer","Operator","Operator","Business owner","Business owner","Local legend"};
     int Rank(int earned,out int floor,out int next){
         int l=0;while(l<RankSteps.Length-1&&earned>=RankSteps[l+1])l++;
         floor=RankSteps[l];next=l<RankSteps.Length-1?RankSteps[l+1]:floor+4000;
@@ -297,10 +299,10 @@ public partial class Harbor {
         B(x+58,y+7,124,22,Weekdays[(state.day-1)%7]+", Day "+state.day,14,cMuted);
         D(x+58,y+25,128,34,Clock12,25);
     }
-    static readonly string[] TabNames={"My Stuff","Phone","Map","Gigs","Journal"},TabPages={"bag","phone","map","jobs","guide"},TabGlyphs={"bag","phone","pin","clip","book"},TabKeys={"I","Tab","M","J","L"};
+    static readonly string[] TabNames={"My stuff","Phone","Map","Work","Goals"},TabPages={"bag","phone","map","jobs","goals"},TabGlyphs={"bag","phone","pin","clip","book"},TabKeys={"I","Tab","M","J","L"};
     string ActiveTab(){
         if(page=="bag")return "bag";
-        if(page=="map"||page=="jobs"||page=="guide")return page;
+        if(page=="map"||page=="jobs"||page=="goals")return page;
         return page=="phone"||IsApp(page)?"phone":"";
     }
     void Header(bool tabs){
@@ -328,7 +330,7 @@ public partial class Harbor {
             D(x+46,y-2+lift,w-50,44,TabNames[i],19);
             if(i==3&&state.activeRun>0)Dot(x+w-4,y+3,12,cBerry,2.5f);
             if(GUI.Button(r,"",GUIStyle.none)&&!active){Sound();ScreenPage(TabPages[i]);}
-            if(i==3&&state.activeRun>0&&state.TipLeft>0)Note(x-10,y+50,w+20,"tip timer ticking",13,cBerry,-3,1);
+            if(i==3&&state.activeRun>0&&state.TipLeft>0)Note(x-10,y+50,w+20,"tip timer running",13,cBerry,-3,1);
             x+=w+10;
         }
     }
@@ -348,9 +350,9 @@ public partial class Harbor {
         GUI.DrawTextureWithTexCoords(new Rect(x,y,s,s),appArt,new Rect((index%3)/3f+.02f,.5f-index/3*.5f+.03f,.293f,.44f));
     }
     (string col,string label) Rarity(Find o){
-        if(o.Watch)return !o.checkedOut?(cBerry,"Possibly fake"):o.grade>=500?(cSun,"Jackpot!"):(cBerry,"Replica");
+        if(o.Watch)return !o.checkedOut?(cBerry,"Possibly fake"):o.grade>=500?(cSun,"Original"):(cBerry,"Replica");
         int p=list[o.kind].price;
-        return p>=250?(cSun,"Jackpot?"):p>=140?(cGrape,"Fancy"):(cSky,"Decent");
+        return p>=250?(cSun,"Valuable"):p>=140?(cGrape,"Good"):(cSky,"Decent");
     }
     static string Category(Find o){
         string t=list[o.kind].type;

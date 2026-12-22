@@ -50,7 +50,7 @@ public partial class Scenery {
         }
     }
     void Park(int x,int z){
-        m.Block(x,.119f,z,60,.014f,44,"8eab61");
+        // The grass itself is laid by BuildLawns once the trees stand.
         m.Block(x,.131f,z,5,.02f,44,curb,3);
         m.Block(x,.144f,z,60,.02f,4,curb,3);
         for(int k=-1;k<=1;k+=2)for(int j=-1;j<=1;j+=2){
@@ -149,14 +149,14 @@ public partial class Scenery {
             else {
                 var key=j%2==0?"Pine_2":"Pine_4";
                 if(!Authored(key,V(px,.11f,pz),a*195+j*26,size*.85f)){
-                    Model(key,V(px,.11f,pz),a*195+j*26,size*.85f,null,false);
+                    PlantTree(px,.06f,pz,(j%2==0?7.1f:9.2f)*size*.85f,true,true);
                     m.Solid(V(px,1.66f,pz),V(.61f*size,3.3f,.61f*size));
                 }
             }
             bool grass=Region.OpenGround(px,pz,2);
             for(int k=-2;k<=2;k++){
                 float h=Random.Range(.21f,.55f),xg=px+1+k*.17f;
-                if(grass)m.Ring(V(xg,Region.Ground(xg,pz),pz),h,.083f,.01f,"79963d",4);
+                if(grass&&k==0)Undergrowth(xg,pz,.75f+h);
             }
         }
     }
@@ -175,8 +175,8 @@ public partial class Scenery {
             Highrise(k*34,Random.Range(688,713),24,20,Random.Range(35,119));
             for(int j=0;j<7;j++){
                 float a=34*k+j*5.2f;
-                m.Ring(V(a,0,-632-j%3*4),Random.Range(13,28),7,.03f,j%2==0?"356956":"487845",7);
-                m.Ring(V(1195+j%3*4,0,a),Random.Range(8,19),8,.03f,j%2==0?"627e43":"5e8748",7);
+                m.Ring(V(a,0,-632-j%3*4),Random.Range(13,28),7,.03f,j%2==0?"34463a":"414f38",7);
+                m.Ring(V(1195+j%3*4,0,a),Random.Range(8,19),8,.03f,j%2==0?"4a5638":"434f36",7);
             }
         }
         for(int i=-7;i<=7;i+=2){

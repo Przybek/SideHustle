@@ -19,8 +19,15 @@ public static class MakeTown
             config=UniversalRenderPipelineAsset.Create(renderer);
             AssetDatabase.CreateAsset(config,pipe);
         }
-        config.shadowDistance=68;
-        config.mainLightShadowmapResolution=2048;
+        // Four crisp steps instead of one coarse map stretched over the whole street.
+        config.shadowDistance=95;
+        config.shadowCascadeCount=4;config.cascade4Split=new Vector3(.075f,.2f,.48f);config.cascadeBorder=.15f;
+        config.mainLightShadowmapResolution=4096;
+        config.shadowDepthBias=.6f;config.shadowNormalBias=.7f;
+        var soft=new SerializedObject(config);
+        soft.FindProperty("m_SoftShadowsSupported").boolValue=true;
+        soft.FindProperty("m_SoftShadowQuality").intValue=(int)SoftShadowQuality.High;
+        soft.ApplyModifiedPropertiesWithoutUndo();EditorUtility.SetDirty(config);
         config.msaaSampleCount=4;
         GraphicsSettings.defaultRenderPipeline=config;
         for(int i=0;i<QualitySettings.names.Length;i++){
@@ -29,7 +36,7 @@ public static class MakeTown
         }
         PlayerSettings.companyName="Harbor Arcade";
         PlayerSettings.productName="Side Hustle";
-        PlayerSettings.bundleVersion="0.7.2";
+        PlayerSettings.bundleVersion="0.8.0";
         PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
         PlayerSettings.defaultScreenWidth=1280;
         PlayerSettings.defaultScreenHeight=720;
@@ -64,12 +71,16 @@ public static class MakeTown
     }
 
     [MenuItem("Side Hustle/Build Windows")]
-    public static void Build(){
+    public static void Build()=>Build("../SideHustle-0.8-Windows");
+    // A second copy for automated runs, so a game somebody is playing is never overwritten.
+    [MenuItem("Side Hustle/Build test copy")]
+    public static void BuildTest()=>Build("../SideHustle-0.8-Test");
+    static void Build(string folder){
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new System.InvalidOperationException("Exit Play Mode before building.");
         var loaded=UnityEngine.SceneManagement.SceneManager.GetSceneByPath("Assets/Pinebay.unity");
         if(loaded.IsValid() && loaded.isDirty)throw new System.InvalidOperationException("Save Pinebay.unity before building.");
         Prepare();
-        string dir=Path.GetFullPath("../SideHustle-0.7.2-Windows");
+        string dir=Path.GetFullPath(folder);
         Directory.CreateDirectory(dir);
         var report=BuildPipeline.BuildPlayer(new[]{"Assets/Pinebay.unity"},dir+"/Side Hustle.exe",BuildTarget.StandaloneWindows64,BuildOptions.None);
         if(report.summary.result!=BuildResult.Succeeded)throw new System.Exception(report.summary.result.ToString());

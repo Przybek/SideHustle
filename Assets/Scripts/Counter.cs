@@ -5,22 +5,16 @@ using static TownState;
 using static Goods;
 
 // Conversations with locals and shop clerks, and the trade screen used for crates,
-// the truck bed, Pine Pawn, the workbench and the bag.
+// the truck bed, Pine Street Pawn, the workbench and the bag.
 public partial class Harbor {
-    static readonly string[] Clerks = {"Dee", "Marco", "Ms. Okafor", "Night clerk", "Vinnie", "Hank", "Rosa"};
     void Other(){
         if (page == "lot") LotOffer();
         else if (page == "neighbor") NeighborDialog();
         else if (page == "store") Store();
-        else if (page == "chat"){
-            int tip = (selected + tipShift) % tips.Length;
-            Dialogue(locals[selected], "Local    /    " + Borough.Area(pos), tips[tip]);
-            if (Choice("Got any other tips?")) tipShift++;
-            if (Choice("See you around", "", true, KeyCode.E)){ tipShift = 0; ScreenPage(""); }
-        }
+        else if (page == "chat") Chat();
     }
     void LotOffer(){
-        Dialogue("Lot 07", "For sale  ·  Harbor View", state.wallet >= LotPrice
+        Dialogue(Names.Lot, "For sale  ·  "+Borough.Area(Lot), state.wallet >= LotPrice
             ? "A flat 19 by 19 metre plot with a harbor breeze. Build a cabin, set up a workbench and add a shed for six extra bag slots."
             : "A flat 19 by 19 metre plot with a harbor breeze. The sign says cash only. You need " + Cash(LotPrice - state.wallet) + " more.");
         InfoCard("FOR SALE", cBerry);
@@ -28,43 +22,42 @@ public partial class Harbor {
         Slab(ox + 330, oy + 22, 122, 122, cPink, 18, 3, 4);
         AppArt(ox + 334, oy + 26, 114, 4);
         D(ox + 26, oy + 18, 300, 64, Cash(LotPrice), 54, cLeafDk);
-        B(ox + 28, oy + 78, 290, 24, "Harbor View  ·  19 × 19 m", 16, cMuted);
+        B(ox + 28, oy + 78, 290, 24, Borough.Area(Lot)+"  ·  19 × 19 m", 16, cMuted);
         float cx = ox + 26;
         Chip(ref cx, oy + 116, "Craft", false, 14, cSun, false, false);
         Chip(ref cx, oy + 116, "Repair", false, 14, cTeal, false, false);
         Chip(ref cx, oy + 116, "Store", false, 14, cSky, false, false);
         Note(ox + 26, oy + 158, 300, state.wallet >= LotPrice ? "cash only. you have it." : "need " + Cash(LotPrice - state.wallet) + " more", 16, cBerry, -2);
-        if (Choice("Buy Lot 07", Cash(LotPrice), state.wallet >= LotPrice, KeyCode.E)){ Request("lot"); ScreenPage(""); }
+        if (Choice("Buy "+Names.Lot, Cash(LotPrice), state.wallet >= LotPrice, KeyCode.E)){ Request("lot"); ScreenPage(""); }
         if (Choice("Not today")) ScreenPage("");
     }
     void Store(){
         int k = selected;
-        string[] lines = {
-            "Field bag adds three slots. Surplus boxes hold one used item each, three a day. You never know what's inside.",
-            "A bed rack hauls four more items. Respray cycles through five body colors if the teal gets old.",
-            "Savings earn one percent at midnight. Cash in your pocket earns nothing but stories.",
-            "Sleep until 8 AM. The whole crew rests and every free crate in town restocks.",
-            "I can remix the radio, or take the first guitar, amp or speaker in your bag for double.",
-            "Bring worn gear. I'll restore the first eligible item in your bag to full condition.",
-            "Park within 18 metres. I'll take the first three items off your truck plus a $110 bonus."};
+        Meet(DeskCode(k));
+        if (k >= FirstDesks){ ShopPage(k); return; }
         string[] first = {state.satchel ? "Bag equipped" : "Field bag", state.rack ? "Rack installed" : "Cargo rack", "Deposit all", "Sleep till morning", "Remix the radio", "Repair one item", "Sell three items"};
         string[] firstCost = {state.satchel ? "" : "$135", state.rack ? "" : "$280", Cash(state.wallet), "$50", "$22", "$32", "+$110"};
         string[] second = {"Surplus box", "Respray", "Withdraw all", "", "Trade audio", "", ""};
         string[] secondCost = {"$65", "$45", Cash(state.bank), "", "2x value", "", ""};
-        Dialogue(Clerks[k], StoreNames[k] + "  ·  " + (k == 2 ? "Savings " + Cash(state.bank) : k == 4 ? "Now playing " + Tracks[state.radioMode] : "Counter"), lines[k]);
+        string[] facts = {"Field bag: three more slots.\nSurplus box: one used item, three a day.", "Rack: four more items in the bed.\nRespray: next body color.", "Savings earn 1% at midnight.",
+            "Sleep until 8 AM. Free crates restock overnight.", "Remix changes the radio station. Trade pays double for one music item.", "Restores the first worn item in your bag to 100%.",
+            "Takes three items off a truck parked within 18 m. $110 bonus."};
+        Dialogue(who.name, StoreNames[k] + "  ·  " + (k == 2 ? "Savings " + Cash(state.bank) : k == 4 ? "Now playing " + Tracks[state.radioMode] : "Counter"), quote);
         InfoCard(StoreNames[k].ToUpperInvariant(), cTeal);
         float ox = 884, oy = InfoTop();
         Round(ox + 24, oy + 24, 140, 140, cLine, 20);
         Round(ox + 27, oy + 27, 134, 134, cTile, 17);
         Icon(ox + 33, oy + 33, 122, new[]{-1, 9, 6, 11, 3, 1, -1}[k]);
-        B(ox + 190, oy + 24, 260, 22, "Your cash", 15, cMuted);
-        D(ox + 190, oy + 44, 260, 44, Cash(state.wallet), 36, cLeafDk);
-        B(ox + 190, oy + 96, 260, 22, k == 2 ? "Savings" : "Open", 15, cMuted);
-        D(ox + 190, oy + 116, 260, 40, k == 2 ? Cash(state.bank) : "9 AM – 9 PM", 28, cOrange);
+        B(ox + 190, oy + 20, 260, 22, k == 2 ? "Cash  /  savings" : "Your cash", 15, cMuted);
+        D(ox + 190, oy + 40, 270, 44, Cash(state.wallet) + (k == 2 ? "  /  " + Cash(state.bank) : ""), k == 2 ? 26 : 36, cLeafDk);
+        Txt(ox + 190, oy + 92, 270, 90, facts[k], 15, "4a4050", roundFont, 3, true);
+        if (chatMode == 1){ if (TalkChoices("Back to business")){ chatMode = 0; Speak(Next("pitch")); } return; }
         bool owned = k == 0 && state.satchel || k == 1 && state.rack;
+        soldKey = "";
         if (Choice(first[k], firstCost[k], !owned, KeyCode.E)) Request("shop", 0);
         if (second[k] != "" && Choice(second[k], secondCost[k])) Request("shop", 1);
-        if (Choice("Leave")) ScreenPage("");
+        if (Choice("Talk to " + who.name)){ chatMode = 1; Speak(Next("talk")); }
+        if (Choice("Leave")) Farewell();
     }
 
     // ---------- trade screen ----------
@@ -72,17 +65,17 @@ public partial class Harbor {
     static string Kind(Find o){ var p = o.Name.Split('/'); return p.Length > 1 ? p[1].Trim() : ""; }
     string Flavor(Find o){
         if (o.Watch) return o.checkedOut
-            ? (o.grade < 500 ? "Pine Pawn checked the serial. The movement is a cheap copy. Still ticks." : "Certified original. The serial matches the 1968 run. Handle with gloves.")
-            : "Heavy, ticking, no papers. Could be a fortune or $35 of brass. Pine Pawn checks serials for $150.";
+            ? (o.grade < 500 ? Names.Pawn+" checked the serial. The movement is a cheap copy. Still ticks." : "Certified original. The serial matches the 1968 run. Handle with gloves.")
+            : "Heavy, ticking, no papers. Could be a fortune or $35 of brass. "+Names.Pawn+" checks serials for $150.";
         string type = list[o.kind].type;
         string line = type switch {
             "radio" => "Warm tubes, sticky dial. Collectors love the old Trellis badge.",
             "case" => "Scuffed corners, solid latches. Someone kept it for decades.",
             "camera" => "Film door still clicks. Check the lens for fungus before selling.",
-            "guitar" => "Needs strings and a little love. Wave Records pays double for music gear.",
+            "guitar" => "Needs strings and a little love. "+Names.Records+" pays double for music gear.",
             "tv" => "Heavy as a fridge. Fits two in the truck bed, not in your bag.",
             "fan" => "Spins up with a rattle. Easy money after a quick fix.",
-            "phone" => "Cracked case, clean screen. Phones move fast at Pine Pawn.",
+            "phone" => "Cracked case, clean screen. Phones move fast at "+Names.Pawn+".",
             "amp" => "Hums at idle, roars at seven. Musicians in town are always hunting these.",
             "drill" => "Battery holds a charge. Contractors around Oak Heights buy tools.",
             _ => "Used, honest, sellable."};
@@ -90,7 +83,7 @@ public partial class Harbor {
         if (o.repaired) line = "Freshly restored. " + line;
         return line;
     }
-    // ---------- stash screen: bag, crates, truck bed, Pine Pawn and the workbench ----------
+    // ---------- stash screen: bag, crates, truck bed, Pine Street Pawn and the workbench ----------
     int stashFilter;
     static readonly string[] Filters = {"All", "Electronics", "Music", "Tools", "Shiny"};
     static bool InFilter(Find o, int f) => f == 0 || Category(o) == Filters[f] || f == 3 && Category(o) == "Weird";
@@ -125,9 +118,9 @@ public partial class Harbor {
         float cx = 176, cy = 132 + 18 * (1 - EaseIn), cw = 1088, ch = 622;
         Slab(cx, cy, cw, ch, cCream, 26, 4, 8);
         float lx = cx + 34;
-        string title = search ? BinNames[selected] : bed ? "Truck Bed" : pawn ? "Pine Pawn" : repair ? "Workbench" : "Your Backpack";
+        string title = search ? BinNames[selected] : bed ? "Truck Bed" : pawn ? Names.Pawn : repair ? "Workbench" : "Your Backpack";
         string sub = search ? "Free to take  ·  restocks at midnight"
-            : bed ? "Load it up, then drive it to Pine Pawn"
+            : bed ? "Load it up, then drive it to "+Names.Pawn
             : pawn ? "Special order: " + Title(new Find{kind = state.job}) + "  ·  pays " + Cash(state.Reward)
             : repair ? "Back to 100% for $15 an item"
             : Driving ? "Everything you carry  ·  park to drop things" : "Everything you carry";
@@ -158,7 +151,7 @@ public partial class Harbor {
         int rows = Mathf.CeilToInt(topSlots / 6f);
         float ly = gy + rows * (s + gap) - 4;
         float legend = lx;
-        foreach (var (col, name) in new[]{(cSky, "Decent"), (cGrape, "Fancy"), (cSun, "Jackpot?"), (cBerry, "Possibly fake")}){
+        foreach (var (col, name) in new[]{(cSky, "Decent"), (cGrape, "Good"), (cSun, "Valuable"), (cBerry, "Possibly fake")}){
             Dot(legend + 8, ly + 12, 13, col, 2.5f);
             B(legend + 22, ly, 140, 24, name, 14, cMuted);
             legend += 34 + Wd(name, 14, roundFont);
@@ -175,7 +168,7 @@ public partial class Harbor {
             Dashed(lx, sy, 650, 3, Lift(cMuted, .35f), 10, 7, 2.5f);
             D(lx, sy + 12, 300, 30, search ? "Your Bag" : "Truck Bed", 22);
             float lw = Wd(search ? "Your Bag" : "Truck Bed", 22);
-            string note = search ? (used >= cap ? "bag's full, champ" : (cap - used) + " slots free")
+            string note = search ? (used >= cap ? "the bag is full" : (cap - used) + " slots free")
                 : lowLocked ? "park out front to sell these"
                 : low.Count == 0 ? "empty. press G at the tailgate" : low.Count >= 4 ? "pawn adds $75 for 4+" : "drive gently. please.";
             Note(lx + lw + 16, sy + 14, 300, note, 14, lowLocked ? cBerry : cMuted, -3);
@@ -212,12 +205,13 @@ public partial class Harbor {
             if (mine && !inLow){
                 acts.Add(("Hold", cCream, KeyCode.R, "R", "search", 2));
                 acts.Add(("Sell", cLeaf, KeyCode.T, "T", "tag", 3));
-                if (!Driving) acts.Add(("Yeet", cBerry, KeyCode.G, "G", "yeet", 4));
+                if (!Driving) acts.Add(("Drop", cBerry, KeyCode.G, "G", "drop", 4));
             }
             if (mine && inLow) acts.Add(("Find truck", cCream, KeyCode.T, "T", "pin", 5));
             if (bed) acts.Add((inLow ? "Unload" : "Load", cLeaf, KeyCode.E, "E", inLow ? "bag" : "truck", 6));
             if (pawn && !(inLow && lowLocked)){
                 acts.Add(("Sell " + Cash(item.Price), cLeaf, KeyCode.E, "E", "tag", 7));
+                if (item.kind != state.job || item.Watch) acts.Add(("Bargain", cGrape, KeyCode.H, "H", "chat", 11));
                 if (item.kind == state.job) acts.Add(("Order " + Cash(state.Reward), cSun, KeyCode.O, "O", "clip", 8));
                 if (item.Watch && !item.checkedOut) acts.Add(("Verify $150", cGrape, KeyCode.V, "V", "search", 9));
             }
@@ -247,7 +241,7 @@ public partial class Harbor {
         switch (op){
             case 1: Request("take", item.id); break;
             case 2: HoldItem(item.id); holstered = false; ScreenPage(""); break;
-            case 3: Track("Pine Pawn", Pawn); Toast("Pine Pawn buys it. Waypoint set."); break;
+            case 3: Track(Names.Pawn, Pawn); Toast(Names.Pawn+" buys it. Waypoint set."); break;
             case 4:
                 var front = pos + Quaternion.Euler(0, yaw, 0) * Vector3.forward * 1.35f;
                 Request("drop", item.id, Physics.Linecast(pos + Vector3.up, front + Vector3.up) ? pos : front); break;
@@ -257,6 +251,7 @@ public partial class Harbor {
             case 8: Request("job", item.id); break;
             case 9: Request("verify", item.id); break;
             case 10: Request("fix", item.id); break;
+            case 11: OpenHaggle(0, item.id); break;
         }
     }
     void Inspect(Find o, float dx, float dy, float dw, float dh, bool pawn, bool inLow){
@@ -272,13 +267,13 @@ public partial class Harbor {
         var (rc, rl) = Rarity(o);
         Chip(ref chipX, dy + 228, rl, false, 13, rc, false, false);
         Chip(ref chipX, dy + 228, Category(o), false, 13, cSky, false, false);
-        if (o.Watch && !o.checkedOut) Chip(ref chipX, dy + 228, "Real? Maybe?", false, 13, cPaper, true, false);
+        if (o.Watch && !o.checkedOut) Chip(ref chipX, dy + 228, "Unverified", false, 13, cPaper, true, false);
         else if (o.repaired) Chip(ref chipX, dy + 228, "Restored", false, 13, cTeal, false, false);
         Txt(dx + 20, dy + 264, dw - 40, 66, Flavor(o), 14, "4a4050", roundFont, 3, true);
         float ry = dy + 334;
         if (o.Watch){
             D(dx + 20, ry, 160, 24, "Authenticity", 16);
-            string v = !o.checkedOut ? "??? · get it checked" : o.grade >= 500 ? "Certified original" : "Replica";
+            string v = !o.checkedOut ? "Unknown  ·  get it checked" : o.grade >= 500 ? "Certified original" : "Replica";
             D(dx + 150, ry, dw - 170, 24, v, 15, !o.checkedOut ? cGrape : o.grade >= 500 ? cLeafDk : cBerry, 2);
             B(dx + 20, ry + 30, dw - 40, 22, o.source > 0 ? "Found at " + BinNames[o.source - 1] : o.cargo ? "In the truck bed" : "In your bag", 14, cMuted);
         } else {
@@ -293,7 +288,7 @@ public partial class Harbor {
         D(dx + 34, vy, 140, 58, order ? "Order pays" : "Est. Value", 17);
         string value = o.Watch && !o.checkedOut ? "$35 – $4,800" : Cash(order ? state.Reward : o.Price);
         D(dx + 150, vy - 1, dw - 186, 58, value, value.Length > 8 ? 24 : 30, cLeafDk, 2);
-        string note = o.Watch && !o.checkedOut ? "pawn guy will say $120"
+        string note = o.Watch && !o.checkedOut ? Names.Pawn+" pays $120 unchecked"
             : order ? "special order! +35%"
             : !o.Watch && o.wear < 60 ? "fixed up: " + Cash(list[o.kind].price)
             : inLow && pawn && !state.InPawnZone ? "park out front first"

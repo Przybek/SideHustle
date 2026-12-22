@@ -1,14 +1,14 @@
 # SIDE HUSTLE — Development Roadmap & Checklist
 
-**Główna lista projektu · 0.7.2 · Pinebay, teren i wyprzedaże · 21.12.2026**
+**Główna lista projektu · 0.8 · pełna gra: praca, sen, ludzie, auta · 22.12.2026**
 
 | Gotowe | W toku | Otwarte bez wdrożenia |
 |---|---|---|
-| 41 | 48 | 11 |
+| 41 | 58 | 1 |
 
 Zaznaczenie oznacza sprawdzone kryterium w opisanym zakresie. Częściowe wdrożenia pozostają odznaczone. Numer SH jest stały. Po każdej sesji zaktualizuj właściwe wiersze, liczniki, [dowody QA](QA_REPORT.md), [usterki](KNOWN_ISSUES.md) i [stan prac](NEXT_SESSION.md).
 
-**Teraz** — przejazd całej trasy ze znajomym, ocena czytelności dróg w lesie, dojście do stoisk, ruch i uzupełnienie nowych dzielnic. [Plan z góry](Pinebay-Plan.png) · [Edytor 2D](EDITOR_2D.md) · [Plan techniczny](IMPLEMENTATION_PLAN.md).
+**Teraz** — nowe uwagi właściciela i lista [LATER.md](LATER.md), potem test z ludźmi. [Projekt gry](SIDE_HUSTLES.md) · [Plan z góry](Pinebay-Plan.png) · [Edytor 2D](EDITOR_2D.md).
 
 W 0.7.2 przeszły próby SH-031 dla dłoni, telefonu, kabiny i drzwi kierowcy oraz pasażera. SH-041 i SH-047 obejmują profil terenu, las i zieleń na nowych trasach. SH-042–046 pozostają częściowe. SH-074–076 obejmują decyzje o zakupie na trzech stoiskach, zmienne ceny i stan towaru, konkurenta, szyldy i czasowe obniżki. SH-077 wymaga dłuższej gry.
 
@@ -63,10 +63,10 @@ Target: the first 15–30 minutes of gameplay are genuinely fun, and the game lo
 
 - [x] **SH-018** Check the Rigidbody, colliders, WheelColliders or suspension, friction, center of mass, masses, damping, collision detection mode, fixed timestep, collision layers and control logic.
 - [ ] **SH-019** `W TOKU` Make acceleration and braking feel natural.
-- [ ] **SH-020** `W TOKU` Get the suspension working.
+- [ ] **SH-020** `W TOKU` Get the suspension working. 0.8: zawieszenie z pionem, auto odrywa się od ziemi, dobija i wyrzuca ludzi z paki.
 - [ ] **SH-021** `W TOKU` Make the car behave sensibly in collisions.
 - [x] **SH-022** Make sliding depend on the surface.
-- [ ] **SH-023** `W TOKU` Add weight transfer when turning.
+- [ ] **SH-023** `W TOKU` Add weight transfer when turning. 0.8: przechył 8–10° w zakręcie i nurkowanie przy hamowaniu. Bez próby człowieka za kierownicą.
 - [ ] **SH-024** `W TOKU` Make the car able to drive on hills and uneven terrain.
 - [x] **SH-025** Add a recovery system for cases where the car is genuinely stuck.
 
@@ -87,7 +87,7 @@ Target: the first 15–30 minutes of gameplay are genuinely fun, and the game lo
 
 ### Character controls and game feel
 
-- [ ] **SH-030** `W TOKU` Polish movement, acceleration and stopping, jumping and the camera.
+- [ ] **SH-030** `W TOKU` Polish movement, acceleration and stopping, jumping and the camera. 0.8: chód z przenoszeniem ciężaru, ciężkie ręce, ragdoll i zderzenia z ludźmi. Próby automatyczne przeszły, brak oceny gracza.
 - [x] **SH-031** Polish hand animations, pulling out the phone, picking up and throwing, opening doors and getting into the car.
 - [ ] **SH-032** `W TOKU` Add subtle feedback through animation, audio and physical reactions.
 - [ ] **SH-033** `W TOKU` Avoid excessive camera shake, aggressive head bob and input lag, and make them adjustable.
@@ -140,7 +140,7 @@ Target: the first 15–30 minutes of gameplay are genuinely fun, and the game lo
 - [ ] **SH-052** `W TOKU` Aim for stylized low-poly with a comedic tone, but not Roblox-like.
 - [ ] **SH-053** `W TOKU` Unify asset scale, materials and colors.
 - [ ] **SH-054** `W TOKU` Set up GI, shadows, AO, reflection probes, tonemapping, color grading, fog, sky and clouds.
-- [ ] **SH-055** `W TOKU` Improve the water and grass, add wind on vegetation and show wear on items.
+- [ ] **SH-055** `W TOKU` Improve the water and grass, add wind on vegetation and show wear on items. 0.8: źdźbła trawy z wiatrem, falująca woda z pianą.
 - [ ] **SH-056** `W TOKU` Add a day/night cycle, street lights and lit interiors at night.
 - [ ] **SH-057** `W TOKU` Don't fix the look with saturation or bloom alone.
 - [x] **SH-058** Don't switch the render pipeline without a risk analysis.
@@ -152,15 +152,15 @@ Target: the first 15–30 minutes of gameplay are genuinely fun, and the game lo
 
 ### Audio. Use real recordings only, with no synthetic beeps or sine waves.
 
-- [ ] **SH-060** Source sounds from Sonniss GDC bundles, Freesound (CC0 preferred, CC BY with attribution), Kenney, Pixabay, OpenGameArt and ZapSplat.
-- [ ] **SH-061** Vehicle sounds:
+- [ ] **SH-060** `W TOKU` Source sounds from Sonniss GDC bundles, Freesound (CC0 preferred, CC BY with attribution), Kenney, Pixabay, OpenGameArt and ZapSplat. 0.8: zamiast nagrań dźwięki liczone w kodzie, bez cudzych plików. Nikt ich jeszcze nie odsłuchał.
+- [ ] **SH-061** `W TOKU` Vehicle sounds: 0.8: silnik, opony, uderzenia, klakson i drzwi z syntezy. Needs listening check.
   - ignition, shutdown and idle
   - load and RPM layers, gear shifts
   - tire roll, skids and brakes
   - suspension and undercarriage hits
   - horn, doors, tailgate and shifting cargo
-- [ ] **SH-062** Ambience: distant traffic, passing cars, birds, wind, leaves, water, rain, distant chatter, shops, industry, and separate day and night moods.
-- [ ] **SH-063** Interaction sounds:
+- [ ] **SH-062** `W TOKU` Ambience: distant traffic, passing cars, birds, wind, leaves, water, rain, distant chatter, shops, industry, and separate day and night moods. 0.8: tła dnia i nocy z syntezy. Needs listening check.
+- [ ] **SH-063** `W TOKU` Interaction sounds: 0.8: osobne dźwięki czynności i kroki zależne od nawierzchni. Needs listening check.
   - footsteps per surface (asphalt, grass, wood, metal, gravel)
   - pickup and drop
   - metal, wood, plastic and glass impacts
@@ -177,10 +177,10 @@ Target: the first 15–30 minutes of gameplay are genuinely fun, and the game lo
 
 ### Particles and feedback
 
-- [ ] **SH-066** Add effects: wheel dust, exhaust, tire smoke and skid marks, sparks, debris, water splashes, rain, leaves, dust in abandoned buildings, digging and fishing effects, and a subtle "valuable find" effect.
-- [ ] **SH-067** Trigger every effect from real events, surfaces and intensity, never randomly.
+- [ ] **SH-066** `W TOKU` Add effects: wheel dust, exhaust, tire smoke and skid marks, sparks, debris, water splashes, rain, leaves, dust in abandoned buildings, digging and fishing effects, and a subtle "valuable find" effect. 0.8: kurz, dym, deszcz, rozpryski, iskry i gwiazdki po upadku.
+- [ ] **SH-067** `W TOKU` Trigger every effect from real events, surfaces and intensity, never randomly. 0.8: efekty wywołują zdarzenia gry. Bez pełnego przeglądu.
 - [ ] **SH-068** `W TOKU` Link physics, audio and VFX together. A crash should produce a sound, particles, a vehicle reaction, a subtle camera reaction and a cargo reaction.
-- [ ] **SH-069** Use pooling and emission limits.
+- [ ] **SH-069** `W TOKU` Use pooling and emission limits. 0.8: wspólna pula cząsteczek z limitem na efekt. Niezmierzone pod obciążeniem.
 
 ---
 
@@ -190,7 +190,7 @@ Loop: discover an opportunity → decide → acquire the item → transport it �
 
 - [ ] **SH-070** `W TOKU` Get rid of "go to A, press E, return to B" tasks.
 - [ ] **SH-071** `W TOKU` Item properties: condition, authenticity, rarity, brand, demand, weight, size, repairability, history, and different prices from different buyers.
-- [ ] **SH-072** `W TOKU` Money-making systems, polishing the best ones first:
+- [ ] **SH-072** `W TOKU` Money-making systems, polishing the best ones first: 0.8: uprawa, wraki, polowanie, wędkarstwo, wykrywacz, przeprowadzki, cztery lokale, dom i magazyn.
   - flipping used items
   - garage sales ✅ 0.7.2 · Old Town, Oak Heights, Glass Yard
   - storage auctions where you buy blind
@@ -202,7 +202,7 @@ Loop: discover an opportunity → decide → acquire the item → transport it �
   - resident requests
   - rare collectibles
   - your own business
-- [ ] **SH-073** Make the player feel curiosity, surprise, risk and satisfaction, and laugh at physics moments.
+- [ ] **SH-073** `W TOKU` Make the player feel curiosity, surprise, risk and satisfaction, and laugh at physics moments. 0.8: dużo sytuacji z fizyki. Śmiech trzeba sprawdzić z ludźmi.
 - [x] **SH-074** Let the player make mistakes, find great deals, take risks and use their own knowledge.
 - [x] **SH-075** Add limited-time opportunities, random world events and price differences between sellers.
 - [x] **SH-076** Let some tasks emerge from the world instead of from a mission list.
@@ -221,10 +221,10 @@ Loop: discover an opportunity → decide → acquire the item → transport it �
 
 ## Step 5 — Characters, animations and NPCs
 
-- [ ] **SH-084** Replace the current characters with polished stylized models (Quaternius Universal Base Characters, Ultimate Modular Characters, Animated Women).
+- [ ] **SH-084** `W TOKU` Replace the current characters with polished stylized models (Quaternius Universal Base Characters, Ultimate Modular Characters, Animated Women). 0.8: własny generator postaci i ręcznie zaprojektowani główni bohaterowie.
 - [ ] **SH-085** `W TOKU` Use the Universal Animation Library 1 and 2 and Mixamo.
 - [ ] **SH-086** `W TOKU` Add hair, clothing, backpacks, accessories, work outfits and streetwear, selected to fit the style.
-- [ ] **SH-087** `W TOKU` NPC behavior:
+- [ ] **SH-087** `W TOKU` NPC behavior: 0.8: charaktery, rozmowy, reakcje na strzał, klakson, upadek i zderzenie.
   - natural movement
   - varied body types and outfits
   - reactions to the player and to events
@@ -238,21 +238,21 @@ Loop: discover an opportunity → decide → acquire the item → transport it �
 ## Step 6 — UI and UX
 
 - [x] **SH-089** Replace the "web app in the middle of the screen" look with a professional game UI. 0.6: koniec kremowych modali z Close. Cieniowanie nad światem, naklejki, klawisze akcji, ekran wymiany z listą i inspekcją. Dowód: Playtest06 search, pawn, bag, ray, shop, map, cards.
-- [ ] **SH-090** `W TOKU` Use compact NPC dialogues that don't cover the world, with character animation and reactions. 0.6: dolny pas, maszyna do pisania, numerowane wybory 1–3, karta zlecenia. 0.7: karta mowy z przechyloną plakietką imienia, wybory jako pigułki, karta GIG OFFER / CURRENT GIG. Brak reakcji i animacji postaci.
+- [ ] **SH-090** `W TOKU` Use compact NPC dialogues that don't cover the world, with character animation and reactions. 0.6: dolny pas, maszyna do pisania, numerowane wybory 1–3, karta zlecenia. 0.7: karta mowy z przechyloną plakietką imienia, wybory jako pigułki, karta GIG OFFER / CURRENT GIG. Brak reakcji i animacji postaci. 0.8: kamera kadruje rozmówcę, każdy ma własne kwestie.
 - [x] **SH-091** Give the pause menu a distinctive style. 0.6: lewe cieniowanie, duży tytuł, nawigacja W/S i Enter, wspólny styl z ustawieniami. Dowód: pause.png.
-- [ ] **SH-092** `W TOKU` Make the phone a real gameplay tool, with smooth pull-out animations and these apps: Marketplace, Messages, Map, Contacts, Bank, Jobs, Listings and Item Info. 0.7: telefon wysuwa się z animacją; działają Flippr (Marketplace, zakładki Browse / My Junk / Wishlist), Texts, Map, Gigs, Bank-ish, Stonks, Brickly i Hot Tips, karta bieżącego zlecenia oraz lista okazji dnia. Item Info jest w plecaku. Brak Contacts i odpowiadania na wiadomości. Dowód: Playtest07 phone, jobs, stocks.
+- [ ] **SH-092** `W TOKU` Make the phone a real gameplay tool, with smooth pull-out animations and these apps: Marketplace, Messages, Map, Contacts, Bank, Jobs, Listings and Item Info. 0.7: telefon wysuwa się z animacją; działają Flippr (Marketplace, zakładki Browse / My Junk / Wishlist), Texts, Map, Gigs, Bank-ish, Stonks, Brickly i Hot Tips, karta bieżącego zlecenia oraz lista okazji dnia. Item Info jest w plecaku. Brak Contacts i odpowiadania na wiadomości. Dowód: Playtest07 phone, jobs, stocks. 0.8: aplikacje Contacts i News, zdjęcia zleceń z prawdziwych modeli.
 - [x] **SH-093** Show items visually in the inventory.
 - [x] **SH-094** Keep notifications short, the HUD minimal, and typography, colors and icons consistent. 0.7: jeden zestaw toon (Toon.cs) na wszystkich ekranach: Rubik, kremowe karty z obrysem, naklejka gotówki, zakładki hubu, pasek klawiszy, wspólna paleta i glify. HUD to minimapa, gotówka i prompt. Dowód: Playtest07 town, drive, bag, phone, map, jobs, pause, controls, slots, cards, credits, title.
-- [ ] **SH-095** `W TOKU` Settings: volume, mouse sensitivity, FOV, camera shake and head bob, clear key bindings, and support for different resolutions. 0.6: dodano odwrócenie myszy, tryb okna i rozdzielczość. 0.7: nowy ekran z suwakami i przełącznikami. Brak zmiany klawiszy i układu dla proporcji innych niż 16:9.
+- [ ] **SH-095** `W TOKU` Settings: volume, mouse sensitivity, FOV, camera shake and head bob, clear key bindings, and support for different resolutions. 0.6: dodano odwrócenie myszy, tryb okna i rozdzielczość. 0.7: nowy ekran z suwakami i przełącznikami. Brak zmiany klawiszy i układu dla proporcji innych niż 16:9. 0.8: ekran z listą wszystkich klawiszy. Nadal bez zmiany przypisania.
 - [x] **SH-096** Add a Credits / Third-Party Assets screen.
 
 ---
 
 ## Step 7 — Content expansion → v0.9 Friends → v1.0 Demo
 
-- [ ] **SH-097** Expand to more districts using the proven approach from the first one.
+- [ ] **SH-097** `W TOKU` Expand to more districts using the proven approach from the first one. 0.8: doszły tylko nowe sklepy i miejsca w istniejących dzielnicach.
 - [ ] **SH-098** `W TOKU` Add more items, vehicles, locations and opportunities, keeping quality first.
-- [ ] **SH-099** `W TOKU` Build proper online co-op with synced physics and proximity voice chat.
+- [ ] **SH-099** `W TOKU` Build proper online co-op with synced physics and proximity voice chat. 0.8: co-op do 4 osób w sieci lokalnej, głos w pobliżu i krótkofalówka. Bez próby na dwóch komputerach.
 - [ ] **SH-100** Deliver a polished, demo-ready first 30 minutes, then prepare for Steam.
 
 ---

@@ -13,6 +13,8 @@ public partial class Harbor {
         var taxiPosition=taxi.position;
         var taxiRotation=taxi.rotation;
         var taxiPace=pace[0];
+        bool parked=taxi.gameObject.activeSelf,moving=motors[0].live;
+        taxi.gameObject.SetActive(true);motors[0].live=false;      // driven by hand here
         BoxCollider Block(Vector3 center,Vector3 size){
             var box=course.AddComponent<BoxCollider>();
             box.center=origin+center;box.size=size;
@@ -91,6 +93,7 @@ public partial class Harbor {
         }finally{
             taxi.SetPositionAndRotation(taxiPosition,taxiRotation);
             pace[0]=taxiPace;state=saved;
+            taxi.gameObject.SetActive(parked);motors[0].live=moving;
             looseGear.Clear();roadBodies.Clear();
             course.SetActive(false);Destroy(course);Physics.SyncTransforms();
         }

@@ -50,23 +50,21 @@ public partial class Scenery {
 }
 
 public partial class Harbor {
-    float cargoCooldown,bedShift,bedSpeed,bedSurge,lastCargoSpeed;
+    float cargoCooldown;
+    // Untied things answer to the same forces as the people next to them: they slide across the boards,
+    // lift when the truck drops away under them and rattle before anything leaves.
     void CargoSway(float dt){
         cargoCooldown=Max(0,cargoCooldown-dt);
-        float acceleration=(speed-lastCargoSpeed)/Max(dt,.001f);
-        lastCargoSpeed=speed;
-        if(!state.loose||driver<0){bedShift=bedSpeed=bedSurge=0;return;}
-        bedSurge=Lerp(bedSurge,Clamp(acceleration*.0015f,-.024f,.024f),1-Exp(-dt*12));
-        float target=Clamp(-steer*speed*.0025f,-.023f,.023f);
-        bedSpeed+=(target-bedShift)*94*Min(.04f,dt);
-        bedSpeed*=Exp(-12*dt);
-        bedShift=Clamp(bedShift+bedSpeed*dt,-.024f,.024f);
-        int slot=0;
+        if(!state.loose||unrest<.01f&&lurch.sqrMagnitude<.00004f&&floaty<.004f)return;
+        int slot=0;float t=Time.time;
         foreach(var f in state.finds)if(f.cargo&&props.TryGetValue(f.id,out var model)){
-            PackModel(f,model,slot++);
-            float sway=bedShift/(1+Mass(f)*.03f);
-            model.localPosition+=V(sway,0,bedSurge);
-            model.localRotation*=Quaternion.Euler(0,0,sway*96);
+            PackModel(f,model,slot);
+            float light=1/(1+Mass(f)*.035f),jump=.5f+.5f*Repeat(slot*.618f,1);
+            float shake=unrest*light;
+            var slip=V(Clamp(lurch.x*1.1f*light,-.15f,.15f),Clamp(floaty*1.25f*jump*light,0,.34f)+Abs(Sin(t*23+slot*2.1f))*shake*.05f,Clamp(lurch.z*1.1f*light,-.17f,.17f));
+            model.localPosition+=slip;
+            model.localRotation*=Quaternion.Euler(Sin(t*27+slot*1.7f)*shake*6+slip.z*70,Sin(t*3.1f+slot)*shake*9+slip.x*50,Sin(t*21+slot*2.9f)*shake*7-slip.x*110);
+            slot++;
         }
     }
 

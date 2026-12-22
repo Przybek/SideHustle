@@ -11,25 +11,6 @@ public partial class Scenery {
     public void Tide(float time){
         sea.localPosition=V(Sin(time*.4f),.055f*Sin(time*1.25f),0);
     }
-    void Crate(int index){
-        var t=Group(BinNames[index],Bins[index]+Vector3.up*(index==4?.23f:.115f),index==1||index==3?180:index==0||index==7||index==4||index==5?-90:index==6?90:0);
-        Box(t,0,.46f,0,1.54f,.89f,.92f,"714434",true);
-        for(int i=0;i<4;i++)Box(t,0,.16f+i*.21f,-.47f,1.53f,.182f,.04f,"cb8c54");
-        for(int i=-1;i<=1;i+=2)Box(t,i*.62f,.46f,-.49f,.12f,.91f,.07f,navy);
-        var lid=lids[index]=Group("Lid",V(0,.92f,.46f),0,t);
-        Box(lid,0,0,-.46f,1.57f,.09f,.95f,"d99960");
-        Box(lid,0,.05f,-.46f,.85f,.016f,.43f,gold);
-        Box(t,0,.52f,-.51f,.97f,.36f,.04f,gold);
-        Sign(t,"FREE",0,.52f,-.55f,.29f,black);
-        if(index==5||index==3){
-            
-            for(int i=-1;i<=1;i+=2)Box(t,i*1.49f,1.4f,.58f,.1f,2.8f,.1f,wood,true);
-            for(int i=-4;i<=4;i++)Box(t,i*.38f,2.86f,0,.38f,.14f,1.88f,i%2==0?red:ivory);
-            Box(t,0,2.42f,-.88f,3.35f,.72f,.1f,navy);
-            Sign(t,"CLEAROUT",0,2.43f,-.95f,.34f,ivory);
-            for(int i=0;i<3;i++)Box(t,1.16f,.21f+i*.41f,0,.61f,.39f,.66f,i%2==0?"d7a672":"a37246");
-        }
-    }
     void Display(Transform t,int kind,Vector3 p,float scale){
         var m=ObjectModel(new Find{kind=kind});m.SetParent(t,false);
         m.localPosition=p;m.localScale=Vector3.one*scale;m.localEulerAngles=Vector3.up*Random.Range(-18,20);
@@ -59,10 +40,11 @@ public partial class Scenery {
         Box(t,0,.65f,.49f,5.77f,1.13f,.87f,trim,true);
         Box(t,0,1.22f,.49f,5.87f,.11f,.99f,ivory);
         Box(t,0,.31f,.044f,5.81f,.12f,.09f,gold);
-        Sign(t,new[]{"GROCERIES","CUSTOMS","TELLER","CHECK  IN","TRADE  IN","REPAIRS","FREIGHT"}[id],0,.81f,.036f,.268f,ivory);
-        Post(t.TransformPoint(V(0,.1f,1.58f)),t.eulerAngles.y+180,new[]{1,3,7,8,4,6,2}[id],Motion.Pick,trim);
+        Sign(t,new[]{"GROCERIES","CUSTOMS","TELLER","CHECK  IN","TRADE  IN","REPAIRS","FREIGHT","TOBACCO","FIREARMS","SEEDS  &  SOIL","FITTING  ROOM","CARS  BOUGHT"}[id],0,.81f,.036f,.268f,ivory);
+        clerks[id]=Post(t.TransformPoint(V(0,.1f,1.58f)),t.eulerAngles.y+180,new[]{1,3,7,8,4,6,2,10,0,8,5,9}[id],Motion.Pick,trim);
+        clerks[id].Wear(People.Clerk(id).look);
         Box(t,0,2.78f,2.41f,6,.99f,.13f,trim);
-        Sign(t,StoreNames[id].ToUpper(),0,2.78f,2.31f,.37f,ivory);
+        Sign(t,StoreNames[id].ToUpper(),0,2.78f,2.31f,.37f*Min(1,17f/StoreNames[id].Length),ivory);
         for(int s=-1;s<=1;s+=2){
             var shelf=Group("Showcase",V(4.01f*s,0,.07f),s*90,t);
             Box(shelf,0,1.34f,.48f,3.8f,2.63f,.15f,navy,true);
@@ -71,7 +53,8 @@ public partial class Scenery {
                 Box(shelf,0,h,0,3.88f,.12f,1,wood,true);
                 for(int k=-2;k<=2;k++){
                     var a=V(k*.71f,h+.065f,0);
-                    if(id==0)Merchandise(shelf,a,k+2+j*3+(s>0?4:0));
+                    if(id>=FirstDesks)Stocked(shelf,id,a,k+2,j);
+                    else if(id==0)Merchandise(shelf,a,k+2+j*3+(s>0?4:0));
                     else if(id==1)Cone(shelf,a,.33f,.51f,black,12,1);
                     else if(id==3||id==2){
                         string shade=id==2?steel:new[]{red,gold,aqua,ivory}[(k+2+j)%4];
@@ -81,7 +64,39 @@ public partial class Scenery {
                 }
             }
         }
-        Display(t,new[]{6,9,6,0,3,1,11}[id],V(-1.6f,1.28f,.42f),.78f);
+        if(id<FirstDesks)Display(t,new[]{6,9,6,0,3,1,11}[id],V(-1.6f,1.28f,.42f),.78f);
+        else Counter(t,id);
+    }
+    void Stocked(Transform shelf,int id,Vector3 a,int k,int j){
+        switch(id){
+            case 7:
+                for(int i=0;i<3;i++)Box(shelf,a.x-.2f+i*.2f,a.y+.14f,a.z-.1f,.16f,.28f,.3f,new[]{"a8392f","d9c9a4","31506b","7a5a2f","3f6a4d"}[(k+i+j*2)%5]);
+                if(k%2==0)Box(shelf,a.x,a.y+.36f,a.z-.05f,.5f,.13f,.34f,"6b4128");break;
+            case 8:
+                if(j==2){var g=ToolModel(k%2==0?3:1);g.SetParent(shelf,false);g.localPosition=a+V(-.3f,.22f,-.2f);g.localRotation=Quaternion.Euler(0,90,0);}
+                else if(j==1){var g=ToolModel(2);g.SetParent(shelf,false);g.localPosition=a+V(-.12f,.1f,-.2f);g.localRotation=Quaternion.Euler(0,90,0)*Quaternion.Euler(0,0,8);Box(shelf,a.x,a.y+.02f,a.z-.15f,.5f,.04f,.4f,"4a2f2f");}
+                else for(int i=0;i<4;i++)Box(shelf,a.x-.2f+i*.13f,a.y+.08f+(i%2)*.0f,a.z-.15f,.12f,.16f,.26f,i%2==0?"b9833c":"5c6a3c");break;
+            case 9:
+                if(j==0){Box(shelf,a.x,a.y+.2f,a.z-.1f,.5f,.36f,.4f,k%2==0?"5b4a38":"7a6a3f");Box(shelf,a.x,a.y+.22f,a.z-.31f,.3f,.16f,.01f,ivory);}
+                else if(j==1){Cone(shelf,a+V(0,0,-.1f),.15f,.24f,"b4623f",9,1.25f);Oval(shelf,a+V(0,.38f,-.1f),V(.2f,.16f,.18f),k%2==0?"5f8f3f":"7f9a45");}
+                else for(int i=0;i<3;i++)Box(shelf,a.x-.18f+i*.18f,a.y+.14f,a.z-.2f,.15f,.26f,.02f,new[]{"5b7f45","c08a2f","56688c"}[(i+k)%3]);break;
+            case 10:
+                for(int i=0;i<4;i++)Box(shelf,a.x,a.y+.05f+i*.09f,a.z-.1f,.52f-.02f*(i%2),.08f,.4f,jackets[(k*3+i+j*5)%12]);break;
+            default:
+                if(j==0)Cone(shelf,a+V(0,0,-.1f),.3f,.24f,"23242c",14,1);
+                else if(j==1)Box(shelf,a.x,a.y+.15f,a.z-.1f,.44f,.3f,.36f,k%2==0?"8a5a34":"5d6671");
+                else Model(TownState.Cars[(k+j)%5].key,a+V(0,.02f,-.1f),90,.12f,shelf);break;
+        }
+    }
+    void Counter(Transform t,int id){
+        var spot=Group("Counter goods",V(-1.5f,1.28f,.42f),0,t);
+        switch(id){
+            case 7:Box(spot,0,.06f,0,.5f,.12f,.32f,"6b4128",true);for(int i=0;i<4;i++)Limb(spot,V(-.2f,.15f,-.1f+i*.065f),V(.2f,.15f,-.1f+i*.065f),.028f,"7d4d30",.95f);break;
+            case 8:var g=ToolModel(2);g.SetParent(spot,false);g.localPosition=V(-.1f,.05f,0);g.localRotation=Quaternion.Euler(0,60,90);g.localScale=Vector3.one*1.3f;Box(spot,0,.01f,0,.66f,.02f,.4f,"4a2f2f");break;
+            case 9:Cone(spot,Vector3.zero,.16f,.24f,"b4623f",10,1.25f);Plant(Group("Tomato",V(0,.22f,0),0,spot),0,.45f);break;
+            case 10:for(int i=0;i<3;i++)Box(spot,-.24f+i*.25f,.05f,0,.22f,.1f,.3f,jackets[i*4+1]);break;
+            default:Box(spot,0,.1f,0,.42f,.2f,.3f,"dfe3e4");Sign(spot,"KEYS",0,.1f,-.16f,.1f,navy);break;
+        }
     }
     void Velvet(Transform t){
         for(int i=-5;i<=5;i++)for(int j=-4;j<=4;j++){

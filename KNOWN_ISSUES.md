@@ -1,10 +1,11 @@
-# Otwarte problemy · Pinebay 0.7.2
+# Otwarte problemy · Pinebay 0.8
 
-Numery odnoszą się do [głównej checklisty](QUALITY_ROADMAP.md).
+Numery odnoszą się do [głównej checklisty](QUALITY_ROADMAP.md). Pełna lista odłożonej pracy jest w [LATER.md](LATER.md).
 
-- **SH-019–024, 037–039**. Pickup jest kinematyczny. Próby zakleszczenia, wyjazdu, bramy, zaparkowanych aut i grzbietu drogi przeszły. Potrzeba przejazdu przez ruch uliczny przy różnych FPS i sprawdzenia holowania sterowanego przez gościa na dwóch komputerach.
-- **SH-029–033**. Przedmioty odbijają się od siebie w locie i od pojazdu. Paka nadal ma ograniczoną liczbę gniazd. Brakuje swobodnego piętrowania. Odkładanie wymaga dość płaskiego podłoża. Sprawdzić ściany na zboczach, reakcję przy dużym opóźnieniu, ustawienia po restarcie i pełną sesję na słabszym sprzęcie. Animacje drzwi dotyczą kabiny pickupa.
-- **SH-034, 041–059**. Nowe ulice i teren powstają z danych w Resources. Pinebay 2D wciąż edytuje starszą warstwę. W części wieżowców i nowych domach są tylko fasady. Brakuje kompletu chodników i rond. Ruch przecina kanał na dwóch głównych alejach. Nie ma jeszcze pełnej sieci pieszych i aut w nowych dzielnicach. Obrysy miasta na planie są orientacyjne. Sprawdzić wejścia, pobocza i podjazdy w jeździe z graczami. Wyznaczanie trasy nie uwzględnia ruchu ani zamknięć, podaje odległość w linii prostej.
-- **SH-060–069**. Stary syntetyczny silnik, kroki, kliknięcia i zderzenia pozostają w grze. Wszystkie dźwięki mają status **needs listening check**. Brakuje nagrań, grup miksera i efektów kontaktu kół.
-- **SH-070–083**. Zlecenia są liniowe. Zegarek poprawiony w 0.6 ($120 bez wyceny, 12% oryginałów za $2,400–4,800, 40% dni). Pełny balans wielu godzin nadal niezmierzony. Trzy stoiska i konkurent działają, pozostaje ocena cen i opłacalności długiego kursu do Glass Yard.
-- **SH-084–100**. Postacie mają ograniczone sylwetki. 0.7 przeniosło wszystkie ekrany, łącznie z telefonem i kasynem, na wspólny styl toon. Brak aplikacji Contacts, animacji postaci w rozmowie, zmiany klawiszy, wsparcia pada i układu dla ekranów innych niż 16:9 (IMGUI rozciąga płótno 1440 × 810). Współpraca działa lokalnie. Brakuje głosu, testu na dwóch komputerach i pełnej próby 30 minut z graczami.
+- **SH-019–024, 037–039**. Pickup jest kinematyczny z pionowym zawieszeniem. Na skrzyżowaniach zostaje czasem kolejka 2–3 aut. Ruch uliczny ignoruje światła, zaparkowane auta nie przesuwają się po uderzeniu, w ruchu nie ma radiowozów. Głowa kierowcy przebija dach pickupa.
+- **SH-029–033**. Głowy dwóch osób lekko się przenikają, gdy na siebie napierają. Paka ma ograniczoną liczbę gniazd.
+- **SH-034, 041–059**. Pinebay 2D nadal edytuje tylko starszą warstwę (2262 wpisy). Stoiska wyprzedaży są w środku za ciemne, plac startowy jest pusty. Zachodnie ulice czekają na wyposażenie.
+- **SH-060–069**. Wszystkie dźwięki są liczone w kodzie i mają status **needs listening check**. AudioChecks() nie był uruchomiony.
+- **SH-070–083**. Lokale z dochodem nie mają minigier. Balans wielu godzin i targowanie na wyprzedażach niezmierzone. Test latającego suma czasem nie trafia w gracza (losowa fizyka).
+- **SH-084–100**. Brak zmiany klawiszy i obsługi ekranów innych niż 16:9. Co-op do 4 osób działa w sieci lokalnej, bez internetu. Głos i krótkofalówka nie były sprawdzone na dwóch komputerach.
+- **Edytor**. Po ponownym uruchomieniu Unity wtyczka MCP nie wstaje sama. Trzeba uruchomić jej serwer z okna wtyczki.

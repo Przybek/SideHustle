@@ -51,20 +51,21 @@ public static class Goods {
     public TownState(){}
     public static TownState Fresh(){
         var s=new TownState();
-        s.StockYard();s.EnsureYardSales();
+        s.StockYard();s.EnsureYardSales();s.EnsureStreet();
         s.Log("Welcome to Pinebay",200);
         return s;
     }
     void Log(string reason,int amount){
+        if(amount>0)income+=amount;else spent-=amount;
         history.Insert(0,"D"+day+"    "+reason+"     "+(amount<0?"-":"+")+Goods.Cash(Math.Abs(amount)));
         if(history.Count>9)history.RemoveAt(9);
     }
     public static readonly Vector3[] Bins={new Vector3(19.8f,0,-21.5f),Yard+new Vector3(0,0,3),Yard+new Vector3(-6,0,-2),Yard+new Vector3(6,0,-6),Pier,new Vector3(280,0,96),new Vector3(360,0,-160),new Vector3(-120,0,-288),new Vector3(200,0,-224)};
-    public static readonly string[] BinNames={"Moving day","Salvage intake","Parts bin","Estate lot","Lost freight","Oak St. giveaway","Garage clearout","Ranger cabin","Camp lockers"};
+    public static readonly string[] BinNames={"Moving van","Recycling intake","Parts bin","Estate boxes","Lost freight","Oak Street curb","Garage clearout","Ranger cabin","Camp lockers"};
     // 12% originals at $2,400-4,800, the rest $35 replicas. Unverified sale pays $120, appraisal costs $150.
     public static int WatchGrade()=>UnityEngine.Random.value<.12f?UnityEngine.Random.Range(24,49)*100:35;
     public void StockYard(){
-        finds.RemoveAll(o=>o.source>0);
+        finds.RemoveAll(o=>o.source>0&&o.source!=Shelf);
         int[][] pools={new[]{0,1,12},new[]{4,5,7,10},new[]{9,15,1},new[]{2,11,16},new[]{6,15,17,14},new[]{3,12,4,10},new[]{9,5,7},new[]{13,11,8},new[]{2,3,14,6}};
         for(int i=0;i<Bins.Length;i++)for(int j=0;j<pools[i].Length;j++){
             int k=pools[i][j];
@@ -74,15 +75,16 @@ public static class Goods {
         }
     }
     public void Advance(float dt){
-        hour+=dt/32f;
+        hour+=dt/HourLength;
+        StreetTime(dt/HourLength);LifeTime(dt/HourLength);
         if(hour>=24){
-            hour-=24; day++;cratesToday=0;
+            hour-=24; day++;cratesToday=0;StreetMidnight();LifeMidnight();
             StockYard();EnsureYardSales();
             if(bank>=100){int interest=bank/100;bank+=interest;Log("Savings interest",interest);}
         }
         int period=day*48+Mathf.FloorToInt(hour*2);
         if(tick==period)return;
-        tick=period;
+        tick=period;StreetTick();LifeTick();
         int mover=UnityEngine.Random.Range(0,4);
         bool boom=UnityEngine.Random.value>.48f;
         news=new[]{"Phone launch","Housing permits","Port traffic","Watch exports"}[mover]+(boom?" beat forecasts.":" below expectations.");
@@ -102,8 +104,12 @@ public static class Goods {
     }
     public string Act(string op,int id,Vector3 actor,Vector3 pos,int rot=0){
         if(op!="take"&&op!="load"&&op!="unload"&&op!="loadall"&&op!="straps")actor.y=0;
-        pos.y=0;
+        var point=pos;pos.y=0;
         if(op=="errand")return Errand(id,actor);
+        var street=Street(op,id,actor,point);
+        street??=LifeAct(op,id,actor,point);
+        street??=PeopleAct(op,id,actor,point);
+        if(street!=null)return street;
         var o=finds.Find(q=>q.id==id);
         bool pawn=(actor-Pawn).magnitude<4.2f;
         int cost;
@@ -117,13 +123,13 @@ public static class Goods {
             case "sell":case "job":
                 if(!pawn||o==null||!(o.bag||(o.cargo&&InPawnZone)))return "Bring the item to the pawn counter";
                 if(op=="job" && o.kind!=job)return "No matching order";
-                cost=op=="job"?Reward:o.Price;
+                cost=op=="job"?Reward:Bid(o);
                 if(op=="job"){requests++;job=(job+1)%Goods.list.Length;if(job==8)job=9;
                     for(int i=0;i<Goods.list.Length&&!finds.Exists(x=>x.kind==job&&x!=o);i++){job=(job+1)%Goods.list.Length;if(job==8)job=9;}}
                 wallet+=cost;earnings+=cost;sold++;finds.Remove(o);Log(op=="job"?"Special order":"Pawn sale",cost);
                 return "Sold   /   +"+Goods.Cash(cost);
             case "verify":
-                if(!pawn||o==null||!(o.bag||(o.cargo&&InPawnZone))||!o.Watch||o.checkedOut)return "Visit Pine Pawn with a watch";
+                if(!pawn||o==null||!(o.bag||(o.cargo&&InPawnZone))||!o.Watch||o.checkedOut)return "Visit "+Names.Pawn+" with a watch";
                 if(wallet<150)return "Appraisal costs $150";
                 wallet-=150;Log("Appraisal",-150);o.checkedOut=true;return o.Info+"   /   "+Goods.Cash(o.Price);
             case "fix":
@@ -134,7 +140,7 @@ public static class Goods {
             case "lot":
                 if(owned||(actor-Lot).magnitude>4)return "Visit the FOR SALE sign";
                 if(wallet<LotPrice)return "Need $800 in cash";
-                owned=true;wallet-=LotPrice;Log("Lot 07",-LotPrice);return "Lot 07 is yours! Press B to build";
+                owned=true;wallet-=LotPrice;Log(Names.Lot,-LotPrice);return Names.Lot+" is yours! Press B to build";
             case "build":
                 if(id<0||id>=Goods.builds.Length)return "Invalid plan";
                 pos=Snap(pos);

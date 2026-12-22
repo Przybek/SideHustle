@@ -29,7 +29,7 @@ public partial class Harbor {
         }
         if(message==null)return;
         if(Driving)Toast(message);
-        foreach(var p in peers)if(p.ready&&(p.id==driver||p.id==passenger))
+        foreach(var p in peers)if(p.ready&&Seated(p.id))
             p.Send(new Packet{kind="note",text=message});
     }
 
@@ -148,21 +148,21 @@ public partial class Harbor {
     bool TowClear(ref Vector3 at,Quaternion facing){
         bool core=Region.Core(at.x,at.z);
         bool Surface(Vector3 p,out float height){
-            bool hit=Physics.Raycast(p+Vector3.up*.65f,Vector3.down,out var ground,1.3f,~0,QueryTriggerInteraction.Ignore);
+            bool hit=Physics.Raycast(p+Vector3.up*.65f,Vector3.down,out var ground,1.3f,Solid,QueryTriggerInteraction.Ignore);
             height=ground.point.y;
             return hit&&ground.normal.y>(core?.995f:.96f)&&!ground.rigidbody&&!(ground.collider is CharacterController);
         }
         if(!Surface(at,out float y))return false;
         at.y=y;
         // Clearance for mirrors, open doors, tailgate, and a short run out.
-        foreach(var c in Physics.OverlapBox(at+Vector3.up*1.35f,V(2.35f,1.32f,4.25f),facing,~0,QueryTriggerInteraction.Ignore))
+        foreach(var c in Physics.OverlapBox(at+Vector3.up*1.35f,V(2.35f,1.32f,4.25f),facing,Solid,QueryTriggerInteraction.Ignore))
             if(!city.Land(c))return false;
         for(int i=0;i<4;i++){
             var wheel=at+facing*V(i<2?-.997f:.997f,0,i%2==0?-1.461f:1.461f);
             if(!Surface(wheel,out float h)||Abs(h-y)>(core?.025f:.54f))return false;
         }
         // Crew, walkers and loose items can be visual-only objects.
-        foreach(var p in peers)if(p.ready&&p.id!=driver&&p.id!=passenger&&(p.player-at).sqrMagnitude<25)return false;
+        foreach(var p in peers)if(p.ready&&!Seated(p.id)&&(p.player-at).sqrMagnitude<25)return false;
         foreach(var npc in city.people)if(npc.gameObject.activeInHierarchy&&(npc.position-at).sqrMagnitude<25)return false;
         foreach(var item in state.finds)if(!item.bag&&!item.cargo&&item.source==0&&(item.pos-at).sqrMagnitude<12)return false;
         return true;

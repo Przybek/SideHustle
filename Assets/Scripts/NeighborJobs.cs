@@ -51,7 +51,7 @@ public partial class TownState {
         int index=id/3,leg=id%3;
         var r=Runs[index];
         if(RunPaid(index))return "Already paid today";
-        if(leg==0?activeRun!=0:RunIndex!=index||runLeg!=leg)return "Check QuickJob for the current stop";
+        if(leg==0?activeRun!=0:RunIndex!=index||runLeg!=leg)return "Check the Work app for the current stop";
         if(!(Vector3.Distance(actor,NeighborSites[r.Stop(leg)])<3.6f))return "Move closer to "+NeighborNames[r.Stop(leg)];
         if(leg==0){
             activeRun=index+1;
@@ -80,7 +80,7 @@ public partial class Scenery {
     Transform tourRig;
     public void NeighborCargo(TownState state){
         if(!tourRig&&state.AmpOnRoof){
-            tourRig=Group("Stage amp",V(0,2.097f,-.41f),0,pickup);
+            tourRig=Group("Stage amp",V(0,CabRoof+.12f,-.41f),0,pickup);
             Box(tourRig,0,.042f,0,1.63f,.083f,.72f,navy);
             var amp=ObjectModel(new Find{kind=7});
             amp.SetParent(tourRig,false);
@@ -101,12 +101,12 @@ public partial class Harbor {
     int pendingLeg=-1;
     float waitForCrew;
     string RemainingTime(){
-        int seconds=Mathf.Max(0,Mathf.CeilToInt(state.TipLeft*32));
+        int seconds=Mathf.Max(0,Mathf.CeilToInt(state.TipLeft*HourLength));
         return (seconds/60)+":"+(seconds%60).ToString("00");
     }
     string TipLabel(int index){
         var job=Runs[index];
-        if(state.RunIndex!=index)return "+"+Cash(job.tip)+" tip within "+(int)(job.hours*32)+" sec";
+        if(state.RunIndex!=index)return "+"+Cash(job.tip)+" tip within "+(int)(job.hours*HourLength)+" sec";
         if(state.TipLeft<=0)return "Base pay guaranteed";
         return "+"+Cash(job.tip)+" tip   /   "+RemainingTime()+" left";
     }
@@ -125,31 +125,31 @@ public partial class Harbor {
         markerName="Meet "+NeighborNames[next]+" / "+(state.TipLeft>0?RemainingTime():"base");
         marker=NeighborSites[next];
     }
-    // Gigs app: the three daily runs plus the Pine Pawn special order.
+    // Work app, second tab: the three daily runs plus the Pine Street Pawn special order.
     void GigsApp(float x,float y,float w){
         float sx=x+24,sw=w-48;
         D(sx,y-4,300,30,"Daily runs",20);
         float cx=sx+sw-150;
         Chip(ref cx,y-4,state.runsDelivered+" delivered",false,14,cCream2,false,false);
         for(int i=0;i<Runs.Length;i++){
-            float ry=y+36+i*108;
+            float ry=y+30+i*98;
             var job=Runs[i];
             bool active=state.RunIndex==i,paid=state.RunPaid(i);
             int site=active?state.NextNeighbor:job.start;
-            Slab(sx,ry,sw,96,active?"ffffff":cPaper,16,3,active?5:3);
-            Round(sx+10,ry+12,7,72,paid?"c9bfae":active?cLeaf:cSun,4);
+            Slab(sx,ry,sw,87,active?"ffffff":cPaper,16,3,active?5:3);
+            Round(sx+10,ry+12,7,62,paid?"c9bfae":active?cLeaf:cSun,4);
             D(sx+30,ry+6,sw-180,32,job.title,21,paid?cMuted:cLine);
             D(sx+sw-150,ry+6,136,32,paid?"Paid":Cash(job.fee),22,paid?cMuted:cLeafDk,2);
             B(sx+30,ry+36,sw-60,22,job.Route.Replace("   /   "," → "),14,cMuted);
             B(sx+30,ry+60,sw-230,26,paid?"Back tomorrow":TipLabel(i).Replace("   /   ","  ·  "),13,active?cBerry:"4a4050");
             if(!paid&&(active||state.activeRun==0)){
-                if(ToonBtn(sx+sw-182,ry+52,166,34,(active?"Next: ":"Find ")+NeighborNames[site],active?cLeaf:cSun,15))TrackNeighbor(site);
+                if(ToonBtn(sx+sw-182,ry+46,166,34,(active?"Next: ":"Find ")+NeighborNames[site],active?cLeaf:cSun,15))TrackNeighbor(site);
             }else if(!paid)Note(sx+sw-200,ry+58,184,"finish current run",13,cMuted,-2,2);
         }
-        float oy=y+36+Runs.Length*108+6;
+        float oy=y+30+Runs.Length*98+4;
         Slab(sx,oy,sw,108,cPaper,16,3,3);
         Round(sx+12,oy+12,84,84,cLine,13);Round(sx+15,oy+15,78,78,cTile,10);Icon(sx+18,oy+18,72,state.job);
-        B(sx+110,oy+8,260,22,"Pine Pawn special order  ·  "+state.requests+" filled",13,cMuted);
+        B(sx+110,oy+8,sw-124,22,Names.Pawn+" special order  ·  "+state.requests+" filled",13,cMuted);
         D(sx+110,oy+28,sw-240,32,Title(new Find{kind=state.job}),21);
         D(sx+sw-140,oy+28,126,32,Cash(state.Reward),22,cLeafDk,2);
         var order=state.finds.Where(o=>o.kind==state.job).OrderByDescending(o=>o.bag||o.cargo).ThenBy(o=>Distance(o.pos)).FirstOrDefault();
@@ -159,8 +159,9 @@ public partial class Harbor {
             string spot=order.source>0?BinNames[order.source-1]:"Dropped gear";
             if(ToonBtn(sx+110,oy+62,200,34,"Lead: "+spot,cSun,14))Track(spot,order.pos);
         }
-        if(ToonBtn(sx+sw-140,oy+62,124,34,"Pine Pawn",cCream,14))Track("Pine Pawn",Pawn);
+        if(ToonBtn(sx+sw-140,oy+62,124,34,"Mark shop",cCream,14))Track(Names.Pawn,Pawn);
     }
+    int jobSaid=-1;
     void NeighborDialog(){
         int site=selected;
         bool running=state.activeRun>0;
@@ -175,21 +176,21 @@ public partial class Harbor {
         bool paid=state.RunPaid(index),right=site==stop;
         bool needsTruck=running&&index==1;
         bool park=needsTruck&&right&&!state.TruckAtStop;
-        string quote=leg==0?job.offer:leg==1?job.pickup:job.delivery;
-        if(!right){
-            string smallTalk=site switch {
-                1=>"Careful with those peaches. They bruise if you look at them funny.",
-                2=>"The tide brought in half a delivery van this morning.",
-                3=>"That sound? Loose belt. At least I hope it's a loose belt.",
-                _=>"Hey, good to see you."
-            };
-            quote=smallTalk+" "+NeighborNames[stop]+(running?" is waiting for you. I'll mark the spot.":" could use a hand with a delivery. Want directions?");
+        // They greet you as themselves, then get to the job. The job line changes when a leg is finished.
+        bool fresh=talkFrame!=openedFrame&&!keepTalk;
+        Meet(700+site);
+        int now=site*1000+index*100+leg*10+(paid?2:running?1:0);
+        if(fresh||now!=jobSaid){
+            jobSaid=now;
+            string news=paid?"That's it for today. Come back tomorrow and there'll be more to carry."
+                :!right?NeighborNames[stop]+(running?" is waiting for you. I'll mark the spot.":" could use a hand with a delivery. Want directions?")
+                :leg==0?job.offer:leg==1?job.pickup:job.delivery;
+            Speak(fresh&&quote.Length+news.Length<250?quote+" "+news:news);
         }
-        if(paid)quote="That's a wrap for today. Come back tomorrow and we'll put you to work again.";
-        Dialogue(NeighborNames[site],Borough.Area(NeighborSites[site])+"  ·  "+(running?"Crew delivery":"Neighborhood jobs"),quote);
-        InfoCard(running?"CURRENT GIG":"GIG OFFER",cSky);
+        Dialogue(who.name,Borough.Area(NeighborSites[site])+"  ·  "+(running?"Crew delivery":who.role),quote);
+        InfoCard(running?"CURRENT JOB":"JOB OFFER",cSky);
         float ox=884,oy=InfoTop();
-        Round(ox+22,oy+24,92,92,cLine,15);Round(ox+25,oy+27,86,86,cTile,12);Icon(ox+28,oy+30,80,-1);
+        Round(ox+22,oy+24,92,92,cLine,15);JobPicture(ox+25,oy+27,86,JobKey(index,leg));
         D(ox+130,oy+20,220,36,job.title,26,paid?cMuted:cLine);
         D(ox+330,oy+20,124,36,paid?"Paid":Cash(job.fee),28,paid?cMuted:cLeafDk,2);
         B(ox+130,oy+56,320,22,job.Route.Replace("   /   "," → "),15,cMuted);
@@ -197,6 +198,7 @@ public partial class Harbor {
         B(ox+130,oy+80,320,22,legText,14,"4a4050");
         if(!paid)Note(ox+24,oy+130,420,park?"park the pickup within 25 m":TipLabel(index).Replace("   /   ","  ·  "),16,park?cBerry:cLeafDk,-2);
         if(!paid&&running&&state.TipLeft>0)Meter(ox+24,oy+164,428,12,state.TipLeft/job.hours,cSun);
+        if(chatMode==1){if(TalkChoices("About that job")){chatMode=0;jobSaid=-1;}return;}
         if(!paid){
             string label=park?"Find pickup":!right?"Find "+NeighborNames[stop]:leg==0?"Take the job":leg==1?(needsTruck?"Load stage amp":"Collect "+job.parcel.ToLower()):"Deliver";
             string pay=right&&!park&&leg==2?Cash(job.fee+(state.TipLeft>0?job.tip:0)):right&&!park&&leg==0?Cash(job.fee):"";
@@ -207,12 +209,13 @@ public partial class Harbor {
                     Request("errand",index*3+leg);
                     pendingLeg=leg;waitForCrew=Time.unscaledTime+2;
                     if(leg<2)TrackNeighbor(job.Stop(leg+1));
-                    else {if(markerName.StartsWith("Meet "))markerName="";ScreenPage("");}
+                    else {if(markerName.StartsWith("Meet "))markerName="";Farewell();}
                 }
             }
         }
-        if(Choice("Open Gigs")){ScreenPage("jobs");}
-        if(Choice("See you"))ScreenPage("");
+        if(Choice("Talk to "+who.name)){chatMode=1;Speak(Next("talk"));}
+        if(Choice("Open the Work app"))ScreenPage("jobs");
+        if(Choice("See you"))Farewell();
     }
     void NeighborChecks(){
         var s=TownState.Fresh();
@@ -231,11 +234,11 @@ public partial class Harbor {
         Must(!s.AmpOnRoof&&s.NextNeighbor==2,"no remote loading");
         s.truck=NeighborSites[2];At(4,2);
         Must(s.AmpOnRoof&&s.NextNeighbor==4,"stage amp loaded");
-        s.Advance(32*5);s.truck=NeighborSites[4];At(5,4);
+        s.Advance(HourLength*5);s.truck=NeighborSites[4];At(5,4);
         Must(!s.AmpOnRoof&&s.wallet==initial+475,"late delivery still pays base");
         At(6,5);At(7,1);At(8,0);
         Must(s.runsDelivered==3&&s.wallet==initial+620,"all three deliveries");
-        s.Advance(32*11);At(0,0);
+        s.Advance(HourLength*11);At(0,0);
         Must(s.day==2&&s.NextNeighbor==1,"errands refresh at midnight");
     }
 }

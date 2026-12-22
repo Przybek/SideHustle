@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
@@ -24,7 +24,7 @@ public partial class TownState {
         wager=0;return result;
     }
     string Casino(string op,int stake,Vector3 actor){
-        if(Vector3.Distance(actor,Table)>4.95f || actor.z<Table.z-4.4f)return "Step inside Lucky Gull";
+        if(Vector3.Distance(actor,Table)>4.95f || actor.z<Table.z-4.4f)return "Step inside "+Names.Casino;
         if(op=="spin"||op=="deal"){
             if(stake!=10&&stake!=25&&stake!=50)return "Invalid bet";
             if(stake>wallet)return "Insufficient cash";

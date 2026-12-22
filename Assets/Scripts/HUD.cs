@@ -11,8 +11,8 @@ public partial class Harbor {
     Font titleFont,bodyFont;
     const string dark="1d2330",dark2="343c4a",foam="fff8e4",mint="83dbb2",yellow="ffbc39",sub="c5c6c7",coral="ff9068";
     string[] locals={"Maya","Al","Jules","Terry","Jo","Lou","Oscar"};
-    string[] tips={"Auremont watches turn up at the ranger cabin. Most are fakes, though.","Repair tools at a workbench before selling them.","Over at Pine Pawn, check the special order first.","New finds wash up by the pier every morning.","A storage shed doubles your bag space.","Put cash in Vault to earn 1% at midnight.","The view from the pier is worth the walk."};
-    string[] pages={"bank","market","map","jobs","land","guide","flippr","texts"};
+    string[] tips={"Gold watches turn up at the ranger cabin. Most of them are copies.","Repair tools at a workbench before you sell them.",Names.Pawn+" pays extra for one item every day. Check the order first.","New finds wash up by the pier every morning.","A storage shed on your lot doubles the bag space.","Money in Pinebay Savings earns 1% at midnight.","Two people carry a fridge three times faster than one.","Plants stall when the soil is dry. Water lasts about seven hours.","Shopkeepers who like you take 10% off. The others add it."};
+    string[] pages={"bank","market","map","jobs","land","guide","flippr","texts","contacts","goals","news"};
     GUIStyle textStyle;
     void LoadUI(){
         MakeAtlas();
@@ -49,6 +49,7 @@ public partial class Harbor {
         return ToonBtn(x,y,w,h,s,fill,size+1);
     }
     void OnGUI(){
+        if(hush)return;
         if(textStyle==null)textStyle=new GUIStyle(GUI.skin.label){padding=new RectOffset(0,0,0,0),richText=false};
         GUI.matrix=Matrix4x4.Scale(V(Screen.width/1440f,Screen.height/810f,1));
         string drawn=page;
@@ -64,14 +65,17 @@ public partial class Harbor {
         if(grabbing&&MenuPage(drawn))return;
         if(drawn==""||drawn=="build")Hud();
         else if(drawn=="pause")PauseMenu();
+        else if(drawn=="keys")KeysPage();
+        else if(drawn=="creator")CreatorPage();
+        else if(drawn=="haggle")HagglePage();
         else if(drawn=="controls")ComfortMenu();
         else if(drawn=="chat"||drawn=="neighbor"||drawn=="store"||drawn=="lot")Other();
         else if(drawn=="search"||drawn=="bed"||drawn=="pawn"||drawn=="bench"||drawn=="bag")Stash();
         else if(drawn=="map")MapApp();
         else if(drawn=="phone"||IsApp(drawn))PhoneHub();
         else if(drawn=="slots"||drawn=="blackjack")CasinoUI();
-        else Other();
-        Notice();
+        else if(!StreetPage(drawn))Other();
+        Notice();DreamView();
     }
     bool Sticker(float x,float y,float w,string s,string color){
         var r=new Rect(x,y,w,63);
@@ -92,7 +96,7 @@ public partial class Harbor {
         GUI.matrix=saved;
         if(Btn(1041,735,172,46,"Settings",false))ScreenPage("controls");
         if(Btn(1225,735,158,46,"Credits",false))ScreenPage("credits");
-        T(55,750,570,34,"PINEBAY    •    0.7",18,foam,true);
+        T(55,750,570,34,"PINEBAY    •    0.8",18,foam,true);
     }
     void Lan(){
         Slab(58,90,565,627,cCream,30,4,8);
@@ -120,29 +124,19 @@ public partial class Harbor {
         T(x,y,w,h,s,size,col,true,align);
     }
     void Hud(){
+        Bubbles();
         NeighborWaypoint();
         if(markerName=="Pickup")marker=state.truck;
         if(markerName!=""&&Distance(marker)<(markerName=="Pickup"?3.2f:2))markerName="";
         Mini();
-        CashSticker(1412,20,30,false);
+        CashSticker(1412,20,30,false);StreetHud();
         if(Online){
             string tag=client?"Crew  ·  guest":"Host  "+address+"   PIN "+code;
             float tw=Wd(tag,15,roundFont)+36;
             Slab(24,22,tw,34,cTeal,17,3,4);Txt(24,22,tw,34,tag,15,cLine,roundFont,1,false);
         }
         if(Driving){
-            Slab(1186,660,226,124,cCream,22,3.5f,6);
-            string gearText=Riding?"PAX":speed<-.12f?"R":Mathf.Abs(speed)<.1f?"P":"D";
-            Dot(1222,700,40,cSun,3);D(1202,680,40,40,gearText,gearText.Length>1?13:19,cLine,1);
-            D(1246,662,104,70,Mathf.RoundToInt(Mathf.Abs(speed)*2.237f).ToString("00"),52,cLine,2);
-            D(1354,690,54,30,"MPH",16,cMuted);
-            for(int j=0;j<16;j++)Round(1204+j*12.4f,738,9,8,j<Mathf.Abs(speed)*1.04f?(j>12?cBerry:cSun):"e3d6bb",3);
-            B(1204,752,120,24,"Bed  "+state.CargoCount+" / "+state.CargoMax,14,cMuted);
-            D(1290,752,104,24,Cash(state.CargoValue),15,cLeafDk,2);
-            if(Mathf.Abs(speed)<1){
-                string parked=Riding?"Leave passenger seat":state.InPawnZone?"Park at Pine Pawn":"Leave pickup";
-                Prompt("F",parked,null);
-            }else if(state.InPawnZone&&!Riding)Prompt("Space","Brake for Pine Pawn",null);
+            DashHud();
             return;
         }
         if(state.BagCount>0){
@@ -208,7 +202,7 @@ public partial class Harbor {
     void CasinoUI(){
         bool slots=page=="slots",playing=state.wager>0;
         bool spinning=spinUntil>Time.unscaledTime;
-        Panel("Lucky Gull  ·  "+(slots?"Slots":"Blackjack"),"Crew cash  "+Cash(state.wallet)+"   ·   Game currency only. Nobody wins here. Well, the gull.");
+        Panel(Names.Casino+"  ·  "+(slots?"Slots":"Blackjack"),"Crew cash  "+Cash(state.wallet)+"   ·   Game money only");
         Slab(280,242,879,291,slots?"4a2a48":"1f5a4f",18,3.5f,5);
         if(slots){
             string[] glyphs={"7","GULL","BAR","STAR","GEM","ACE","SUN"};

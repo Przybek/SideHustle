@@ -1,13 +1,31 @@
-# Następna sesja · 0.7.2
+# Następna sesja · 0.8
 
-**Bieżąca wersja** ma mapę 1600 × 1280 m, trójwymiarowy teren, cztery mosty, dwa nowe skupiska wieżowców, 83 domy przy zakrętach i trzy wyprzedaże. Zachowano format v3. Uruchom `../SideHustle-0.7.2-Windows/Side Hustle.exe` lub wypakuj `../Side-Hustle-0.7.2-Win64.zip`. W LAN obaj gracze muszą mieć 0.7.2. Zobacz [plan](Pinebay-Plan.png) i [sterowanie](PLAY.txt).
+**Zacznij od [LATER.md](LATER.md).** Tam jest odłożona praca, miejsce na nowe uwagi właściciela i scenariusz testu z ludźmi. Potem [QUALITY_ROADMAP.md](QUALITY_ROADMAP.md) (numery SH-001–100 są stałe), [QA_REPORT.md](QA_REPORT.md), [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Projekt całej gry opisuje [SIDE_HUSTLES.md](SIDE_HUSTLES.md).
 
-**0.7 UI według makiet właściciela:** zestaw komponentów w Assets/Scripts/Toon.cs (paleta, Slab, ToonBtn, Chip, Tile, KeyBar, Header z zakładkami, naklejka gotówki, rozmyte tło). Telefon i aplikacje w PhoneUI.cs, plecak i ekrany wymiany (Stash) w Counter.cs, dialogi i pauza w StreetUI.cs, Gigs w NeighborJobs.cs, mapa w Atlas.cs, ustawienia i Credits w Comfort.cs. Fonty Rubik (Display/Rounded) mają usunięty kerning, bo Unity go psuło. Nie podmieniaj ich na oryginały. Klawisze hubu: Tab telefon, I plecak, M mapa, J zlecenia, L dziennik. Licencje trafiają do Licenses/. Następne kroki UI: test klawiatury i myszy na żywo, Contacts, reakcje NPC w rozmowie, zmiana klawiszy, proporcje inne niż 16:9.
+## Gdzie co jest
 
-**Zacznij od [QUALITY_ROADMAP.md](QUALITY_ROADMAP.md).** Zachowuj stałe numery SH-001–100. Odhaczaj wyłącznie zakończone zadania po sprawdzeniu dowodu. Częściowe oznaczaj W TOKU. Przelicz podsumowanie i aktualizuj [QA](QA_REPORT.md) oraz [problemy](KNOWN_ISSUES.md) przy każdym etapie.
+| Temat | Pliki w Assets/Scripts |
+|---|---|
+| Chód, ragdoll, zderzenia ciał | Gait, Ragdoll, Contact, Resident, Crew, CrewSeats |
+| Auta, zawieszenie, ruch uliczny | Handling, Chassis, CarMesh, Traffic, Streets, Dash |
+| Broń, używki, uprawa, policja, zwierzyna | StreetPlay, StreetPages, Hustle, Police, Wildlife |
+| Doba, sen, nieruchomości, cele | Life, Nights, Homestead, Sites, Places |
+| Ciężkie rzeczy i przeprowadzki | HeavyPlay, Showroom, JobPictures |
+| Wędkarstwo i wykrywacz | Fishing, HobbyChecks |
+| Postacie, kreator, rozmowy, targowanie | Look, Cast*, Creator, Talk, TalkCamera, Haggle, Names |
+| Dźwięk liczony w kodzie, radio, głos | Synth*, Sfx, Studio, Radio, Voice, VoiceCode |
+| Teren, trawa, drzewa, woda, światło | Turf, Meadow, Flora, Groves, Sea, Lighting + shadery w Resources |
 
-1. Sprawdź Git, Unity MCP i aktywną scenę. Baza sprzed 0.7.2 to 7a8d09f. [Pinebay 2D](EDITOR_2D.md) zarządza 2262 starszymi wpisami, w tym 12 z Depot.json i krzewem przesuniętym ręcznie. Zachowaj je. Dane regionu generuje Tools/PlanPinebay.py. Instrukcja jest w [README](README.md).
-2. Uruchom kopię poprzedniego buildu z --playtest w nowym katalogu. Zachowaj ../Playtest072/p6.log (259 PASS) oraz server.log i guest.log (po 12 PASS na jednej maszynie). Obejrzyj oak-bend, ridge, timber, bridge, yard2 i route-east.
-3. **SH-042–046.** Przejedź od wyprzedaży Rosy przez czerwony most do Glass Yard, dalej na Crown Hill i przez południową przeprawę na Timber Pass. Sprawdź pobocza, łączenie chodników i opłacalność przejazdu. Rozszerz trasy ruchu poza dwie aleje. Ogranicz powtórzenia fasad i dodaj funkcje budynkom na wschodzie. Sprawdź krawędź mgły i zachowanie planu po zmianie w edytorze 2D.
-4. **SH-029, 032–033, 037–039, 072, 077.** Porównaj ruch ręki i zderzenia przy różnych FPS podczas prawdziwej jazdy. Sprawdź przekazanie przedmiotu i holowanie przez gościa na dwóch komputerach. Porównaj ceny, wybory kupującego oraz zysk po dłuższej sesji. Zbadaj suwaki po restarcie na odrębnym profilu. Warstwę wizualną UI prowadzi Claude.
-5. Potrzebne są nagrania silnika, kontaktu, kroków i otoczenia. [Inwentarz](ASSET_INVENTORY.md) zawiera priorytety. Nie pobieraj ponownie już dostępnych modeli. Plików gry i katalogu MODELE Z NETA nie dodawaj do repozytorium jako luźnych paczek.
+## Zasady, które łatwo złamać
+
+- Układ autorski ma 2262 wpisy. Nie dodawaj ani nie usuwaj wywołań Random w istniejącej generacji, bo przesuniesz całe miasto.
+- Zapis to nadal format v3 (`pinebay-v3.json`). Nowe pola muszą działać z zerową wartością ze starego zapisu.
+- Wszystko idzie przez hosta: Request → ApplyAction, zdarzenia przez Share → Happen. Sprawdzaj hosta i gościa.
+- Nazwy miejsc bierz z Names.cs i StoreNames. Bez żartobliwych szyldów.
+- Kroje Rubik mają celowo usunięty kerning. Nie podmieniaj ich.
+- Plików gry i katalogu MODELE Z NETA nie dodawaj do repozytorium jako luźnych paczek.
+
+## Testy
+
+`Side Hustle.exe --playtest` to pełny przebieg solo. Pojedyncze części: `--playtest --only=rules|walk|bump|body|heavy|law|pages|cars|hobby|people`. Kod wyjścia 3 oznacza nieudaną kontrolę, 4 wyjątek. Co-op na jednym komputerze: `--playtest --local-server` i `--playtest --local-guest`. Zrzuty trafiają do `../Playtest08/`.
+Build robi `MakeTown.Build` (folder `../SideHustle-0.8-Windows`), kopię testową `MakeTown.BuildTest`.

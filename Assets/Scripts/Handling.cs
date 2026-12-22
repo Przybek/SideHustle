@@ -33,9 +33,14 @@ public partial class Harbor {
         Aim();
         if(Input.GetKeyDown(KeyCode.G)&&action=="bed"){Request("loadall");return;}
         if(Input.GetKeyDown(KeyCode.R)&&action=="bed"){Request("straps");return;}
+        if(Input.GetKeyDown(KeyCode.T)&&action=="bed"&&state.HeavyCargo>0){Request("unheave",0,pos);return;}
+        if(action=="sale-item"&&viewingOffer==target&&Input.GetKeyDown(KeyCode.T)){OpenHaggle(1,target);return;}
+        if(StreetKeys())return;
+        PryTick(Time.deltaTime);
         if(Input.GetKeyDown(KeyCode.E)){Interact();return;}
-        if(!hands||holstered||held!=winding)winding=-1;
-        if(!hands||holstered)return;
+        bool free=hands&&!holstered&&tool==0&&Hauling==null&&carrying<0;
+        if(!free||held!=winding)winding=-1;
+        if(!free)return;
         if(!gearHintShown&&Time.unscaledTime>=toastUntil){
             gearHintShown=true;
             Toast("RMB  Inspect     /     LMB  Place     /     Hold LMB  Throw");
@@ -58,8 +63,13 @@ public partial class Harbor {
     // item between bag, air, ground and truck or commit a sale.
     string ApplyAction(string op,int id,Vector3 actor,Vector3 point,int rot,int who){
         if(op=="yardsale")return BuyYardItem(id,actor,who);
+        if(op=="haggle"&&Mathf.RoundToInt(point.y)==1&&!AtTable(Mathf.RoundToInt(point.z),actor,who))return "Step up to the sale table";
+        if((op=="heave"||op=="unheave")&&driver>=0)return "Park and leave the pickup first";
+        if(op=="shop"&&id==0&&Near(actor,TownState.Desks[3],3.2f))op="rest";
+        string core=CoreAction(op,id,actor,point,who);
+        if(core!=null)return core;
         if(op=="throw"||op=="place"||op=="drop"){
-            if(who==driver||who==passenger)return "Step out of the pickup first";
+            if(Seated(who))return "Step out of the pickup first";
             Find item=state.finds.Find(t=>t.id==id);
             if(item==null||!item.bag)return "Item no longer in the bag";
             if(op=="drop")point=Vector3.ProjectOnPlane(point-actor,Vector3.up).normalized;
@@ -102,7 +112,7 @@ public partial class Harbor {
         if(op=="take"){
             var o=state.finds.Find(f=>f.id==id);
             if(o!=null&&o.source==0&&!o.bag&&!o.cargo&&
-               (o.airborne||Physics.Linecast(actor+Vector3.up*1.59f,ItemCenter(o),~0,QueryTriggerInteraction.Ignore)))
+               (o.airborne||Physics.Linecast(actor+Vector3.up*1.59f,ItemCenter(o),Solid,QueryTriggerInteraction.Ignore)))
                 return "Move closer to the item";
         }
         if(op=="remove"){
@@ -139,7 +149,7 @@ public partial class Harbor {
     readonly Collider[] itemOverlaps=new Collider[24];
     readonly RaycastHit[] itemHits=new RaycastHit[24];
     bool ClearItem(Vector3 center,Bounds shape,Quaternion rotation){
-        int count=Physics.OverlapBoxNonAlloc(center,shape.extents,itemOverlaps,rotation,~0,QueryTriggerInteraction.Ignore);
+        int count=Physics.OverlapBoxNonAlloc(center,shape.extents,itemOverlaps,rotation,Solid,QueryTriggerInteraction.Ignore);
         for(int i=0;i<count;i++)if(!(itemOverlaps[i] is CharacterController))return false;
         return true;
     }
@@ -148,7 +158,7 @@ public partial class Harbor {
         float len=move.magnitude;
         if(len<.00001f)return false;
         Vector3 dir=move/len;
-        int n=Physics.BoxCastNonAlloc(center,shape.extents,dir,itemHits,angle,len+.002f,~0,QueryTriggerInteraction.Ignore);
+        int n=Physics.BoxCastNonAlloc(center,shape.extents,dir,itemHits,angle,len+.002f,Solid,QueryTriggerInteraction.Ignore);
         for(int i=0;i<n;i++){
             RaycastHit h=itemHits[i];
             if(h.collider is CharacterController||Vector3.Dot(h.normal,dir)>=-.001f||skipTraffic&&TrafficSurface(h.transform))continue;
@@ -171,27 +181,27 @@ public partial class Harbor {
         return V(Abs(width.x)+Abs(depth.x),size.y,Abs(width.z)+Abs(depth.z));
     }
     string PlaceFromHand(Find item,Bounds b,Vector3 eye,Vector3 dir,Quaternion angle,float face){
-        bool hit=Physics.Raycast(eye,dir,out var h,2.75f,~0,QueryTriggerInteraction.Ignore);
+        bool hit=Physics.Raycast(eye,dir,out var h,2.75f,Solid,QueryTriggerInteraction.Ignore);
         if(hit&&h.transform.IsChildOf(city.pickup)){
             if(!OverBed(h.point)||driver>=0)return "Aim at the open truck bed";
             return state.Business("load",item.id,eye-Vector3.up*1.59f);
         }
         if(!hit){
             var flat=Vector3.ProjectOnPlane(dir,Vector3.up).normalized;
-            if(!Physics.Raycast(eye+flat*1.28f,Vector3.down,out h,2.12f,~0,QueryTriggerInteraction.Ignore))
+            if(!Physics.Raycast(eye+flat*1.28f,Vector3.down,out h,2.12f,Solid,QueryTriggerInteraction.Ignore))
                 return "Aim at a flat surface";
         }
         if(h.normal.y<.97f||h.transform.IsChildOf(city.pickup)||MovingSupport(h.transform))return "Aim at a flat surface";
         var center=h.point+Vector3.up*(b.extents.y+.009f);
         var pivot=center-angle*b.center;
         if(!Region.Inside(pivot,1.1f)||Region.Void(pivot.x,pivot.z)||!ClearItem(center,b,angle)||
-           Physics.Linecast(eye,center,~0,QueryTriggerInteraction.Ignore)||Occupied(item,center,b,angle)||
+           Physics.Linecast(eye,center,Solid,QueryTriggerInteraction.Ignore)||Occupied(item,center,b,angle)||
            (SweepItem(eye,b,angle,center-eye,out var path)&&path.collider!=h.collider))
             return "Find a clear spot";
         // Require support on both sides of the base. A thin rail is not a shelf.
         for(int i=-1;i<=1;i+=2)for(int j=-1;j<=1;j+=2){
             Vector3 foot=h.point+angle*V(i*b.extents.x*.62f,.055f,j*b.extents.z*.62f);
-            if(!Physics.Raycast(foot,Vector3.down,.11f,~0,QueryTriggerInteraction.Ignore))return "Move it away from the edge";
+            if(!Physics.Raycast(foot,Vector3.down,.11f,Solid,QueryTriggerInteraction.Ignore))return "Move it away from the edge";
         }
         item.pos=pivot;item.facing=face;item.bag=false;item.positioned=true;
         item.motion=Vector3.zero;item.airborne=false;
@@ -331,10 +341,10 @@ public partial class Harbor {
         }
         if(n.y>.65f&&rebound<.72f){
             if(truck||MovingSupport(hit.surface)||Occupied(f,a.Center,a.shape,a.rotation)||f.pos.y>Region.Ground(f.pos.x,f.pos.z)+2.65f||
-               !Physics.Raycast(a.Center,Vector3.down,a.shape.extents.y+.13f,~0,QueryTriggerInteraction.Ignore))
+               !Physics.Raycast(a.Center,Vector3.down,a.shape.extents.y+.13f,Solid,QueryTriggerInteraction.Ignore))
                 ResolveLanding(f,a.shape,a.rotation);
             f.motion=Vector3.zero;f.airborne=false;
-            if(Distance(f.pos)<18)impact.PlayOneShot(scrub,.14f+.2f*Clamp01(Mass(f)/15));
+            DropSound(f,closing);
             return true;
         }
         return wasFlying!=f.airborne;
@@ -355,8 +365,8 @@ public partial class Harbor {
             bool nearby=false;
             foreach(var obj in looseGear)if((obj.Center-car.position).sqrMagnitude<100){nearby=true;break;}
             if(!nearby||!car.TryGetComponent<BoxCollider>(out var hull))continue;
-            // Traffic moves along world X, once per frame, capped at 75 ms.
-            var velocity=Vector3.right*(pace[i]*Travel(i)*Min(1,.075f/remaining));
+            // Traffic moves once per frame, capped at 75 ms.
+            var velocity=CarVelocity(i)*Min(1,.075f/remaining);
             roadBodies.Add(new GearBody(null,hull.bounds,Quaternion.identity,car,velocity));
         }
         bool changed=false;
@@ -409,7 +419,7 @@ public partial class Harbor {
             var from=basePoint+V(Cos(i*2.4f)*r,0,Sin(i*2.4f)*r);
             from.y=Region.Ground(from.x,from.z)+2.5f;
             if(!Region.Inside(from,1.1f)||Region.Void(from.x,from.z)||
-               !Physics.Raycast(from,Vector3.down,out var hit,3.8f,~0,QueryTriggerInteraction.Ignore)||
+               !Physics.Raycast(from,Vector3.down,out var hit,3.8f,Solid,QueryTriggerInteraction.Ignore)||
                hit.normal.y<.95f||hit.transform.IsChildOf(city.pickup)||MovingSupport(hit.transform))continue;
             var c=hit.point+Vector3.up*(b.extents.y+.01f);
             if(!ClearItem(c,b,q)||Occupied(item,c,b,q))continue;
@@ -417,6 +427,6 @@ public partial class Harbor {
             return;
         }
         if(state.BagCount<state.Capacity){item.bag=true;Toast("No safe landing. Returned to your bag.");}
-        else {item.source=1;item.pos=TownState.Bins[0];Toast("No safe landing. Collect at Moving day.");}
+        else {item.source=1;item.pos=TownState.Bins[0];Toast("No safe landing. It's waiting at the "+TownState.BinNames[0].ToLowerInvariant()+".");}
     }
 }

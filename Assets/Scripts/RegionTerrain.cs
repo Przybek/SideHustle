@@ -25,9 +25,8 @@ public partial class Scenery {
             float a=Region.West+4*(x0+x),b=Region.South+4*(z0+z);
             points[k]=V(a,Region.Node(x0+x,z0+z),b);
             uv[k]=new Vector2(7,0);
-            float variation=PerlinNoise((a+501)/34,(b+721)/34);
             bool urban=(a>550&&a<889&&b> -265&&b<425)||(a> -328&&a<409&&b>=340&&b<551);
-            var baseColor=urban?C("aeaba2"):Color.Lerp(C("638553"),C("a4b765"),variation);
+            var baseColor=urban?C("aeaba2"):Sward(a,b);
             if(Abs(a-Region.Channel(b))<37)baseColor=C("96816b");
             colours[k]=baseColor;
         }
@@ -42,16 +41,10 @@ public partial class Scenery {
     void RegionalTree(float x,float z,float size,bool fir){
         float y=Region.Ground(x,z);
         var trunk=V(x,y-.22f,z);
-        m.Ring(trunk,3.8f*size,.29f*size,.15f*size,"765141",6);
         m.Solid(trunk+Vector3.up*1.72f*size,V(.48f,3.42f,.48f)*size);
-        string col=fir?Choose("357252","34664d","255746","42805c"):Choose("779638","77a743","629546","c78037");
-        if(fir){
-            m.Ring(trunk+Vector3.up*size*1.42f,4.7f*size,2.1f*size,.23f*size,col,8);
-            m.Ring(trunk+Vector3.up*size*3.4f,4.5f*size,1.52f*size,.028f,col,7);
-        }else{
-            m.Ring(trunk+Vector3.up*size*2.35f,1.58f*size,.73f*size,2.37f*size,col,7);
-            m.Ring(trunk+Vector3.up*size*3.93f,2.79f*size,2.37f*size,.38f*size,col,7);
-        }
+        // The colour roll stays: the rest of the region is laid out from the same sequence.
+        if(fir)Choose("357252","34664d","255746","42805c");else Choose("779638","77a743","629546","c78037");
+        PlantTree(x,y-.08f,z,(fir?7.6f:6.4f)*size,fir,z< -190||x>940||z>561,fir?9:4.2f*Max(1,size));
     }
     void Woodlot(int x,int z){
         m.Begin(Group("Grove "+x+" / "+z,Vector3.zero),townMat);
@@ -66,19 +59,17 @@ public partial class Scenery {
             if(!woods&&j%2!=0)continue;
             if(j%6==0){
                 float size=Random.Range(.64f,1.8f);
-                m.Ring(V(a,Region.Ground(a,b)-.21f,b),size*.87f,size,.42f*size,"817864",7);
+                Grow(flora.rocks[FloorToInt(Rnd(a,b,5)*4)],V(a,Region.Ground(a,b)-.16f*size,b),Rnd(a,b,6)*360,Vector3.one*size*1.12f);
                 m.Solid(V(a,Region.Ground(a,b)+size*.26f,b),V(size*1.26f,size*.56f,size*1.26f));
             }else{
                 float size=Random.Range(.69f,woods?2.16f:1.29f);
                 if(woods&&j%9==1){
-                    Model(j%2==0?"Pine_2":"Pine_4",Region.OnLand(V(a,0,b))-Vector3.up*.12f,Repeat(81*j,360),size*.87f,null,false);
+                    PlantTree(a,Region.Ground(a,b)-.1f,b,(j%2==0?7.4f:10.2f)*size*.87f,true,true);
                     m.Solid(V(a,Region.Ground(a,b)+1.58f,b),V(.63f*size,3.8f,.63f*size));
                 }else RegionalTree(a,b,size,woods&&j%4!=0);
                 if(j%3==1){
-                    for(int t=0;t<3;t++){
-                        float px=a+1.1f+.5f*t,pz=b+Sin(t*2);
-                        m.Ring(V(px,Region.Ground(px,pz)-.14f,pz),.53f+.16f*t,.69f,.33f,t==2?"668e40":"517643",6);
-                    }
+                    Bush(a+1.4f,b+.4f,.7f+.4f*Rnd(a,b,7));
+                    if(woods)Undergrowth(a-1.2f,b+.9f,1.1f,1);
                 }
             }
         }
@@ -89,7 +80,7 @@ public partial class Scenery {
         var patch=Group("Block "+x+" / "+z,Vector3.zero);
         m.Begin(patch,townMat);
         bool park=b.kind==3;
-        m.Block(x,-.11f,z,b.w,.44f,b.d,park?"92af64":"c6b5a0",park?0:3,true);
+        m.Block(x,-.11f,z,b.w,.44f,b.d,park?"b6ada3":"c6b5a0",3,true);
         for(int side=-1;side<=1;side+=2){
             float edge=z+side*b.d*.5f;
             m.Block(x,.115f,edge-1.21f*side,b.w,.018f,2.42f,curb,3);
@@ -97,7 +88,7 @@ public partial class Scenery {
             // Mark a crossing on the eastern end of each block, once per street.
             if(side>0||edge< -246||edge>355&&edge<365){
                 for(int stripe=-5;stripe<=5;stripe++)
-                    m.Block(x+26,.015f,edge+side*(8+stripe*1.14f),3.12f,.018f,.48f,"eee7d3");
+                    m.Block(x+26,.015f,edge+side*(8+stripe*1.14f),3.12f,.018f,.48f,"eee7d3",9);
             }
         }
         if(park){
@@ -204,7 +195,7 @@ public partial class Scenery {
         Random.InitState(92143);
         for(int i=0;i<Region.NX-1;i+=20)for(int j=0;j<Region.NZ-1;j+=20){
             TerrainPatch(i,j);
-            Woodlot(-420+i*4,-620+j*4);
+            Woodlot(-420+i*4,-620+j*4);Undergrow(-420+i*4,-620+j*4);
         }
         foreach(var b in Region.Data.plots)NewBlock(b);
         foreach(var h in Region.Data.homes)HillsideHome(h);

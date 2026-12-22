@@ -7,7 +7,7 @@ using static UnityEngine.Mathf;
 // Non-root-motion UAL tracks. Blend local rotations before hierarchy evaluation
 // so a shoulder turn always carries the forearm, hand and prop with it.
 public enum Motion { Idle,Talk,Walk,Formal,Jog,Run,Sit,SitTalk,Dance,Fix,Pick,Reach,Jump,Fold,Phone,Carry,Nod,No }
-public sealed class Resident : MonoBehaviour{
+public sealed partial class Resident : MonoBehaviour{
     struct Key{
         public Vector3 pos;
         public Quaternion rot;
@@ -41,15 +41,17 @@ public sealed class Resident : MonoBehaviour{
     }
     Transform[] rig;
     SkinnedMeshRenderer body;
-    Key[] from;
+    Key[] from,pure;
     public Motion action{get;private set;}
     public float rate=1;
     public float phase;
     public float remoteUntil;
     public Transform parcel,phone;
+    public Look look{get;private set;}
+    public Vector3 home;public float homeYaw;
     float blend=1,beat,lookAt;
     public Transform Joint(int i)=>rig[i];
-    public void Dress(Material cloth,int style,string color,int seed){
+    public void Dress(Material cloth,Look wear,int seed){
         if(clips==null)Load();
         rig=new Transform[bind.Length];from=new Key[bind.Length];
         for(int i=0;i<rig.Length;i++){
@@ -57,33 +59,42 @@ public sealed class Resident : MonoBehaviour{
             bone.SetParent(parents[i]<0?transform:rig[parents[i]],false);
             bone.SetLocalPositionAndRotation(bind[i].pos,bind[i].rot);
         }
-        var key=style+"/"+color;
-        if(!clothes.TryGetValue(key,out var mesh))clothes[key]=mesh=new Wardrobe().Cut(style,color,inverse);
         body=gameObject.AddComponent<SkinnedMeshRenderer>();
-        body.sharedMesh=mesh;body.sharedMaterial=cloth;body.bones=rig;body.rootBone=rig[0];
+        Wear(wear);
+        body.sharedMaterial=cloth;body.bones=rig;body.rootBone=rig[0];
         body.localBounds=new Bounds(Vector3.up,Vector3.one*2.9f);
         body.quality=SkinQuality.Bone2;
         beat=seed*.72181f;
         phase=Repeat(beat,2.4f);
         Sample(0);
     }
+    // Meshes are shared by everyone in the same outfit. Oldest unused ones are not worth tracking:
+    // one is about 200 kB and a full day of walking the city meets fewer than 200 people.
+    public void Wear(Look wear){
+        if(look!=null&&look.Code==wear.Code)return;
+        look=wear;
+        if(!clothes.TryGetValue(wear.Code,out var mesh)||!mesh)clothes[wear.Code]=mesh=new Wardrobe().Cut(wear,inverse);
+        body.sharedMesh=mesh;
+        transform.localScale=Vector3.one*wear.Scale;
+    }
     public void Play(Motion next,float speed=1,bool immediate=false){
         rate=speed;
         if(next==action&&!immediate)return;
         for(int i=0;i<rig.Length;i++){
-            from[i].pos=rig[i].localPosition;from[i].rot=rig[i].localRotation;
+            // Blend out of the clean clip pose. The simulated part keeps running on top of both.
+            if(gaitOn>0&&pure!=null)from[i]=pure[i];else{from[i].pos=rig[i].localPosition;from[i].rot=rig[i].localRotation;}
         }
         phase=immediate?Repeat(beat,2):0;
-        blend=immediate?1:0;action=next;
+        blend=immediate?1:0;recover=4.75f;action=next;
         if(immediate)Sample(0);
     }
     public void Look(float angle){lookAt=Clamp(angle,-34,34);}
     public void Sample(float dt){
-        var data=clips[(int)action];int n=rig.Length;
+        var data=clips[(int)Under];int n=rig.Length;
         phase+=dt*rate;
-        blend=Min(1,blend+dt*4.75f);
+        blend=Min(1,blend+dt*recover);
         float tick=Repeat(phase*30,data.Length/n-1);
-        int start=FloorToInt(tick)*n;
+        int start=FloorToInt(tick)*n;pure??=new Key[n];
         float frac=tick-Floor(tick),cross=SmoothStep(0,1,blend);
         for(int i=0;i<n;i++){
             var a=data[start+i];var b=data[start+n+i];
@@ -92,7 +103,9 @@ public sealed class Resident : MonoBehaviour{
             if(i==6)q*=Quaternion.Euler(0,lookAt,0);
             if(cross<1){p=Vector3.LerpUnclamped(from[i].pos,p,cross);q=Quaternion.SlerpUnclamped(from[i].rot,q,cross);}
             rig[i].SetLocalPositionAndRotation(p,q);
+            pure[i].pos=p;pure[i].rot=q;
         }
+        if(Walk(dt))Gestures(dt);else Loosen(dt);
         bool talking=action==Motion.Talk||action==Motion.SitTalk||action==Motion.Phone;
         body.SetBlendShapeWeight(0,100*Clamp01(1-Abs(Repeat(Time.time+beat,3.8f)-.15f)*13));
         body.SetBlendShapeWeight(1,talking?Max(0,Sin(phase*21+beat)*70+Cos(phase*9)*30):0);
@@ -108,12 +121,15 @@ public sealed class Resident : MonoBehaviour{
             bool calling=action==Motion.Phone;
             if(phone.gameObject.activeSelf!=calling)phone.gameObject.SetActive(calling);
             if(calling){
-                var ear=rig[6].TransformPoint(V(.192f,.14f,.041f));
+                var ear=rig[6].TransformPoint(V(.232f,.2f,.041f));
                 phone.SetPositionAndRotation(Vector3.Lerp(ear,rig[14].TransformPoint(Vector3.up*.108f),.34f),transform.rotation*Quaternion.Euler(-22,-9,-8));
             }
         }
     }
     void LateUpdate(){
+        PuffSmoke();
+        if(Down){TickFlop();return;}
+        Glide(Time.deltaTime);
         if(remoteUntil>0&&Time.time>remoteUntil){remoteUntil=0;Play(Motion.Idle);}
         Sample(Time.deltaTime);
     }

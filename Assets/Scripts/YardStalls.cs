@@ -79,7 +79,7 @@ public partial class Scenery {
         }
         Box(root,0,2.84f,-1.59f,3.06f,.61f,.1f,ink);
         Box(root,0,2.84f,-1.658f,2.98f,.54f,.05f,trim);
-        YardText(root,night?"GLASS  NIGHT  MARKET":first?"ROSA'S  YARD  SALE":"CAL'S  GARAGE  SALE",V(0,2.86f,-1.7f),.297f,ivory);
+        YardText(root,night?"EASTFIELD  MARKET":first?"ROSA'S  YARD  SALE":"CAL'S  GARAGE  SALE",V(0,2.86f,-1.7f),.297f,ivory);
         // Folding table, linen and brass price clips, all in world space.
         Box(root,0,.86f,0,3.68f,.12f,.95f,wood,true);
         Box(root,0,.926f,0,3.71f,.018f,.97f,"f2d89e");
@@ -112,7 +112,7 @@ public partial class Scenery {
         Box(root,2.2f,.23f,-.14f,.6f,.46f,.49f,wood,true).GetComponent<Renderer>().enabled=false;
         Model("Chair_1",V(1.71f,.004f,1.08f),-32,.77f,display);
         var seller=s.owner=Cast(YardSpot(site,V(-.15f,0,1.16f)),first?270:180,night?3:first?5:10,trim);
-        seller.transform.SetParent(display,true);seller.Play(Motion.Idle,1,true);
+        seller.Wear(People.Of(People.Sellers[site]).look);seller.transform.SetParent(display,true);seller.Play(Motion.Idle,1,true);
         s.buyer=Cast(root.position,0,first?11:7,first?"d99437":"2461a3");
         s.buyer.transform.SetParent(display,true);s.buyer.gameObject.SetActive(false);
         var flyer=s.flyer=Group("Sale directions",Flyers[site],first?36:64);
@@ -173,7 +173,7 @@ public partial class Scenery {
                 bool examine=available&&viewed==offer.ticket;
                 var pose=examine?Quaternion.Euler(0,Sin(Time.time*1.52f)*39,0):Quaternion.identity;
                 item.localRotation=Quaternion.Slerp(item.localRotation,pose,1-Exp(-Time.deltaTime*9));
-                float until=(offer.rivalAt-town.hour)*32;
+                float until=(offer.rivalAt-town.hour)*TownState.HourLength;
                 if(!offer.sold&&until<6&&until> -2){
                     Vector3 from=YardSpot(site,V(1.63f,0,-3.3f));
                     Vector3 there=YardSpot(site,V((i-1)*1.17f+.31f,0,-1.06f));

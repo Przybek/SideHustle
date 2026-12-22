@@ -19,21 +19,52 @@ public partial class Scenery{
     readonly float[] waitTill=new float[36],lostTime=new float[36];
     readonly Vector3[] bypass=new Vector3[36];
     int serial;
-    Resident Cast(Vector3 p,float yaw,int style,string col=null){
+    float lastClock=-1;
+    readonly float[] scareTill=new float[36];
+    readonly bool[] fell=new bool[36];
+    public int Workers=>workers.Count;
+    public Resident Worker(int i)=>i>=0&&i<workers.Count?workers[i].actor:null;
+    // Walkers near a bang hurry along for a few seconds.
+    public void Panic(Vector3 at,float radius){
+        for(int i=0;i<walkers.Count;i++)if(walkers[i].gameObject.activeSelf&&(walkers[i].transform.position-at).sqrMagnitude<radius*radius){scareTill[i]=Time.time+Random.Range(3.5f,7);waitTill[i]=0;}
+    }
+    public void Hail(int i,float seconds){if(i>=0&&i<waitTill.Length)waitTill[i]=Time.time+seconds;}
+    // Back on their feet, posted people walk home before they carry on working.
+    static bool Homing(Resident a,Vector3 home,float yaw,float dt){
+        var gap=home-a.transform.position;gap.y=0;
+        if(gap.sqrMagnitude<.02f){if(a.transform.position!=home)a.transform.position=home;return false;}
+        a.Play(Motion.Walk);
+        a.transform.position=Vector3.MoveTowards(a.transform.position,home,dt*1.5f);
+        a.transform.rotation=Quaternion.RotateTowards(a.transform.rotation,Quaternion.LookRotation(gap),dt*360);
+        return true;
+    }
+    // As much of a shove as the surroundings allow. Nobody gets pushed through a wall.
+    public static Vector3 Free(Vector3 from,Vector3 by){
+        by.y=0;float m=by.magnitude;if(m<1e-4f)return Vector3.zero;
+        return Physics.SphereCast(from+Vector3.up*.9f,.2f,by/m,out var hit,m+.12f,Solid,QueryTriggerInteraction.Ignore)&&!(hit.collider is CharacterController)?by/m*Max(0,hit.distance-.12f):by;
+    }
+    Material skinMat; // the town shader without splashed mud
+    public Resident Cast(Vector3 p,float yaw,Look look){
         var t=Group("Local",p,yaw);
         var actor=t.gameObject.AddComponent<Resident>();
-        actor.Dress(townMat,style,col??jackets[style%12],++serial);
+        if(!skinMat){skinMat=new Material(townMat){name="People"};skinMat.SetFloat("_Grime",0);}
+        actor.Dress(skinMat,look,++serial);
         return actor;
     }
-    public Transform Person(Vector3 p,float yaw,string color,bool cap){
-        var actor=Cast(p,yaw,cap?6:9,color);
-        actor.transform.name="Crew";
-        return actor.transform;
+    // A hand-drawn resident, optionally with another shirt from the same worn palette.
+    Resident Cast(Vector3 p,float yaw,int style,string col=null){
+        var look=Look.Classic(style);
+        if(col!=null){
+            int best=0;float near=9;var want=C(col);
+            for(int i=0;i<Look.Cloths.Length;i++){var c=C(Look.Cloths[i]);float d=Abs(c.r-want.r)+Abs(c.g-want.g)+Abs(c.b-want.b);if(d<near){near=d;best=i;}}
+            look[Part.TopColor]=best;
+        }
+        return Cast(p,yaw,look);
     }
     Resident Post(Vector3 p,float yaw,int style,Motion motion,string shirt=null,bool solid=false){
         var actor=Cast(p,yaw,style,shirt);
         actor.Play(motion,1,true);
-        workers.Add((actor,motion,yaw));
+        workers.Add((actor,motion,yaw));actor.home=p;actor.homeYaw=yaw;
         if(solid){
             var capsule=actor.gameObject.AddComponent<CapsuleCollider>();
             capsule.center=V(0,.88f,0);capsule.radius=.29f;capsule.height=1.76f;
@@ -81,14 +112,15 @@ public partial class Scenery{
         Post(V(26,.11f,-23),-109,9,Motion.Phone);
         Post(V(57.48f,.11f,-8.36f),-35,5,Motion.Phone);
         Post(V(62.1f,.11f,-8.37f),23,7,Motion.Fold);
-        Post(V(-119.1f,.11f,-283.07f),0,2,Motion.Reach);
+        ranger=Post(V(-119.1f,.11f,-283.07f),0,2,Motion.Reach);ranger.Wear(People.Of("ranger").look);
         Post(V(201,.11f,-219.07f),0,3,Motion.Pick);
         Post(V(114.1f,.11f,137.81f),180,7,Motion.Fold);
         Post(V(125.69f,.11f,136.58f),51,8,Motion.Dance);
+        var camp=TownState.Poacher+V(-.35f,0,1.7f);camp.y=Region.Ground(camp.x,camp.z);
+        silas=Post(camp,180,2,Motion.Fold);silas.Wear(People.Of("silas").look);
+        marge=Post(TownState.FishStall+V(-.95f,0,.2f),90,3,Motion.Fold,"3f6f7a");marge.Wear(People.Of("marge").look);
         for(int i=0;i<36;i++){
-            int style=(i*5+6)%12;
-            var actor=Cast(Vector3.zero,0,style,jackets[(style+i/12*3)%12]);
-            actor.transform.localScale=Vector3.one*(.929f+i%7*.016f);
+            var actor=Cast(Vector3.zero,0,Look.Street(i));
             if(i%6==0)Parcel(actor);
             else if(i%4==1)Handset(actor);
             walkers.Add(actor);people.Add(actor.transform);actor.gameObject.SetActive(false);
@@ -96,6 +128,8 @@ public partial class Scenery{
     }
     public void Crowd(Vector3 viewer,float time,int chatting=-1){
         float dt=Min(.1f,Time.deltaTime);
+        // How far the shared clock went this frame. Whoever waits has to lose exactly that much, or they drift.
+        float flow=lastClock<0||Abs(time-lastClock)>3?0:time-lastClock;lastClock=time;
         foreach(var (a,job,yaw) in workers){
             var t=a.transform;
             var delta=viewer-t.position;delta.y=0;
@@ -105,8 +139,12 @@ public partial class Scenery{
                 a.enabled=show;
                 if(!a.GetComponent<Collider>())a.gameObject.SetActive(show);
             }
-            if(!show)continue;
+            var moved=a.TakePush();
+            if(show&&!a.Down&&moved.sqrMagnitude>1e-6f&&job!=Motion.Sit&&job!=Motion.SitTalk){t.position+=Free(t.position,moved);a.fallen=true;}
+            if(!show||a.Down||a.fallen&&Time.time-a.touchedAt<.9f||a.fallen&&Homing(a,a.home,yaw,dt))continue;
+            a.fallen=false;
             bool seated=job==Motion.Sit||job==Motion.SitTalk;
+            if(a==speaking){Converse(a,viewer,dt,seated);continue;}
             bool front=Vector3.Dot(delta.normalized,Quaternion.Euler(0,yaw,0)*Vector3.forward)>.13f;
             bool greeting=!seated&&front&&delta.sqrMagnitude<3.12f*3.12f;
             float cycle=Repeat(time+t.position.x*.37f,15);
@@ -129,15 +167,19 @@ public partial class Scenery{
             int x=80*Nearest(bx,i%3)+40,z=64*Nearest(bz,i/3%3);
             int side=(i/9)%2==0?1:-1;
             if(north)z+=32;
-            // The final Glass Yard block is 96 metres deep.
+            // The final Eastfield block is 96 metres deep.
             if(east&&z==384)z=416;
             bool fast=i%7==3,carrying=a.parcel!=null;
             float speed=(fast?2.75f:carrying?.94f:1.13f+(i%5)*.084f)*ped.localScale.x;
             float path=54/speed,pause=carrying?0:fast?1.2f:5.7f;
             float cycle=path+pause;
             bool active=ped.gameObject.activeSelf;
+            if(active&&a.Down){fell[i]=true;lostTime[i]+=flow;a.pushed=Vector3.zero;continue;}
+            bool scared=Time.time<scareTill[i];
+            if(scared)lostTime[i]-=flow*(fast?1:2);
             if(active&&chatting==i)waitTill[i]=Time.time+.35f;
-            if(Time.time<waitTill[i])lostTime[i]+=dt;
+            if(active&&Time.time-a.touchedAt<.8f&&chatting!=i)waitTill[i]=Max(waitTill[i],Time.time+.1f);
+            bool waits=Time.time<waitTill[i];if(waits)lostTime[i]+=flow;
             float clock=Repeat(time-lostTime[i]+i%18*7.31f+(i>=18?cycle:0),2*cycle);
             int dir=clock<cycle?1:-1;
             float u=Repeat(clock,cycle);
@@ -163,16 +205,21 @@ public partial class Scenery{
             if(range<1.6f&&chatting!=i)shift+=SmoothStep(0,.72f,InverseLerp(1.6f,.37f,range))*Mathf.Sign(p.z-viewer.z);
             if(east||north)shift=side*Clamp(shift*side,8.35f-Abs(lane),2.02f+8-Abs(lane));
             var avoid=Vector3.forward*shift;
-            bypass[i]=snap?avoid:Vector3.MoveTowards(bypass[i],avoid,3*dt);
-            p+=bypass[i];ped.position=p;
-            bool greet=Time.time<waitTill[i];
+            if(fell[i]){fell[i]=false;bypass[i]=ped.position-p;bypass[i].y=0;snap=false;}
+            var hit=a.TakePush();
+            if(!snap&&hit.sqrMagnitude>1e-6f)bypass[i]+=Free(ped.position,hit);
+            // Back to the route on foot, never faster than somebody can walk, and not while still finding balance.
+            bypass[i]=snap?avoid:Time.time-a.touchedAt<.8f?bypass[i]:Vector3.MoveTowards(bypass[i],avoid,(scared?2.6f:1.25f)*dt);
+            p+=bypass[i];p.y=.115f;ped.position=p;
+            if(a==speaking){Converse(a,viewer,dt);continue;}
+            bool greet=waits&&Time.time-a.touchedAt>.8f;
             Motion walk=carrying?Motion.Carry:fast?Motion.Jog:i%3==2?Motion.Formal:Motion.Walk;
             Motion stop=a.phone?Motion.Phone:i%2==1?Motion.Idle:Motion.Fold;
-            var goal=greet?Motion.Talk:rest?stop:walk;
-            float angle=greet?Atan2(viewer.x-p.x,viewer.z-p.z)*Rad2Deg:rest?(side>0?180:0):dir*90;
+            var goal=greet?Motion.Talk:waits?Motion.Idle:scared?Motion.Run:rest?stop:walk;
+            float angle=greet?Atan2(viewer.x-p.x,viewer.z-p.z)*Rad2Deg:waits?ped.eulerAngles.y:rest?(side>0?180:0):dir*90;
             var facing=Quaternion.Euler(0,angle,0);
             ped.rotation=snap?facing:Quaternion.RotateTowards(ped.rotation,facing,dt*283);
-            a.Play(goal,greet||rest?1:speed/(fast?2.85f:carrying?.96f:1.23f)/ped.localScale.x,snap);
+            a.Play(goal,greet||rest||scared?1:speed/(fast?2.85f:carrying?.96f:1.23f)/ped.localScale.x,snap);
         }
     }
 }

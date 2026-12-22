@@ -13,8 +13,11 @@ public partial class TownState {
     public int CargoValue=>finds.Where(o=>o.cargo).Sum(o=>o.Price);
     public Vector3 Tail=>truck+Quaternion.Euler(0,heading,0)*Vector3.forward*1.65f;
     public bool InPawnZone=>Mathf.Abs(truck.x-Pawn.x)<10.3f&&truck.z>-6&&truck.z<10.25f;
-    public static readonly string[] StoreNames={"Fresh Mart","Tide Auto","Vault Bank","Bayside Motel","Wave Records","Drift Supplies","Dock Exchange"};
-    public static readonly Vector3[] Desks={V(-40,0,79),V(-200,0,15),V(200,0,207),V(280,0,-113),V(-40,0,-49),V(-120,0,-177),V(-360,0,-113)};
+    public static readonly string[] StoreNames={"Bayview Market","Keller Auto Parts","Pinebay Savings","Harbor Motel","Halloran Records","Coastal Hardware","Dockside Freight",
+        "Harlow Tobacco","Ridgeline Arms","Cedar Garden Supply","Second Street Clothing","Keller Motors"};
+    public static readonly Vector3[] Desks={V(-40,0,79),V(-200,0,15),V(200,0,207),V(280,0,-113),V(-40,0,-49),V(-120,0,-177),V(-360,0,-113),
+        V(-40,0,15),V(40,0,-113),V(120,0,-113),V(120,0,79),V(-40,0,-177)};
+    public const int FirstDesks=7;
     public void Upgrade(){
         if(version>=3)return;
         truck=V(24,0,-12); heading=270;
@@ -33,7 +36,7 @@ public partial class TownState {
         if(op=="loadall"||op=="load"||op=="unload"||op=="straps"){
             if((a-Tail).magnitude>3.9f)return "Stand by the tailgate";
             if(op=="straps"){
-                if(CargoCount==0)return "Load something first";
+                if(BedUse==0)return "Load something first";
                 loose=!loose;
                 return loose?"Straps off   /   Hard crashes can spill cargo":"Straps on   /   Cargo secured";
             }
@@ -42,15 +45,15 @@ public partial class TownState {
                 if(BagCount>=Capacity)return "Your bag is full";
                 f.cargo=false;f.bag=true;return "Unloaded "+f.Name;
             }
-            if(CargoCount>=CargoMax)return "Truck bed full";
-            var batch=finds.Where(t=>t.bag&&(op=="loadall"||t.id==id)).Take(CargoMax-CargoCount).ToArray();
+            if(BedUse>=CargoMax)return "Truck bed full";
+            var batch=finds.Where(t=>t.bag&&(op=="loadall"||t.id==id)).Take(CargoMax-BedUse).ToArray();
             if(batch.Length==0)return "No items to load";
             loose=true;
             foreach(var q in batch){q.bag=false;q.cargo=true;}
-            return "Loaded "+batch.Length+"   /   "+CargoCount+" of "+CargoMax+"   /   R to secure";
+            return "Loaded "+batch.Length+"   /   "+BedUse+" of "+CargoMax+"   /   R to secure";
         }
         if(op=="sellbed"){
-            if((a-Pawn).magnitude>4.2f||!InPawnZone)return "Park outside Pine Pawn";
+            if((a-Pawn).magnitude>4.2f||!InPawnZone)return "Park outside "+Names.Pawn;
             if(CargoCount==0)return "Truck bed empty";
             int payout=CargoValue+(CargoCount>=4?75:0);
             sold+=CargoCount;earnings+=payout;wallet+=payout;freight++;
@@ -83,7 +86,7 @@ public partial class TownState {
                 return Act(id==0?"deposit":"withdraw",1,a,Vector3.zero);
             case 3:
                 if(!Pay(50,"Motel stay"))return "Need $50";
-                Advance((24-hour)*32+1);hour=8;return "Good morning   /   Day "+day;
+                Rest();hour=8;return "Good morning   /   Day "+day;
             case 4:
                 if(id==0){
                     if(!Pay(22,"Record"))return "Need $22";
@@ -107,7 +110,7 @@ public partial class TownState {
         }
         return "Unavailable";
     }
-    public static readonly string[] Tracks={"Westbound","Slow tide","Miami sun"};
+    public static readonly string[] Tracks={"Night Desk 88.1","Shoreline 96.7","Cedar County 104.5"};
     bool Pay(int fee,string title){
         if(wallet<fee)return false;
         wallet-=fee;Log(title,-fee);return true;

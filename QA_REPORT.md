@@ -1,3 +1,23 @@
+# Pinebay · 0.8 · Pełna gra: praca, sen, ludzie, auta
+
+22.12.2026 · Unity 6000.3.2f1 · Windows x64 · baza 0cf7935 · dowody w `../Playtest08/`. Wszystkie próby używały --playtest, bez zapisu do profilu gracza. Nikt jeszcze nie grał w tę wersję klawiaturą i myszą, nikt nie słuchał dźwięku, a co-op sprawdzono tylko na jednym komputerze.
+
+| Próba | Wynik |
+|---|---|
+| Zasady (rules), strony (pages) | 25 PASS i 3 PASS |
+| Chód (walk), zderzenia ludzi (bump) | 7 PASS i 10 PASS. Potrącona osoba przesuwa się o 2,6 m i stoi, bieg kończy się upadkiem. Filmy klatkowe obejrzane |
+| Broń, ragdoll, używki (body) | 14 PASS |
+| Ciężkie rzeczy (heavy), policja i polowanie (law) | 8 PASS i 8 PASS |
+| Wędkarstwo i wykrywacz (hobby) | 15 PASS. Wcześniejszy przebieg miał raz chybionego suma, wynik zależy od losowej fizyki |
+| Ludzie, rozmowy, kreator, sklepy, telefon (people) | 65 PASS, zrzuty ekranów w Playtest08 |
+| Auta i ruch (cars) | 87 PASS, **1 FAIL**. Na żywo średnio 10,7 jadących aut w promieniu 90 m, ale 3 z 22 stały w kolejce na skrzyżowaniu dłużej niż 12 s (limit testu to 2). Przed poprawką stało 15 |
+| Pełny przebieg solo na finalnym kodzie | **272 PASS, 0 FAIL** |
+| Host i gość na jednym komputerze | 12 PASS i 12 PASS: przedmioty, ładunek, jazda, ruch uliczny, powrót do sesji, zakup |
+| Płynność | Aleja, 1920 × 1080, 240 klatek: 90,2 FPS przy limicie 90, p99 11,6 ms, CPU 11,7 ms, GPU 4,1 ms |
+| Niewykonane | Odsłuch dźwięku i AudioChecks(), głos i krótkofalówka na dwóch komputerach, dłuższa gra i balans, test z ludźmi |
+
+---
+
 # Pinebay · 0.7.2 · Region, wyprzedaże i fizyka
 
 21.12.2026 · Unity 6000.3.2f1 · Windows x64 · baza 7a8d09f · lokalne dowody w `../Playtest072/`. Poprzedni build pozostaje dostępny. Wszystkie sesje QA używały --playtest, bez zapisu do profilu gracza.

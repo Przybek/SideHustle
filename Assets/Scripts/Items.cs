@@ -390,18 +390,18 @@ public partial class Harbor {
     }
     void AdvanceHandMotion(float dt){
         if(hands&&page==""&&!Driving&&!testing){
-            if(Input.GetKeyDown(KeyCode.H))holstered=!holstered;
+            if(Input.GetKeyDown(KeyCode.H)){if(tool>0){tool=0;holstered=false;}else holstered=!holstered;}
             if(Input.GetKeyDown(KeyCode.Q)){
                 var items=state.finds.Where(x=>x.bag).ToList();
                 int index=items.FindIndex(f=>f.id==held);
                 if(index>=0)HoldItem(items[(index+1)%items.Count].id);
-                holstered=false;Sound(.86f);
+                holstered=false;PickSound(state.finds.Find(f=>f.id==held),.5f);
             }
         }
         bool releasing=AdvanceRelease(dt);
         bool usingPhone=AdvanceHandset(dt);
         if(!hands)return;
-        bool show=!Driving&&page==""&&!holstered&&!releasing&&!usingPhone;
+        bool show=!Driving&&page==""&&!holstered&&!releasing&&!usingPhone&&tool==0&&Hauling==null&&carrying<0&&!third;
         float duration=show?.208f+.074f*gripWeight:.161f;
         wristLift=Driving?0:MoveTowards(wristLift,show?1:0,dt/duration);
         hands.gameObject.SetActive(wristLift>0);

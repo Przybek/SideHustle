@@ -26,6 +26,7 @@ public partial class Harbor
     void SaveControls(){
         ApplyControls();
         if(testing)return;
+        SaveSound();
         PlayerPrefs.SetFloat(Pref+"view",fov);
         PlayerPrefs.SetFloat(Pref+"look",sensitivity);
         PlayerPrefs.SetFloat(Pref+"bob",sway);
@@ -35,10 +36,12 @@ public partial class Harbor
         PlayerPrefs.Save();
     }
     static Vector3 Approach(Vector3 current, Vector3 target, bool grounded, float dt){
-        float rate=grounded ? (target.sqrMagnitude<.01f?56:39) : 14;
+        // Sixty-something kilos and sneakers: a sprint has to be built up, a stop takes a step or two and
+        // turning round at full speed skids first.
+        float now=current.magnitude,rate=!grounded?9:target.sqrMagnitude<.01f?30:Vector3.Dot(current,target)<0&&now>4.6f?19:now>4.3f&&target.sqrMagnitude>19?8.5f:27;
         return Vector3.MoveTowards(current,target,dt*rate);
     }
-    bool invertY;
+    bool invertY,soundTab;
     // Settings: one cream card, chunky sliders and segmented toggles.
     void ComfortMenu(){
         if(inGame)Backdrop(.55f);
@@ -85,6 +88,21 @@ public partial class Harbor
                 if(GUI.Button(r,"",GUIStyle.none)&&!on){Sound();hit=true;}
             }
             return hit;
+        }
+        if(ToonBtn(cx+cw-330,cy+30,142,46,"Controls",soundTab?cCream:cSun,17))soundTab=false;
+        if(ToonBtn(cx+cw-176,cy+30,142,46,"Sound",soundTab?cSun:cCream,17))soundTab=true;
+        if(soundTab){
+            string Pct(float v)=>RoundToInt(v*100)+"%";
+            master=Slider(0,"Master volume",master,0,1,mute?"Muted":Pct(master));
+            effectsLevel=Slider(1,"Effects",effectsLevel,0,1,Pct(effectsLevel));
+            ambienceLevel=Slider(2,"City and nature",ambienceLevel,0,1,Pct(ambienceLevel));
+            radioLevel=Slider(3,"Radio",radioLevel,0,1,Pct(radioLevel));
+            voiceLevel=Slider(4,"Friends' voices",voiceLevel,0,1,Pct(voiceLevel));
+            if(Toggle(5,"Microphone",new[]{"Hold N","Always on"},openMic?1:0))openMic=!openMic;
+            Note(cx+300,cy+112+6*62,440,HasMicrophone?"Shift + N talks over the walkie-talkie":"no microphone found",15,cMuted,-1);
+            Note(cx+40,cy+ch-62,500,mute?"sound muted · F8 toggles":"F8 mutes everything, anytime",14,cMuted,-2);
+            if(KeyBar(24,764,"Esc","Back")==0)ScreenPage(inGame?"pause":"menu");
+            ApplyControls();return;
         }
         fov=RoundToInt(Slider(0,"Field of view",fov,55,100,RoundToInt(fov)+"°"));
         sensitivity=Slider(1,"Mouse sensitivity",sensitivity,.2f,3,sensitivity.ToString("0.00",System.Globalization.CultureInfo.InvariantCulture)+"×");

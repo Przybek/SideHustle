@@ -108,7 +108,7 @@ public partial class Harbor {
             }
             Zone(-320,226,"WEST DOCKS"); Zone(120,226,"DOWNTOWN");
             Zone(350,302,"OAK HEIGHTS"); Zone(34,-386,"PINE WOODS");
-            Zone(6,478,"NORTHBANK"); Zone(728,134,"GLASS YARD");
+            Zone(6,478,"NORTHBANK"); Zone(728,134,Names.East.ToUpper());
             Zone(1040,62,"CROWN HILL"); Zone(799,-371,"CEDAR RUN");
             for(int i=0;i<list.Length;i++){
                 string name=names[i];
@@ -167,8 +167,8 @@ public partial class Harbor {
         Backdrop();
         Header(true);
         bool shops=mapTab==1,loot=mapTab==2;
-        Vector3[] places=shops?Desks:loot?Bins:new[]{Pawn,Table,Lot,Yard,Pier,state.truck,YardSites[0],YardSites[1],YardSites[2]};
-        string[] names=shops?StoreNames:loot?BinNames:new[]{"Pine Pawn","Lucky Gull","Lot 07","Salvage","Pier","Pickup",YardNames[0],YardNames[1],YardNames[2]};
+        Vector3[] places=shops?Desks:loot?Bins:new[]{Pawn,Table,Lot,Yard,FishStall,state.truck,YardSites[0],YardSites[1],YardSites[2]};
+        string[] names=shops?StoreNames:loot?BinNames:new[]{Names.Pawn,Names.Casino,Names.Lot,Names.Recycling,"Fish stall","Pickup",YardNames[0],YardNames[1],YardNames[2]};
         float lift=14*(1-EaseIn),cy=124+lift;
         Slab(28,cy,1384,630,cCream,26,4,8);
         Round(46,cy+18,860,594,cLine,16);

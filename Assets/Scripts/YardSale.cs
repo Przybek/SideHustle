@@ -16,7 +16,7 @@ using static UnityEngine.Mathf;
     public bool Available(float hour)=>!sold&&hour>=TownState.YardOpen(Site)&&hour<TownState.YardClose(Site)&&hour<rivalAt;
     public string Clue{
         get{
-            if(kind==8)return grade>500?"Box and matching papers. Check at Pine Pawn.":"Box only. The stamp looks shallow.";
+            if(kind==8)return grade>500?"Box and matching papers. Check at "+Names.Pawn+".":"Box only. The stamp looks shallow.";
             bool rough=wear<48,good=wear>=75;
             return Goods.list[kind].type switch {
                 "amp" or "radio"=>rough?"Hum and a loose jack":good?"Clean signal. No hum.":"Scratchy volume knob",
@@ -31,7 +31,7 @@ using static UnityEngine.Mathf;
 }
 
 public partial class TownState {
-    public static readonly string[] YardNames={"Rosa's Yard Sale","Cal's Garage Sale","Glass Yard Night Market"};
+    public static readonly string[] YardNames={"Rosa's Yard Sale","Cal's Garage Sale",Names.NightMarket};
     public static readonly Vector3[] YardSites={V(41,.11f,-35.4f),V(299,.11f,-30.45f),V(760,.11f,-32)};
     public static Quaternion YardFacing(int site)=>Quaternion.Euler(0,site==0?90:0,0);
     public static Vector3 YardSpot(int site,Vector3 local)=>YardSites[site]+YardFacing(site)*local;
@@ -57,7 +57,7 @@ public partial class TownState {
             if(day==1&&i==0)kind=0;
             int wear=rng.Next(24,97);
             if(day==1&&i==0)wear=rng.Next(59,89);
-            // Music shops pay 2x. Some lots make a loss at Pine Pawn and
+            // Music shops pay 2x. Some lots make a loss at Pine Street Pawn and
             // turn a profit only if the player knows a better destination.
             int percent=i%3==1?rng.Next(46,114):rng.Next(26,82);
             int ask=kind==8?rng.Next(155,341):Max(10,RoundToInt(Goods.list[kind].price*percent/500f)*5);
@@ -89,7 +89,7 @@ public partial class TownState {
         offer.sold=true;
         var item=new Find{id=++seq,kind=offer.kind,wear=offer.wear,grade=offer.grade,bag=true};
         finds.Add(item);
-        string hint=offer.Slot==1?"Wave Records buys music gear":"Packed   /   "+item.Name;
+        string hint=offer.Slot==1?Names.Records+" buys music gear":"Packed   /   "+item.Name;
         return hint+"   /   -"+Goods.Cash(price);
     }
 }

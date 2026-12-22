@@ -116,6 +116,7 @@ public partial class Harbor {
 
     // ---------- dialogue: speech card bottom left, choices and info card on the right ----------
     int choiceCount;float choiceY;
+    int QuoteSize(string s){int size=23;while(size>16&&Wrapped(s,size,706).Count*size*1.24f>124)size--;return size;}
     void Dialogue(string who,string role,string quote){
         float e=EaseIn,y=562+40*(1-e);
         Slab(84,y,770,166,cCream,24,3.5f,7);
@@ -128,7 +129,7 @@ public partial class Harbor {
         Chip(ref rx,y-22,role,false,14,cPaper,false,false);
         string shown=Typed(quote);
         var area=new Rect(112,y+30,714,124);
-        B(area.x,area.y,area.width,area.height,shown,23,cLine,3);
+        B(area.x,area.y,area.width,area.height,shown,QuoteSize(quote),cLine,3);
         if(shown.Length<quote.Length){
             if(Press(KeyCode.Space)||GUI.Button(area,"",GUIStyle.none))typedStart=-99;
         }else{
@@ -177,40 +178,36 @@ public partial class Harbor {
         Slab(cx-iw/2,y0+104,iw,36,cPaper,18,3,4);
         Txt(cx-iw/2,y0+104,iw,36,info,16,cLine,roundFont,1,false);
         if(Online)B(cx-300,y0+146,600,28,"The crew is still playing.",15,cCream,1);
-        if(Press(KeyCode.UpArrow)||Press(KeyCode.W))pauseIndex=(pauseIndex+3)%4;
-        if(Press(KeyCode.DownArrow)||Press(KeyCode.S))pauseIndex=(pauseIndex+1)%4;
+        if(Press(KeyCode.UpArrow)||Press(KeyCode.W))pauseIndex=(pauseIndex+5)%6;
+        if(Press(KeyCode.DownArrow)||Press(KeyCode.S))pauseIndex=(pauseIndex+1)%6;
         string[] labels={"Resume",
-            "Settings",mute?"Unmute":"Mute",client?"Leave town":"Save & quit to title"};
-        string[] fills={cSun,cCream,cCream,cBerry};
-        string[] glyphs={null,null,null,null};
-        for(int i=0;i<4;i++){
-            float by=y0+192+i*80;
-            var r=new Rect(cx-200,by,400,62);
+            "Settings","Keys","Appearance",mute?"Unmute":"Mute",client?"Leave town":"Save & quit to title"};
+        string[] fills={cSun,cCream,cCream,cCream,cCream,cBerry};
+        for(int i=0;i<6;i++){
+            float by=y0+176+i*62;
+            var r=new Rect(cx-200,by,400,54);
             var ev=Event.current;
             if((ev.type==EventType.MouseMove||ev.type==EventType.MouseDown)&&r.Contains(ev.mousePosition))pauseIndex=i;
             bool picked=pauseIndex==i;
-            bool clicked=ToonBtn(cx-200,by,400,62,labels[i],fills[i],24,KeyCode.None,null,true,glyphs[i],picked);
+            bool clicked=ToonBtn(cx-200,by,400,54,labels[i],fills[i],23,KeyCode.None,null,true,null,picked);
             bool keyed=!clicked&&picked&&(Press(KeyCode.Return)||Press(KeyCode.KeypadEnter)||Press(KeyCode.E));
             if(keyed)Sound();
             if(clicked||keyed){
                 if(i==0)ScreenPage("");
                 if(i==1)ScreenPage("controls");
-                if(i==2)ToggleSound();
-                if(i==3)ExitTown();
+                if(i==2)ScreenPage("keys");
+                if(i==3)OpenCreator(false);
+                if(i==4)ToggleSound();
+                if(i==5)ExitTown();
                 return;
             }
         }
         if(server!=null){
             string host=address+"   PIN "+code+"   ·   "+(peers.Count+1)+" of 4";
             float hw=Wd(host,16,roundFont)+40;
-            Slab(cx-hw/2,y0+520,hw,34,cTeal,17,3,4);
-            Txt(cx-hw/2,y0+520,hw,34,host,16,cLine,roundFont,1,false);
+            Slab(cx-hw/2,y0+560,hw,34,cTeal,17,3,4);
+            Txt(cx-hw/2,y0+560,hw,34,host,16,cLine,roundFont,1,false);
         }
-        string[] row1={"WASD","Move","Shift","Sprint","Space","Jump","E","Use","F","Ride","G","Load"};
-        string[] row2={"Tab","Phone","I","Stuff","M","Map","J","Gigs","Q","Cycle","H","Stow","B","Build"};
-        float w1=KeyBarWidth(row1),w2=KeyBarWidth(row2);
-        KeyBar(720-w1/2,700,row1);
-        KeyBar(720-w2/2,752,row2);
     }
     float KeyBarWidth(string[] pairs){
         float w=22;

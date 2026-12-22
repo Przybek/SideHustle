@@ -16,8 +16,7 @@ public partial class Scenery {
         for(int s=-1;s<=1;s+=2){
             if(s==-side&&home.style!=1){
                 var tree=Region.OnLand(parcel.TransformPoint(V(s*6.9f,0,6.6f)));
-                var key=home.style==2?"CommonTree_1":"CommonTree_2";
-                Model(key,tree-Vector3.up*.11f,Repeat(home.x*7,360),.8f+home.style*.11f,null,false);
+                PlantTree(tree.x,tree.y-.08f,tree.z,7.2f*(.8f+home.style*.11f),false,false,3.6f);
                 m.Solid(parcel.InverseTransformPoint(tree)+Vector3.up*1.68f,V(.58f,3.8f,.58f));
             }else{
                 float z=8.3f+home.style*.3f;
@@ -61,11 +60,9 @@ public partial class Scenery {
             int variant=Abs(RoundToInt(block.x*.023f+block.z*.073f+i*3))%13;
             if(variant>6)continue;
             string key=parked[variant];
-            var b=streetModels[key].mesh.bounds;
-            float scale=Min(4.72f/b.size.z,2.02f/b.size.x);
             var p=V(x,.018f,block.z+i*6-6);
-            Model(key,p,180,scale);
-            m.Solid(p+Vector3.up*(b.size.y*scale*.5f),b.size*scale);
+            var size=ParkCar(key,p,180);
+            m.Solid(p+Vector3.up*(size.y*.5f),size);
             m.Block(x,.013f,p.z+2.9f,2.49f,.02f,.086f,ivory);
         }
     }
@@ -89,12 +86,14 @@ public partial class Scenery {
                 for(int row=0;row<5;row++){
                     var a=Bank(i,row);var b=Bank(i+4,row);
                     var c=Bank(i+4,row+1);var d=Bank(i,row+1);
-                    string tint=row==0?"708a57":row<=2?"44705a":"476163";
+                    string tint=row==0?"616f48":row<=2?"3f5a45":"4a5d58";
                     if(side==1)m.Face(d,c,b,a,tint,0);
                     else m.Face(a,b,c,d,tint,0);
                     if(row==0||row==4||i%8!=0||a.y<1)continue;
                     float size=Random.Range(7f,21f);
-                    m.Ring(a-Vector3.up*3,size,size*.29f,.08f,Choose("36644f","35594f","3e6c46"),6);
+                    Choose("36644f","35594f","3e6c46");
+                    var far=flora.Tree(i%3==0?Flora.Kind.Pine:i%3==1?Flora.Kind.Fir:Flora.Kind.Spruce,i/8);
+                    float tall=size/far.mesh.bounds.max.y;m.Stamp(far,a-Vector3.up*2,i*37,V(tall*1.5f,tall,tall*1.5f));
                 }
             }
         }

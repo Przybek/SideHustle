@@ -6,15 +6,16 @@ using static TownState;
 using static Scenery;
 
 public partial class Harbor{
+    int failures;bool partial;                         // a single part reports every failure before it leaves
     void Must(bool ok,string desc){
-        if(!ok){Debug.LogError("FAIL "+desc);Application.Quit(3);}
+        if(!ok){Debug.LogError("FAIL "+desc);failures++;if(!partial)Application.Quit(3);}
         else Debug.Log("PASS "+desc);
     }
     IEnumerator Shot(string name){
         for(int i=0;i<4;i++)yield return null;
         yield return new WaitForEndOfFrame();
         var tex=ScreenCapture.CaptureScreenshotAsTexture();
-        var dir=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Playtest072"));
+        var dir=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Playtest08"));
         Directory.CreateDirectory(dir);
         File.WriteAllBytes(Path.Combine(dir,name+".png"),tex.EncodeToPNG());
         Destroy(tex);
@@ -55,14 +56,14 @@ public partial class Harbor{
                 while(controls.z<.5f&&Time.unscaledTime<deadline&&driver==1)yield return null;
                 Must(controls.z>.5f,"received guest throttle");
                 Simulate(.08f,controls);Simulate(.08f,controls);
-                yield return new WaitForSecondsRealtime(1.7f);
+                for(float end=Time.unscaledTime+1.7f;Time.unscaledTime<end;){Avenues(Time.deltaTime);yield return null;}
             }else{
                 while(Time.unscaledTime<deadline&&passenger!=0)yield return null;
                 controls=Vector3.forward;
-                yield return new WaitForSecondsRealtime(1.1f);Must(passenger==0,"passenger visible to driver");
+                for(float end=Time.unscaledTime+1.1f;Time.unscaledTime<end;){Avenues(Time.deltaTime);yield return null;}Must(passenger==0,"passenger visible to driver");
             }
             Must(state.truck.x>24.04f,"replicated motion");
-            if(!master)Must(trafficTarget!=null&&trafficTarget.Length==Cars,"replicated traffic");
+            if(!master)Must(trafficTarget!=null&&trafficTarget.Length==Cars*2&&Live()>3,"replicated traffic");
             if(master){
                 while(Time.unscaledTime<deadline&&peers.All(p=>!p.ready||p.id<2))yield return null;
                 Must(peers.Count(p=>p.ready)==1&&driver==-1&&passenger==-1,"departed driver's seats released");
@@ -83,8 +84,30 @@ public partial class Harbor{
             if(master)yield return new WaitForSecondsRealtime(1.35f);
             Application.Quit();yield break;
         }
+        calm=true;                                      // checks drive on empty streets, traffic has its own part
+        // --only=name runs one self-contained part, so slow parts can run side by side.
+        string only=args.FirstOrDefault(a=>a.StartsWith("--only="))?.Substring(7);
+        if(only!=null){
+            partial=true;Application.logMessageReceived+=(text,stack,type)=>{if(type==LogType.Exception)Application.Quit(4);};
+            StartGame();yield return null;
+            switch(only){
+                case "core":yield return CoreChecks();break;
+                case "cars":DriveChecks();CarChecks();TrafficChecks();yield return CarFilms();yield return LiveStreet();break;
+                case "rules":CoreRules();break;
+                case "walk":yield return WalkChecks();break;
+                case "bump":yield return BumpChecks();break;
+                case "body":yield return CoreBody();break;
+                case "heavy":yield return CoreHeavy();break;
+                case "law":yield return CoreLaw();break;
+                case "pages":yield return CorePages();break;
+                case "hobby":yield return HobbyChecks();break;
+                case "people":yield return PeopleChecks();break;
+                default:Must(false,"unknown part "+only);break;
+            }
+            Debug.Log("DONE PINEBAY");Application.Quit(failures>0?3:0);yield break;
+        }
         yield return Shot("title");
-        ScreenPage("controls");yield return Shot("controls");
+        ScreenPage("controls");yield return Shot("controls");ScreenPage("keys");yield return Shot("keys");
         fov=84;ApplyControls();Must(cam.fieldOfView==84,"camera FOV applied");fov=70;
         ScreenPage("credits");yield return Shot("credits");ScreenPage("menu");
         Vector3 velocity=Approach(Vector3.zero,Vector3.right*4,true,1f/60);
@@ -119,9 +142,10 @@ public partial class Harbor{
         state.Act("sellbed",0,Pawn,Vector3.zero);Must(state.CargoCount==3,"reject remote sale");
         yield return new WaitForSecondsRealtime(.6f);
         ScreenPage("bed");yield return Shot("bed");ScreenPage("");
+        Request("straps");Must(!state.loose,"straps hold the load");
         yield return CabChecks();
         ToggleSeat();Must(Driving,"enter truck");notice="";
-        Track("Pine Pawn",Pawn);
+        Track(Names.Pawn,Pawn);
         for(int i=0;i<104;i++)Simulate(.016f,V(state.heading>218?-1:0,0,1));
         Chase();yield return Shot("drive");
         for(int i=0;i<60;i++)Simulate(.016f,Vector3.up);
@@ -142,8 +166,8 @@ public partial class Harbor{
         pitch=1;Look();Aim();
         Must(action=="pawn","pawn counter");
         notice="";yield return Shot("counter");ScreenPage("pawn");yield return Shot("pawn");
-        Request("job",1);Must(state.wallet==332&&state.sold==1,"order");
-        Request("sellbed");Must(state.CargoCount==0&&state.sold==3,"truckload sale");
+        int had=state.wallet,due=state.Reward;Request("job",1);Must(state.wallet==had+due&&state.sold==1,"order, "+had+" + "+due+" = "+state.wallet+", sold "+state.sold+" ["+notice+"]");
+        Request("sellbed");Must(state.CargoCount==0&&state.sold==3,"truckload sale, "+state.CargoCount+" left, sold "+state.sold+" ["+notice+"]");
         ScreenPage("");
         for(int i=0;i<Desks.Length;i++){
             int side=1;
@@ -185,11 +209,12 @@ public partial class Harbor{
         Must(tempState.wallet==before&&tempState.CargoCount==0,"dock delivery");
         markerName="";notice="";
         state.truck=V(24,0,-12);state.heading=270;city.PlacePickup(state.truck,Heading);
+        calm=false;BeginTraffic();                      // the pictures and the frame rate need the busy streets
         Teleport(Region.OnLand(V(298,0,65)));yaw=-22;pitch=-5;Look();Aim();yield return Shot("suburb");
         Teleport(Bins[7]+Vector3.right*10);yaw=-86;pitch=2;Look();Aim();yield return Shot("woods");
         Teleport(V(-413,0,77));yaw=-55;pitch=-15;Look();Aim();yield return Shot("river");
         Teleport(V(-3,0,-4));yaw=77;pitch=-9;Look();Aim();city.Crowd(pos,Time.time);yield return Shot("street");
-        Track("Lucky Gull",Table);ScreenPage("map");yield return Shot("gps");ScreenPage("");markerName="";
+        Track(Names.Casino,Table);ScreenPage("map");yield return Shot("gps");ScreenPage("");markerName="";
         Teleport(V(81,0,86));yaw=18;pitch=-23;Look();Aim();yield return Shot("downtown");
         Teleport(V(112,0,124));yaw=19;pitch=-18;Look();Aim();notice="";
         yield return Shot("lucky");
@@ -211,6 +236,7 @@ public partial class Harbor{
         var seconds=Time.realtimeSinceStartup-start;
         System.Array.Sort(times);
         Debug.Log($"PROFILE Avenue {Screen.width}x{Screen.height} {times.Length/seconds:F1} fps p50 {times[120]:F2} p95 {times[227]:F2} p99 {times[237]:F2} ms CPU {cpu/Mathf.Max(1,samples):F2} GPU {gpu/Mathf.Max(1,samples):F2} ms n={samples} alloc {UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong()/1048576} MiB active {FindObjectsByType<Transform>(FindObjectsSortMode.None).Length}");
+        calm=true;BeginTraffic();
         state.hour=9;LightWorld();
         Teleport(Table+Vector3.back*2.7f);yaw=0;pitch=2;Look();Aim();Must(action=="blackjack","table");
         yield return Shot("interior");
@@ -267,13 +293,7 @@ public partial class Harbor{
         RecoveryChecks();
         ItemPhysicsChecks();
         yield return RegionChecks();
-        Teleport(V(-40,0,-12));
-        state.truck=V(108,0,Lane(0));float startX=trafficX[0];
-        for(int i=0;i<300;i++)Avenues(.02f);
-        Must(trafficX[0]>startX+15&&trafficX[0]<103&&pace[0]<.3f,"taxi yields behind pickup");
-        state.truck=V(112,0,-16);float waiting=trafficX[0];
-        for(int i=0;i<70;i++)Avenues(.02f);
-        Must(trafficX[0]>waiting+1,"taxi pulls away");
+        TrafficChecks();calm=false;BeginTraffic();
         NeighborChecks();
         state.hour=10;LightWorld();state.truck=V(24,0,-12);state.heading=270;
         city.PlacePickup(state.truck,Heading);

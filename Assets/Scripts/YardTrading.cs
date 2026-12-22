@@ -19,12 +19,12 @@ public partial class Harbor {
     bool SaleVisible(YardOffer f,Vector3 from){
         var to=YardProduct(f.Site,f.Slot);
         return (to-from).sqrMagnitude<12.5f&&
-            !Physics.Linecast(from,to,~0,QueryTriggerInteraction.Ignore);
+            !Physics.Linecast(from,to,Solid,QueryTriggerInteraction.Ignore);
     }
     string BuyYardItem(int ticket,Vector3 actor,int who){
         var offer=state.YardTicket(ticket);
         if(offer==null||!offer.Available(state.hour))return "That deal is over";
-        if(who==driver||who==passenger||!NearSale(offer.Site,actor)||!SaleVisible(offer,actor+Vector3.up*1.59f))
+        if(Seated(who)||!NearSale(offer.Site,actor)||!SaleVisible(offer,actor+Vector3.up*1.59f))
             return "Step up to the sale table";
         return state.PayYardSale(ticket);
     }
@@ -34,7 +34,7 @@ public partial class Harbor {
             var sign=Flyers[site]+Vector3.up*1.08f;
             if((pos-Flyers[site]).sqrMagnitude<8.5f&&Vector3.Dot(look,(sign-eye).normalized)>.78f){
                 target=site;action="sale-pin";prompt="Track "+YardNames[site];
-                aimLabel=(site==0?"Old Town":site==1?"Oak Heights":"Glass Yard")+"    "+YardHours(site)+"    /    Last hour 30% off";return true;
+                aimLabel=(site==0?"Old Town":site==1?"Oak Heights":Names.East)+"    "+YardHours(site)+"    /    Last hour 30% off";return true;
             }
             if(!NearSale(site,pos))continue;
             var here=YardSpot(site,Vector3.up*1.14f);
@@ -61,8 +61,8 @@ public partial class Harbor {
             bool buying=viewingOffer==f.ticket&&Time.time<inspectUntil;
             action="sale-item";target=f.ticket;
             prompt=(buying?"Buy   ":"Check   ")+f.Name+"   "+Cash(cost);
-            aimLabel=buying?f.Clue:cost<f.ask?"Last call   /   Was "+Cash(f.ask):
-                (f.rivalAt-state.hour)*32<20?"Someone else is interested":YardNames[site]+"    /    Inspect for free";
+            aimLabel=buying?f.Clue+"    /    T  Bargain":cost<f.ask?"Last call   /   Was "+Cash(f.ask):
+                (f.rivalAt-state.hour)*TownState.HourLength<20?"Someone else is interested":YardNames[site]+"    /    Inspect for free";
             return true;
         }
         if(viewingOffer>=0)viewingOffer=-1;
@@ -81,7 +81,7 @@ public partial class Harbor {
         }else{
             viewingOffer=target;
             inspectUntil=Time.time+7;
-            Sound(.84f);
+            PlayUi("paper",.6f);
         }
         Aim();return true;
     }

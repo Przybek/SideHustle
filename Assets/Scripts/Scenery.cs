@@ -12,7 +12,10 @@ public partial class Scenery {
     Material textMaterial;
     readonly Dictionary<string,Material> palette=new Dictionary<string,Material>();
     readonly Dictionary<int,Mesh> cones=new Dictionary<int,Mesh>();
+    Shader townShader;
     public Light sun;
+    // Every streetlamp head in town. Lighting hands the nearest ones to the shader.
+    public readonly List<Vector3> lampSpots=new List<Vector3>(),indoorSpots=new List<Vector3>();
     public List<Light> lamps=new List<Light>();
     public List<Transform> people=new List<Transform>();
     public const string navy="183148",ivory="fff1d2",wood="a15d37",steel="627785",aqua="21b5b1",black="182235",gold="ffb839",red="e54535",glass="266279";
@@ -27,9 +30,10 @@ public partial class Scenery {
     public static Color C(string code){ColorUtility.TryParseHtmlString("#"+code,out Color col);return col;}
     Material Paint(string code){
         if(!palette.TryGetValue(code,out var m)){
-            m=new Material(shader){name=code};
+            // Loose props share the town shader, so haze, lamps and weather treat them like everything else.
+            m=new Material(townShader?townShader:townShader=Resources.Load<Shader>("Borough")){name=code};
             m.SetColor("_BaseColor",C(code));
-            m.SetFloat("_Smoothness",.13f);
+            m.SetFloat("_Plain",1);m.SetFloat("_Smoothness",.13f);
             palette[code]=m;
         }
         return m;
@@ -95,24 +99,18 @@ public partial class Scenery {
 #if UNITY_EDITOR
         if(capture==null)
 #endif
-        if(layout)layout.Populate(root);
+        if(layout)layout.Populate(root,DressAuthored);
+        BuildSites();BuildLawns();
+        FinishGroves();
         Random.state=oldState;
     }
     void Tree(Transform parent,Vector3 p,float scale){
         var t=Group("Evergreen",p,Random.Range(0,360),parent);
         var trunk=t.gameObject.AddComponent<BoxCollider>();trunk.center=Vector3.up;trunk.size=V(.37f,2,.37f);
         t.localScale=Vector3.one*scale;
-        Cone(t,Vector3.zero,.27f,2.65f,"75452f",7,.6f);
-        if(Random.value<.55f){
-            for(int y=0;y<3;y++)Cone(t,V(0,1.15f+y*1.1f,0),1.82f-y*.39f,2.95f,new[]{"195c52","26755f","31956e"}[y],8);
-        }else{
-            for(int i=-1;i<=1;i++){
-                var a=V(i*.92f,2.17f-Abs(i)*.45f,i*.47f);
-                Beam(t,V(0,1,0),a+Vector3.up,.23f,wood);
-                Cone(t,a,1.35f,1.46f,"438b4d",7,1.16f);
-                Cone(t,a+Vector3.up*1.45f,1.57f,1.46f,i==0?"a1bf5a":"719e48",7,.36f);
-            }
-        }
+        var shape=flora.Tree(Random.value<.55f?Flora.Kind.Spruce:Flora.Kind.Maple,FloorToInt(Repeat(p.x*3+p.z*7+t.localEulerAngles.y,40)));
+        var g=Group("Tree",Vector3.zero,0,t);g.localScale=Vector3.one*(5.2f/shape.mesh.bounds.max.y);
+        g.gameObject.AddComponent<MeshFilter>().sharedMesh=shape.mesh;g.gameObject.AddComponent<MeshRenderer>().sharedMaterial=townMat;
     }
     void Shop(float x,float z,int yaw,string name,string col,string trim,bool pawn=false){
         var t=Group(name,V(x,.11f,z),yaw);
@@ -123,7 +121,7 @@ public partial class Scenery {
         Box(t,0,3.9f,-3,10.6f,1.69f,.32f,col);
         Box(t,0,3.78f,-3.21f,6.11f,.88f,.2f,trim);
         for(int s=-1;s<=1;s+=2)Box(t,0,3.78f+s*.4f,-3.329f,6,.037f,.05f,limestone);
-        Sign(t,name,0,3.78f,-3.34f,.58f,ivory);
+        Sign(t,name,0,3.78f,-3.34f,.58f*Min(1,15.5f/name.Length),ivory);
         for(int side=-1;side<=1;side+=2){
             Box(t,side*5.2f,2.38f,0,.24f,4.75f,6,col,true);
             Box(t,side*3.65f,.52f,-3,3.13f,1.03f,.25f,col,true);
@@ -211,7 +209,7 @@ public partial class Scenery {
         }
         for(int i=-1;i<=1;i+=2)Box(t,i*4,2,6,.24f,4,.23f,wood,true);
         Box(t,0,3.78f,6,9,1.24f,.35f,red);
-        Sign(t,"SALVAGE   YARD",0,3.8f,6.21f,.54f,ivory,180);Sign(t,"SALVAGE   YARD",0,3.8f,5.79f,.54f,ivory);
+        Sign(t,Names.Recycling.ToUpper(),0,3.8f,6.21f,.5f,ivory,180);Sign(t,Names.Recycling.ToUpper(),0,3.8f,5.79f,.5f,ivory);
         for(int i=0;i<6;i++){
             float x=-7+i*2.44f;
             for(int j=0;j<3;j++)Cone(t,V(x,j*.28f,-4.13f),.67f,.24f,black,16,1);
@@ -221,17 +219,16 @@ public partial class Scenery {
     public Transform lotSign;
     void Lot(){
         var t=Group("Parcel 07",TownState.Center+Vector3.up*.11f);
-        Box(t,0,-.014f,0,19,.08f,19,"b6c66e");
         for(int side=-1;side<=1;side+=2){
             for(int i=-9;i<=9;i+=3)Box(t,side*9.5f,.5f,i,.16f,1,.16f,wood);
             for(float y=.3f;y<1;y+=.49f)Box(t,side*9.5f,y,0,.11f,.13f,19,wood);
         }
         lotSign=Group("Listing",TownState.Lot+Vector3.up*.11f,180);
-        Box(lotSign,0,1,0,.17f,2,.17f,wood,true);
+        Box(lotSign,0,1,.045f,.17f,2,.17f,wood,true);   // behind the board, or it covers the address
         Box(lotSign,0,1.71f,0,2.42f,1.22f,.12f,ivory);
         Box(lotSign,0,1.93f,-.08f,2.29f,.63f,.08f,red);
         Sign(lotSign,"FOR SALE",0,1.93f,-.141f,.54f,ivory);
-        Sign(lotSign,"LOT 07    $800",0,1.4f,-.14f,.34f,navy);
+        Sign(lotSign,Names.Lot.ToUpper()+"   $800",0,1.4f,-.14f,.25f,navy);
     }
     Transform Truck(Vector3 pos,float yaw,string color)=>PickupModel(pos,yaw,color);
     public Transform Build(Structure s){

@@ -9,7 +9,7 @@ using Random=UnityEngine.Random;
 public static class Borough {
     public static string Area(Vector3 p){
         if(p.x>890)return "Crown Hill";
-        if(p.x>530)return p.z< -260?"Cedar Run":"Glass Yard";
+        if(p.x>530)return p.z< -260?"Cedar Run":Names.East;
         if(p.x>426)return "Channel";
         if(p.z>340)return "Northbank";
         if(p.z< -340)return "Timber Pass";
@@ -30,7 +30,14 @@ sealed class StreetMesh {
     readonly List<int> ix=new List<int>();
     static Dictionary<string,Color32> swatch=new Dictionary<string,Color32>();
     Transform t;Material mat;
-    public void Begin(Transform parent,Material material){t=parent;mat=material;}
+    // A movable origin, so a prop written once can be placed at any angle inside a merged block.
+    Matrix4x4 frame=Matrix4x4.identity;bool framed;Quaternion turn=Quaternion.identity;
+    public void Place(float x,float y,float z,float yaw=0,float pitch=0,float roll=0,float scale=1){
+        turn=Quaternion.Euler(pitch,yaw,roll);frame=Matrix4x4.TRS(V(x,y,z),turn,Vector3.one*scale);framed=true;
+    }
+    public void Reset(){framed=false;frame=Matrix4x4.identity;turn=Quaternion.identity;}
+    public bool Open=>t;public Transform Root=>t;
+    public void Begin(Transform parent,Material material){t=parent;mat=material;Reset();}
     public void Finish(){
         if(v.Count==0)return;
         var mesh=new Mesh{name=t.name};
@@ -42,11 +49,18 @@ sealed class StreetMesh {
     }
     public void Face(Vector3 a,Vector3 b,Vector3 d,Vector3 e,string color,int kind){
         if(!swatch.TryGetValue(color,out var tint))swatch[color]=tint=C(color);
+        if(framed){a=frame.MultiplyPoint3x4(a);b=frame.MultiplyPoint3x4(b);d=frame.MultiplyPoint3x4(d);e=frame.MultiplyPoint3x4(e);}
         int i=v.Count;
         var normal=Vector3.Cross(b-a,d-a).normalized;
         v.Add(a);v.Add(b);v.Add(d);v.Add(e);
         for(int j=0;j<4;j++){c.Add(tint);n.Add(normal);uv.Add(new Vector2(kind,0));}
         ix.Add(i);ix.Add(i+1);ix.Add(i+2);ix.Add(i);ix.Add(i+2);ix.Add(i+3);
+    }
+    // Copies a finished light shape into this mesh.
+    public void Stamp(Flora.Shape s,Vector3 p,float yaw,Vector3 size){
+        int o=v.Count;var q=Quaternion.Euler(0,yaw,0);
+        for(int i=0;i<s.v.Length;i++){v.Add(p+q*Vector3.Scale(s.v[i],size));n.Add(q*s.n[i]);}
+        c.AddRange(s.c);uv.AddRange(s.uv);foreach(int i in s.ix)ix.Add(o+i);
     }
     public void Quad(Vector3 p,Vector3 u,Vector3 w,string col,int k=0){
         Face(p-u-w,p+u-w,p+u+w,p-u+w,col,k);
@@ -54,7 +68,14 @@ sealed class StreetMesh {
     public void Panel(float x,float y,float z,float w,float h,int side,string col,int kind=0){
         Quad(V(x,y,z),Vector3.right*(side*w*.5f),Vector3.up*(h*.5f),col,kind);
     }
+    public Vector3 At(Vector3 local)=>t.TransformPoint(framed?frame.MultiplyPoint3x4(local):local);
     public void Solid(Vector3 p,Vector3 size){
+        if(framed&&turn!=Quaternion.identity){
+            var g=new GameObject("Hull").transform;g.SetParent(t,false);
+            g.localPosition=frame.MultiplyPoint3x4(p);g.localRotation=turn;
+            g.gameObject.AddComponent<BoxCollider>().size=size*frame.lossyScale.x;return;
+        }
+        if(framed){p=frame.MultiplyPoint3x4(p);size*=frame.lossyScale.x;}
         var box=t.gameObject.AddComponent<BoxCollider>();box.center=p;box.size=size;
     }
     public void Block(float x,float y,float z,float w,float h,float d,string col,int k=0,bool hit=false){
@@ -106,10 +127,10 @@ public partial class Scenery {
     static string Pane()=>Choose("33526a","2e4053","476476","234257","385c69");
     void CreateBorough(){
         Region.Load();
-        townMat=new Material(Resources.Load<Shader>("Borough"));
+        townMat=new Material(Resources.Load<Shader>("Borough"));flora=new Flora();
         LoadStreetModels();LoadStreetModels("StreetLife");
         sea=Group("East River",Vector3.zero);
-        Box(sea,0,-1.34f,0,2100,.1f,1600,"57879d");
+        Water();
         m.Begin(Group("Street grid",Vector3.zero),townMat);
         m.Block(-88,-.55f,72,664,1.1f,536,"555461",4,true);
         for(int x=-400;x<=400;x+=80){
@@ -124,7 +145,7 @@ public partial class Scenery {
             m.Begin(Group("Block "+x+" / "+z,Vector3.zero),townMat);
             bool woodland=z< -192;
             bool garden=x>240||woodland;
-            if(!woodland)m.Block(x,-.11f,z,68,.44f,52,garden?"88a263":"b6ada3",garden?0:3,true);
+            if(!woodland)m.Block(x,-.11f,z,68,.44f,52,"b6ada3",3,true);
             if(!woodland){
                 for(int s=-1;s<=1;s+=2){
                     m.Block(x,.081f,z+s*25.87f,68,.092f,.26f,curb);
@@ -155,7 +176,7 @@ public partial class Scenery {
         ExpandBorough();
         for(int j=0;j<Bins.Length;j++)Crate(j);
         pickup=Truck(V(24,0,-12),270,aqua);Customize();
-        Residents();
+        Residents();Homestead();
     }
     bool Service(int x,int z)=>x==40&&z==32||Desks.Any(d=>x==d.x&&z-17==d.z);
     void Strip(int x,int z,bool east,bool trail){
@@ -166,10 +187,10 @@ public partial class Scenery {
         }
         for(int s=-1;s<=1;s+=2){
             float d=s*.13f;
-            m.Block(x+(east?0:d),.008f,z+(east?d:0),east?len-7:.09f,.012f,east?.09f:len-7,"dcaa58");
-            for(int j=-4;j<=4;j++)m.Block(x+(east?.5f*s*(len-3.1f):j),.007f,z+(east?j:.5f*s*(len-3.1f)),east?2.33f:.53f,.012f,east?.53f:2.33f,"ede8d5");
+            m.Block(x+(east?0:d),.008f,z+(east?d:0),east?len-7:.09f,.012f,east?.09f:len-7,"dcaa58",9);
+            for(int j=-4;j<=4;j++)m.Block(x+(east?.5f*s*(len-3.1f):j),.007f,z+(east?j:.5f*s*(len-3.1f)),east?2.33f:.53f,.012f,east?.53f:2.33f,"ede8d5",9);
             for(int i=-2;i<=2;i++){
-                m.Block(x+(east?i*9:3.85f*s),.007f,z+(east?3.85f*s:i*9),east?3.98f:.09f,.011f,east?.09f:3.98f,"d5cec2");
+                m.Block(x+(east?i*9:3.85f*s),.007f,z+(east?3.85f*s:i*9),east?3.98f:.09f,.011f,east?.09f:3.98f,"d5cec2",9);
             }
         }
     }
@@ -221,6 +242,7 @@ public partial class Scenery {
         m.Rod(V(x,5.94f,z),V(x,6.61f,z+s*1.1f),.063f,iron);
         m.Block(x,6.59f,z+s*1.52f,.39f,.17f,1.06f,iron);
         m.Block(x,6.48f,z+s*1.52f,.29f,.08f,.77f,"ffe4aa",5);
+        lampSpots.Add(m.At(V(x,6.31f,z+s*1.5f)));
         if(Abs(x)<130&&Abs(z)<210){
             var l=Group("Streetlight",V(x,6.31f,z+s*1.5f)).gameObject.AddComponent<Light>();
             l.type=LightType.Point;l.range=13;l.color=C("ffbe7b");lamps.Add(l);
@@ -229,34 +251,86 @@ public partial class Scenery {
     void Leafy(float x,float z,float s){
         var key=(FloorToInt(x+z)&1)==0?"CommonTree_1":"CommonTree_2";
         if(Authored(key,V(x,.11f,z),Repeat(x*29+z*13,360),s*.92f))return;
-        Model(key,V(x,.11f,z),Repeat(x*29+z*13,360),s*.92f,null,false);
+        PlantTree(x,.06f,z,7.2f*s*.92f,false,z< -190,Parkland(x,z)?9:2.85f);
         m.Solid(V(x,1.66f,z),V(.66f*s,3.2f,.66f*s));
     }
     void Sedan(float x,float z,int s,string model=null){
         var key=model??parked[Random.Range(0,parked.Length)];
-        var b=streetModels[key].mesh.bounds;
-        float scale=Min(4.79f/b.size.z,2.13f/b.size.x);
+        const float scale=1;
         float y=Abs(z)<6||Abs(z-64*Round(z/64))<6?0:.11f;
         if(Authored(key,V(x,y,z),s*90,scale))return;
-        Model(key,V(x,y,z),s*90,scale);
-        var size=b.size*scale;
+        var size=ParkCar(key,V(x,y,z),s*90);
         m.Solid(V(x,y+size.y*.5f,z),V(size.z,size.y,size.x*.978f));
+    }
+    static readonly string[] shopTrim={"236a59","254558","30424f","8e463d","543743","324939","244965","5b3a2c","39423a","3d5a34","6a3a4c","2f3f5c"};
+    void ServiceRow(int x,int z,int k){
+        Shop(x,z-17,0,k<0?Names.Pawn.ToUpper():StoreNames[k].ToUpper(),k<0?"b97557":k<FirstDesks?"c79a7f":new[]{"8c5a44","6d6a60","a4895f","8f6f78","7f8a92"}[k-FirstDesks],k<0?"235549":shopTrim[k],k<0);
+        if(k<0){pawnClerk=Post(V(x-.3f,.18f,z-17.35f),180,10,Motion.Pick,"246560");pawnClerk.Wear(People.Of("abe").look);}
+        Facade(x,z-20,-1,11,Random.Range(2,5),5.12f,12);
+        m.Block(x,2.52f,z-10.16f,10.6f,5.04f,7.88f,Brick(),1,true);
+        for(int j=-1;j<=1;j+=2){
+            Facade(x+j*11.4f,z-20,-1,11.74f,Random.Range(3,6));
+            if(j<0)Townhouse(x-23.85f,z-20,-1,"4Story_Center_Mat",12.5f);
+            else Facade(x+23.85f,z-20,-1,13.1f,Random.Range(3,6));
+        }
+    }
+    void RowSide(int x,int z,int side){
+        if(Random.value<.39f){
+            Townhouse(x-17.8f,z+20*side,side,Choose("4Story_Wide_2Doors_Mat","4Story_Wide_2Doors_Roof_Mat"),23.1f);
+            for(int j=0;j<4;j++)Townhouse(x-1.6f+8.8f*j,z+20*side,side,Choose("2Story_Balcony_Mat","2Story_Center_Mat","3Story_Balcony_Mat","6Story_Stack_Mat","2Story_Columns_Mat"),8.65f);
+            for(int j=-1;j<=1;j+=2){
+                Model("Trashcan_Green",V(x-4.9f+j*.52f,.11f,z+21.53f*side),side<0?0:180,.62f);
+                m.Solid(V(x-4.9f+j*.52f,.65f,z+21.53f*side),V(.72f,1.1f,.77f));
+            }
+            return;
+        }
+        int count=Random.Range(4,6);
+        float width=59f/count;
+        for(int j=0;j<count;j++){
+            float a=x-29.5f+width*(j+.5f);
+            Facade(a,z+20*side,side,width-.11f,Random.Range(2,6));
+        }
+    }
+    // Shops opened after the map was authored replace the south row of their block. The authored
+    // layer was matched against the original random sequence, so that row is still generated, into
+    // a scratch group that is thrown away, and everything after it comes out as before.
+    void LateShop(int x,int z,int k,bool downtown){
+        var saved=Random.state;
+        ServiceRow(x,z,k);
+        m.Finish();
+        Random.state=saved;
+        void Discard(System.Action build){
+            int kids=root.childCount,lit=lamps.Count;
+            m.Begin(Group("Scratch",Vector3.zero),townMat);
+            build();
+            m.Finish();
+            for(int i=root.childCount-1;i>=kids;i--){
+                var g=root.GetChild(i).gameObject;g.SetActive(false);
+                if(Application.isPlaying)Object.Destroy(g);else Object.DestroyImmediate(g);
+            }
+            if(lamps.Count>lit)lamps.RemoveRange(lit,lamps.Count-lit);
+        }
+        void Keep(){m.Begin(Group("Block "+x+" / "+z+" north",Vector3.zero),townMat);}
+        if(downtown){
+            bool _=Random.value<.5f;
+            float wide=Random.Range(20,29);
+            Keep();
+            for(int i=-1;i<=1;i+=2)Highrise(x+15*i,z+11,wide,19,Random.Range(34,106));
+            m.Finish();
+            Discard(()=>{for(int j=0;j<4;j++)Facade(x+(j-1.5f)*14.7f,z-20,-1,14.55f,Random.Range(4,8));});
+            Keep();
+        }else{
+            Discard(()=>RowSide(x,z,-1));
+            Keep();RowSide(x,z,1);
+        }
     }
     void BlockRow(int x,int z){
         bool downtown=z>64&&x> -240&&x<240;
         bool service=Service(x,z);
         if(service){
             int k=System.Array.FindIndex(Desks,d=>d.x==x&&d.z==z-17);
-            string trim=k<0?"235549":new[]{"236a59","254558","30424f","8e463d","543743","324939","244965"}[k];
-            Shop(x,z-17,0,k<0?"PINE PAWN":StoreNames[k].ToUpper(),k<0?"b97557":"c79a7f",trim,k<0);
-            if(k<0)Post(V(x-.3f,.18f,z-17.35f),180,10,Motion.Pick,"246560");
-            Facade(x,z-20,-1,11,Random.Range(2,5),5.12f,12);
-            m.Block(x,2.52f,z-10.16f,10.6f,5.04f,7.88f,Brick(),1,true);
-            for(int j=-1;j<=1;j+=2){
-                Facade(x+j*11.4f,z-20,-1,11.74f,Random.Range(3,6));
-                if(j<0)Townhouse(x-23.85f,z-20,-1,"4Story_Center_Mat",12.5f);
-                else Facade(x+23.85f,z-20,-1,13.1f,Random.Range(3,6));
-            }
+            if(k>=FirstDesks){LateShop(x,z,k,downtown);return;}
+            ServiceRow(x,z,k);
         }
         if(downtown){
             int side=service?1:Random.value<.5f?-1:1;
@@ -269,23 +343,7 @@ public partial class Scenery {
             for(int j=0;j<4;j++)Facade(x+(j-1.5f)*14.7f,z-side*20,-side,14.55f,Random.Range(4,8));
             return;
         }
-        for(int side=service?1:-1;side<=1;side+=2){
-            if(Random.value<.39f){
-                Townhouse(x-17.8f,z+20*side,side,Choose("4Story_Wide_2Doors_Mat","4Story_Wide_2Doors_Roof_Mat"),23.1f);
-                for(int j=0;j<4;j++)Townhouse(x-1.6f+8.8f*j,z+20*side,side,Choose("2Story_Balcony_Mat","2Story_Center_Mat","3Story_Balcony_Mat","6Story_Stack_Mat","2Story_Columns_Mat"),8.65f);
-                for(int j=-1;j<=1;j+=2){
-                    Model("Trashcan_Green",V(x-4.9f+j*.52f,.11f,z+21.53f*side),side<0?0:180,.62f);
-                    m.Solid(V(x-4.9f+j*.52f,.65f,z+21.53f*side),V(.72f,1.1f,.77f));
-                }
-                continue;
-            }
-            int count=Random.Range(4,6);
-            float width=59f/count;
-            for(int j=0;j<count;j++){
-                float a=x-29.5f+width*(j+.5f);
-                Facade(a,z+20*side,side,width-.11f,Random.Range(2,6));
-            }
-        }
+        for(int side=service?1:-1;side<=1;side+=2)RowSide(x,z,side);
     }
     void Window(float x,float y,float z,float w,float h,int side,string casing){
         float f=z+side*.045f;
