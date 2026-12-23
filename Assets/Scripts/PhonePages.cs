@@ -92,8 +92,10 @@ public partial class Harbor {
     static string Left(float hours)=>hours<=0?"late":hours<1?RoundToInt(hours*60)+" min left":FloorToInt(hours)+" h "+FloorToInt(hours%1*60)+" min left";
     void WorkApp(float x,float y,float w){
         float sx=x+24,sw=w-48;
-        Segments(sx,y-6,sw,new[]{"Moving","Deliveries"},ref workTab);
+        Segments(sx,y-6,sw,new[]{"Moving","Errands","Photos","Roadside"},ref workTab);
         if(workTab==1){GigsApp(x,y+56,w);return;}
+        if(workTab==2){PhotosApp(x,y+60,w);return;}
+        if(workTab==3){RoadsideApp(x,y+60,w);return;}
         y+=60;
         bool on=state.move>0;
         if(state.movePay==0){
@@ -249,6 +251,8 @@ public partial class Harbor {
         var items=new List<(string glyph,string fill,string title,string text,string name,Vector3 at)>{
             ("tag",cSun,Names.Pawn+" is looking","A "+Title(new Find{kind=state.job})+", any condition. "+Cash(state.Reward)+".",Names.Pawn,Pawn),
             ("chart",cTeal,"Markets",state.news,"",pos)};
+        if(state.frontPage!="")items.Insert(0,("camera",cBerry,"Front page",state.frontPage+". Your picture, "+Cash(state.frontPay)+".","",pos));
+        if(state.CallCar is {state:3} stuck)items.Insert(0,("wrench",cOrange,StrandedOf(state).name+" broke down",Addresses[state.callAt].name+". A tow pays "+Cash(state.callPay)+".",Addresses[state.callAt].name,stuck.pos));
         for(int i=0;i<YardSites.Length;i++)items.Add(("house",cPink,YardNames[i],(state.hour<YardOpen(i)?"Opens later. ":state.hour<YardClose(i)?"Open now. ":"Over for today. ")+YardHours(i),YardNames[i],YardSites[i]));
         var car=state.wrecks.Where(q=>q.state==0).OrderBy(Asking).FirstOrDefault();
         if(car!=null)items.Add(("truck",cSky,"Project car for sale",TownState.Cars[car.model].name+", "+Cash(Asking(car))+". Needs work.","Wreck yard",car.pos));

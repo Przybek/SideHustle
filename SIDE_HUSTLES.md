@@ -53,7 +53,9 @@ Bierzemy zasady, nie postacie, nazwy, mapy ani wygląd.
 | Kłusownictwo | wytrop, powal, dociągnij, wrzuć na pakę, sprzedaj | niedźwiedź oddaje | [0.8] |
 | Nieruchomości | dom z większą uprawą, magazyn, lokale z dochodem | czynsz i drobne awarie | [0.8] |
 | Lokale z dochodem | automaty z napojami, pralnia, myjnia, budka z jedzeniem: dowoź towar, wybieraj gotówkę | puste półki nie zarabiają | [0.8] dochód, [0.9] zmiana za ladą: minuta, kolejka, cztery rzeczy do podania, seria i napiwki |
-| Aukcje magazynów | licytacja w ciemno przeciw NPC | kupujesz 40 manekinów | [dalej] |
+| Zdjęcia do gazety | aparat pod K, trzy tematy dziennie, gwiazdki za kadr, znajomy w kadrze +25% | niedźwiedź płaci najwięcej z bliska | [0.10] |
+| Holowanie na zlecenie | naprawa na miejscu za połowę albo hol do Keller Motors z właścicielem na dachu | każdy wstrząs −8%, spadający właściciel to połowa stawki | [0.10] |
+| Aukcje magazynów | siedem sekund z latarką, licytacja z trzema osobami, łup na chodniku do zwiezienia | 43% magazynów to pułapki, pot i wahanie zdradzają limit | [0.10] |
 | Wędkarstwo z nabrzeża | rzut, branie, hol, sprzedaż u Marge | duża ryba wciąga gracza do wody | [0.8], łodzie [dalej] |
 | Wykrywacz metalu | idź za sygnałem w parku, kop | złom, skarb albo pęknięta rura | [0.8] |
 | Przeprowadzki | dociągnij lub wnieś kanapę we dwóch, zawieź pod drzwi | ciężar przewraca, meble spadają z paki | [0.8] |

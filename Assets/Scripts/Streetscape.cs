@@ -17,7 +17,7 @@ public partial class Scenery{
         "FISH & CHIPS","DENTIST","VACUUM REPAIR","CARPETS","TOYS & MODELS","COFFEE"};
     static readonly string[] awnings={"a8433a","2f6a58","2d4f74","b98a35","6b4a63","51683c","8f5233","3d5560"};
     bool Clear(float x,float z,float r){foreach(var (at,d) in spare){float dx=at.x-x,dz=at.z-z;if(dx*dx+dz*dz<(d+r)*(d+r))return false;}return true;}
-    static bool Empty(Vector3 at,Vector3 half,float yaw=0)=>!Physics.CheckBox(at+Vector3.up*(half.y+.22f),half,Quaternion.Euler(0,yaw,0),Solid,QueryTriggerInteraction.Ignore);
+    public static bool Empty(Vector3 at,Vector3 half,float yaw=0)=>!Physics.CheckBox(at+Vector3.up*(half.y+.22f),half,Quaternion.Euler(0,yaw,0),Solid,QueryTriggerInteraction.Ignore);
     void Reserve(Vector3 p,float r)=>spare.Add((p,r));
     void Streetscape(){
         Physics.SyncTransforms();
@@ -47,7 +47,7 @@ public partial class Scenery{
         m.Begin(Group("Dock walls",Vector3.zero),townMat);
         for(int i=0;i<depots.Count;i++){var d=depots[i];DockWall(d.x,d.z-17,180,52,i*3);DockWall(d.x+26,d.z-5,90,24,i*3+1);DockWall(d.x-26,d.z-5,-90,24,i*3+2);}
         m.Finish();
-        Depotlife();
+        Depotlife();Landmarks();Bulbs();
         // Talk codes give posted people a hundred numbers.
         while(workers.Count+loiter.Count>98)loiter.RemoveAt((loiter.Count*7)%(loiter.Count-2));
         foreach(var (at,yaw,job) in loiter)Post(at,yaw,Abs(RoundToInt(at.x*3+at.z))%12,job);
@@ -83,8 +83,7 @@ public partial class Scenery{
         float r=Rnd(p.x,p.z,50);
         var key=r<.36f?"NormalCar1":r<.7f?"NormalCar2":r<.84f?"SUV":r<.9f?"SportsCar":r<.95f?"SportsCar2":"Taxi";
         var at=p+V((Rnd(p.x,p.z,51)-.5f)*.16f,0,(Rnd(p.x,p.z,52)-.5f)*.16f);float turn=yaw+(Rnd(p.x,p.z,53)-.5f)*3;
-        var size=ParkCar(key,at,turn);
-        m.Place(at.x,at.y,at.z,turn);m.Solid(V(0,size.y*.5f,0),V(size.x*.978f,size.y,size.z));m.Reset();
+        ParkCar(key,at,turn);
         Reserve(p,2.5f);parkedCars++;
     }
     static readonly string[] boxPaint={"a33a30","2d5b8c","c79a2c","3e6b4c","d7d2c4"};
@@ -317,7 +316,7 @@ public partial class Scenery{
         int kind=(int)(Rnd(x+s,z,90)*4);
         // Something has to stop the eye at the far end.
         float back=x+s*16.6f;
-        if(Empty(V(back,.11f,z),V(.2f,.8f,4)))m.Block(back,1.6f,z,.3f,3.1f,13.6f,"84503f",1,true);
+        if(Empty(V(back,.11f,z),V(.2f,.8f,4))){m.Block(back,1.6f,z,.3f,3.1f,13.6f,"84503f",1,true);screens.Add(new Gable{at=V(back+s*.15f,1.68f,z),w=12.9f,h=2.7f,side=s});}
         if(kind==0||kind==3&&!Empty(V(x+s*22,.11f,z),V(4,.8f,6))){
             m.Block(x+s*23.3f,.116f,z,12.8f,.02f,13.2f,"4b4b50",4);
             for(int i=0;i<5;i++)m.Block(x+s*(18.4f+i*2.75f),.13f,z,.1f,.012f,5.2f,"d9d2bd",9);

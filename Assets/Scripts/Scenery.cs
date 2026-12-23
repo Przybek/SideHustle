@@ -204,7 +204,7 @@ public partial class Scenery {
         var t=Group("Salvage",TownState.Yard+Vector3.up*.11f);
         Box(t,0,0,-2,18,.1f,17,"c4a375");
         for(int i=0;i<32;i++){
-            Box(t,-8.32f+i*.54f,1,-10,.5f,2,.15f,i%4==0?wood:"bb8550");
+            Box(t,-8.32f+i*.54f,1,-10,.5f,2,.15f,i%4==0?wood:"bb8550",true);
             if(i%3==0)Box(t,-8.32f+i*.54f,.66f,-8.62f,1.4f,1.25f,1.32f,wood,true);
         }
         for(int i=-1;i<=1;i+=2)Box(t,i*4,2,6,.24f,4,.23f,wood,true);

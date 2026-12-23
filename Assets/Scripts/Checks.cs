@@ -20,7 +20,7 @@ public partial class Harbor{
         for(int i=0;i<4;i++)yield return null;
         yield return new WaitForEndOfFrame();
         var tex=ScreenCapture.CaptureScreenshotAsTexture();
-        var dir=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Playtest09"));
+        var dir=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Playtest10"));
         Directory.CreateDirectory(dir);
         File.WriteAllBytes(Path.Combine(dir,name+".png"),tex.EncodeToPNG());
         Destroy(tex);
@@ -125,6 +125,7 @@ public partial class Harbor{
                 case "guide":yield return GuideChecks();break;
                 case "favours":yield return FavourChecks();break;
                 case "shift":yield return ShiftChecks();break;
+                case "trade":yield return TradeChecks();break;
                 default:Must(false,"unknown part "+only);break;
             }
             Debug.Log("DONE PINEBAY");Application.Quit(failures>0?3:0);yield break;

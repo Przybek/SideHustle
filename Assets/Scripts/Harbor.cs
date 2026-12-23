@@ -181,11 +181,15 @@ public partial class Harbor:MonoBehaviour {
     }
     void LightWorld()=>Lighting.Apply(city,cam,sky,state.hour,state.Happening);
     void Look(){
-        cam.transform.SetPositionAndRotation(pos+Vector3.up*(1.59f+sway*(.034f*bobWeight*Mathf.Sin(stepTime)+dip_.x)),Quaternion.Euler(pitch+LensPitch+sway*tip_.x,yaw,LensRoll+sway*roll_.x));
+        // Weight goes over to the leg that carries, so a walk rocks from side to side. A sprint pounds straight up and down.
+        float over=Mathf.Sin(stepTime*.5f+Mathf.PI*.25f)*bobWeight*sway,rush=Mathf.InverseLerp(3.6f,6,walkVelocity.magnitude);
+        cam.transform.SetPositionAndRotation(pos+Vector3.up*(1.59f+sway*(Mathf.Lerp(.026f,.05f,rush)*bobWeight*Mathf.Sin(stepTime)+dip_.x))+Quaternion.Euler(0,yaw,0)*V(over*Mathf.Lerp(.036f,.012f,rush),0,0),
+            Quaternion.Euler(pitch+LensPitch+sway*tip_.x,yaw,LensRoll+sway*roll_.x-over*Mathf.Lerp(.75f,.35f,rush)));
     }
     // Tired heads droop and sway, high ones drift.
     float LensRoll=>state==null?0:sway*((WearyStage>=2?2.6f*Mathf.Sin(Time.time*.8f):0)+(Time.time<highUntil?4*Mathf.Sin(Time.time*.55f):0));
     float LensPitch=>Time.time<nodUntil?9*lids:0;
+    public const float WalkPace=2.7f,SprintPace=7.1f,HaulWalk=3.7f;   // hauling loses a good part of it to Stride()
     void MovePlayer(){
         float dt=Time.deltaTime;
         if(!Inspecting){
@@ -194,14 +198,14 @@ public partial class Harbor:MonoBehaviour {
         }
         var move=Quaternion.Euler(0,yaw,0)*Vector3.ClampMagnitude(V(Input.GetAxisRaw("Horizontal"),0,Input.GetAxisRaw("Vertical")),1);
         bool run=Input.GetKey(KeyCode.LeftShift);
-        move*=(run&&Hauling==null?7.1f:4.15f)*Stride();
+        move*=(Hauling!=null?HaulWalk:run?SprintPace:WalkPace)*Stride();
         walkVelocity=Approach(walkVelocity,move,body.isGrounded,dt);
         shove*=Mathf.Exp(-dt*(body.isGrounded?3.4f:.6f));if(shove.sqrMagnitude<.04f)shove=Vector3.zero;
         move=Leash(walkVelocity)+shove;
         if(Input.GetKeyDown(KeyCode.Space))jumpUntil=Time.time+.11f;
         if(body.isGrounded&&vertical<=0){vertical=-2;groundUntil=Time.time+.085f;}
         if(Time.time<=jumpUntil&&Time.time<=groundUntil){vertical=6.5f;groundUntil=jumpUntil=-1;PlayAt("jump",pos,.5f);}
-        bobWeight=Mathf.MoveTowards(bobWeight,body.isGrounded?Mathf.Clamp01(body.velocity.magnitude/4):0,dt*10);
+        bobWeight=Mathf.MoveTowards(bobWeight,body.isGrounded?Mathf.Clamp01(body.velocity.magnitude/2.6f):0,dt*10);
         vertical-=19*dt;
         if(body.isGrounded)Footfall(move.magnitude*dt,run);
         var next=pos+move*dt;

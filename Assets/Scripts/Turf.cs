@@ -31,18 +31,19 @@ public partial class Scenery {
         if(g!=null){
             float wear=Trodden(g,x,z);foreach(var r in g.paved)if(Beyond(r,x,z)<-.45f)return Vector2.zero;
             float rim=9;foreach(var r in g.paved)rim=Min(rim,Beyond(r,x,z));foreach(var b in g.bald)rim=Min(rim,Abs(Sqrt((x-b.x)*(x-b.x)+(z-b.y)*(z-b.y))-b.z));
-            return new Vector2(Clamp01(1.5f-wear*1.7f),Lerp(1.35f,1,g.mown)*(.78f+.5f*Wave(x,z,.2f,8))*(1.35f-.35f*InverseLerp(.2f,1.6f,rim)));
+            return new Vector2(Clamp01(1.75f-wear*1.7f),Lerp(1.35f,1,g.mown)*(.78f+.5f*Wave(x,z,.2f,8))*Lerp(2.15f,1,SmoothStep(0,1,InverseLerp(.1f,1.9f,rim))));
         }
         if(x>550&&x<889&&z> -265&&z<425||x> -328&&x<409&&z>=340&&z<551)return Vector2.zero;
         var map=Region.Surface.GetPixelBilinear((x-Region.West)/Region.Width,(z-Region.South)/Region.Depth);
-        float cover=(1-InverseLerp(.12f,.4f,map.r))*(1-InverseLerp(.05f,.2f,map.b));
+        float road=0;for(int i=0;i<4;i++)road+=.25f*Region.Surface.GetPixelBilinear((x+(i%2==0?1.7f:-1.7f)-Region.West)/Region.Width,(z+(i<2?1.7f:-1.7f)-Region.South)/Region.Depth).r;
+        float cover=(1-InverseLerp(.1f,.36f,Max(road,map.r)))*(1-InverseLerp(.05f,.2f,map.b));
         if(Abs(x-Region.Channel(z))<38)return Vector2.zero;
         return new Vector2(cover,.75f+.95f*Wave(x,z,.06f,10));
     }
     static float Wave(float x,float z,float f,float salt)=>Clamp01(PerlinNoise(x*f+517+salt*13.7f,z*f+811+salt*7.3f));
     // Colour of living grass at a place, shared by the parks, the yards and the open country.
     static Color Sward(float x,float z){
-        var c=Color.Lerp(C("3d5a2d"),C("586c39"),SmoothStep(0,1,Wave(x,z,.03f,1)));
+        var c=Color.Lerp(C("3f662a"),C("5d7936"),SmoothStep(0,1,Wave(x,z,.03f,1)));
         return Color.Lerp(c,C("716b44"),SmoothStep(.6f,.88f,Wave(x,z,.12f,2))*.45f);
     }
     static float Beyond(Vector4 r,float x,float z){

@@ -231,11 +231,12 @@ public partial class Scenery {
         for(int face=-1;face<=1;face+=2){
             m.Panel(px,5.06f,z+.22f*face,.43f,1.22f,face,iron);
             for(int j=-1;j<=1;j++){
-                m.Panel(px,5.06f+j*.38f,z+.23f*face,.215f,.234f,face,j==-1?"51df90":j==1?"803231":"826536",5);
+                m.Panel(px,5.06f+j*.38f,z+.23f*face,.215f,.234f,face,j==-1?"24523a":j==1?"4c2321":"54421f");
                 m.Block(px,5.21f+j*.38f,z+.31f*face,.28f,.047f,.19f,iron);
             }
         }
         m.Block(x+.47f*s,3.98f,z,1.28f,.33f,.08f,"29655b");
+        Heads(x,z,s);
     }
     void Lamp(float x,float z,int s){
         m.Ring(V(x,.11f,z),.68f,.237f,.17f,iron);
@@ -261,8 +262,7 @@ public partial class Scenery {
         const float scale=1;
         float y=Abs(z)<6||Abs(z-64*Round(z/64))<6?0:.11f;
         if(Authored(key,V(x,y,z),s*90,scale))return;
-        var size=ParkCar(key,V(x,y,z),s*90);
-        m.Solid(V(x,y+size.y*.5f,z),V(size.z,size.y,size.x*.978f));
+        ParkCar(key,V(x,y,z),s*90);
     }
     static readonly string[] shopTrim={"236a59","254558","30424f","8e463d","543743","324939","244965","5b3a2c","39423a","3d5a34","6a3a4c","2f3f5c"};
     void ServiceRow(int x,int z,int k){
@@ -402,12 +402,16 @@ public partial class Scenery {
                 float wz=z+j*3.1f;
                 void Side(float dy,float halfW,float halfH,float offset,string paint,int kind=0)=>
                     m.Quad(V(a+k*offset,y+dy,wz),Vector3.up*halfH,Vector3.forward*halfW*k,paint,kind);
+                string glassy=Pane();if(i>0&&Billboard(x,w,k,floors,baseY)&&Rnd(x,f,200)<.62f)continue;
                 Side(0,.78f,.98f,0,trim);
-                Side(0,.68f,.89f,.017f,Pane(),2);
+                Side(0,.68f,.89f,.017f,glassy,2);
                 Side(.11f,.7f,.038f,.031f,trim);
                 Side(0,.027f,.91f,.036f,trim);
                 Side(-1.04f,.93f,.096f,.041f,limestone);
             }
+        }
+        for(int k=-1;k<=1;k+=2)if(Billboard(x,w,k,floors,baseY)&&Rnd(x,f,200)<.62f){
+            float low=baseY+3.75f,high=Min(roof-.85f,low+9.6f);gables.Add(new Gable{at=V(x+k*w*.5f,(low+high)*.5f,z),w=depth-2.2f,h=high-low,side=k});
         }
         if(cafe){
             string awning=Choose("23554b","a83e34","364353");

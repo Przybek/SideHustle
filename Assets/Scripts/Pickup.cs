@@ -405,6 +405,16 @@ public partial class Harbor {
                 speed=Vector3.Dot(velocity,f);slide=Vector3.Dot(velocity,r);
                 continue;
             }
+            // Neither is a parked one. The handbrake holds it, not well.
+            int still=struck&&!client?city.ParkedOf(struck):-1;
+            if(still>=0&&closing>1.5f){
+                float loss=Shunt(still,touched,normal,closing);
+                yawKick=Clamp(yawKick-Vector3.Dot(r,normal)*Sign(speed)*loss*3,-30,30);
+                noseV+=Vector3.Dot(f,normal)*loss*9;leanV+=Vector3.Dot(r,normal)*loss*9;rideV+=Min(1.4f,loss*.16f);quiet=0;
+                CargoImpact(loss*1.3f,normal);Impact(loss*1.3f,normal);Crash(loss*1.6f,tangent.magnitude);
+                velocity=(velocity+normal*loss)*.985f;speed=Vector3.Dot(velocity,f);slide=Vector3.Dot(velocity,r);
+                continue;
+            }
             if(closing>1.3f){
                 recoil=Min(.28f,.09f+closing*.014f);
                 yawKick=Clamp(-Vector3.Dot(r,normal)*Sign(speed)*closing*4,-36,36);

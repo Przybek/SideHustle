@@ -93,6 +93,7 @@ public partial class Harbor {
         if(code==491)return People.Of("ranger");
         if(code==492)return People.Of("marge");
         if(code>=500&&code<600)return People.Of(code%2==0?"boyd":"tran");
+        if(code==Owner)return People.Of(People.TraitName(Seed(4000+state.callWho*37)));
         if(code>=800&&code<900){var o=state.orders.Find(q=>q.spot==code-800);return People.Of(People.Regulars[o==null?0:o.who]);}
         if(code>=700&&code<800)return People.Of(People.Neighbors[(code-700)%6]);
         if(code>=600&&code<700){
@@ -111,7 +112,7 @@ public partial class Harbor {
     static int Seed(int code)=>code>=1000?code-1000:code-500;
     static bool Named(Persona p)=>p.id<100;
     static int MemoryOf(Persona p,int code)=>Named(p)?p.id:code;
-    string PersonName(int code){var p=PersonaOf(code);return Named(p)?p.name:People.Name(Seed(code));}
+    string PersonName(int code){if(code==Owner)return StrandedOf(state).name;var p=PersonaOf(code);return Named(p)?p.name:People.Name(Seed(code));}
     int DeskCode(int desk)=>600+city.StaffIndex(city.clerks[desk]);
 
     // ---------- an open conversation ----------

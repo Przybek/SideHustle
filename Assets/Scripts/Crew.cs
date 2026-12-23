@@ -71,8 +71,9 @@ public partial class Harbor {
                 else Avatar(e.rot)?.Release(e.point,e.angle);
                 PlayAt("whoosh",CrewPos(e.rot),.6f);
                 break;
+            case "five":Clap(e);break;
             case "act":
-                if(who){who.Raise(Vector3.zero,0);if(e.tool==5)PlayAt("clap",who.transform.position,.8f);}
+                if(who){who.Raise(Vector3.zero,0);if(e.tool==5)PlayAt("whoosh",who.transform.position+Vector3.up*1.7f,.35f,1.4f);}
                 break;
             case "shot":ShowShot(e);break;
             case "swing":if(who){who.Nudge(e.point,1);PlayAt("whoosh",who.transform.position,.7f);}break;
@@ -91,6 +92,7 @@ public partial class Harbor {
             case "snooze":SleepAsk(e);break;
             case "name":crewNames[e.id]=e.text.Length>14?e.text.Substring(0,14):e.text;break;
             case "voice":HearVoice(e);break;
+            case "flash":Flashed(e);break;
         }
     }
     // Speed in m/s, seconds on the floor. Called for ourselves only, the event has already gone out.
@@ -166,12 +168,13 @@ public partial class Harbor {
     // One place decides how a crew member looks, for ourselves in third person and for everyone else.
     void Animate(Resident r,Vector3 velocity,bool air,int gesture,Vector3 aim,int held){
         velocity.y=0;float v=velocity.magnitude;
-        r.Play(air?Motion.Jump:v>5.4f?Motion.Run:v>2.6f?Motion.Jog:v>.35f?Motion.Walk:
+        r.Play(air?Motion.Jump:v>5.8f?Motion.Run:v>4.1f?Motion.Jog:v>.35f?Motion.Walk:
             gesture==1?Motion.Dance:gesture==2?Motion.Sit:gesture==3?Motion.Talk:gesture==6?Motion.Carry:Motion.Idle);
         ShowTool(r,held);r.LetGoAll();r.Lean(0);
         bool armed=held==2||held==3||held==1;
         if(gesture==3)r.Raise((Vector3.up+r.transform.right*(.35f+.35f*Sin(Time.time*11))).normalized,1);
         else if(gesture==4||gesture==5)r.Raise(gesture==4?aim:(Vector3.up*.8f+r.transform.forward).normalized,1);
+        else if(gesture==10)r.Raise((aim+Vector3.up*.16f).normalized,1);           // phone up, one eye shut
         else if(gesture==9){r.Raise(Vector3.zero,0);PushPose(r);}
         else r.Raise(held==1?(aim+Vector3.up*.7f).normalized:aim,armed?1:0);
     }
@@ -197,7 +200,7 @@ public partial class Harbor {
         if(friend<0)return false;
         bool down=Avatar(friend).Down;
         action="friend";
-        prompt=down?"Slap "+CrewName(friend)+" awake":"High five "+CrewName(friend);
+        prompt=down?"Slap "+CrewName(friend)+" awake":(Doing(friend)==5?"Hit that hand   ":"High five ")+CrewName(friend);
         aimLabel=carrying<0?"G  Throw over your shoulder":null;target=friend;
         return true;
     }
@@ -206,7 +209,25 @@ public partial class Harbor {
         if(!a)return;
         if(lift){if(carrying<0&&!piggyback.ContainsKey(friend)&&!piggyback.ContainsKey(ownId)){LetGo();Share(new Packet{op="lift",rot=friend});}return;}
         if(a.Down)Share(new Packet{op="slap",rot=friend,point=cam.transform.forward});
-        else{Gesture(5);PlayAt("clap",a.transform.position,1);Boost(2);}
+        else if(Doing(friend)==5&&Time.time>fiveAt)Five();
+        else Gesture(5);
+    }
+    // One hand goes up and waits. The other one decides whether it was worth it.
+    float fiveAt;
+    void Five(){
+        var a=Avatar(friend);fiveAt=Time.time+1;
+        float fast=Max(walkVelocity.magnitude,a.Speed);
+        Share(new Packet{op="five",rot=friend,point=(pos+a.transform.position)*.5f+Vector3.up*1.75f,angle=fast});
+        if(fast<5)return;
+        var way=Vector3.ProjectOnPlane(a.transform.position-pos,Vector3.up).normalized;
+        Topple(ownId,-way*3.4f+Vector3.up*3,1.7f);Topple(friend,way*3.4f+Vector3.up*3,1.7f);
+    }
+    void Clap(Packet e){
+        PlayAt("clap",e.point,1,.8f);PlayAt("slap",e.point,.8f,1.25f);Fx.Stars(e.point);Fx.Sparks(e.point,Vector3.up,18);
+        Avatar(e.id)?.Nudge(Vector3.up,.8f);Avatar(e.rot)?.Nudge(Vector3.up,.8f);
+        if(e.id!=ownId&&e.rot!=ownId)return;
+        act=0;actUntil=0;shake=Max(shake,.55f);tip_.v+=60;Boost(12);PlayUi("success",.5f);
+        Toast(e.angle>=5?"High five at full speed   /   Worth it":"High five   /   You both walk faster for a while");
     }
     void ThrowFriend(bool gently){
         if(carrying<0)return;
@@ -214,7 +235,7 @@ public partial class Harbor {
         Share(new Packet{op="drop",rot=carrying,point=v,angle=gently?.8f:2.4f});
     }
     void Gesture(int kind){
-        act=act==kind?0:kind;actUntil=kind==1||kind==2?0:Time.time+(kind==5?.8f:2.2f);
+        act=act==kind?0:kind;actUntil=kind==1||kind==2?0:Time.time+(kind==5?3.2f:2.2f);
         if(act!=0)Share(new Packet{op="act",tool=act});
     }
     // Falling hurts pride only. A drop from a roof keeps you down longer.

@@ -29,6 +29,7 @@ public sealed partial class Resident {
     }
     // Positions from another machine arrive about 16 times a second. Walk between them instead of hopping.
     Vector3 netAt,netV;float netYaw,netWhen=-9;
+    public float Speed=>Time.time-netWhen<.4f?netV.magnitude:0;
     public void Follow(Vector3 at,float yaw){
         float gap=Time.time-netWhen;
         if(gap>.6f||(at-transform.position).sqrMagnitude>16){netV=Vector3.zero;transform.SetPositionAndRotation(at,Quaternion.Euler(0,yaw,0));}

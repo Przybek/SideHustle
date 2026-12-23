@@ -186,7 +186,8 @@ public partial class Harbor {
                 Fx.Chips(l.t.position+Vector3.up*.3f,Vector3.up,h.kind>=Rabbit&&h.kind<=Bear?"8a6f55":IsFish(h.kind)?"bcd3d6":h.kind==Cart?"9aa3ab":"b39a78",Min(12,loss));
             }
             if(fast.magnitude>3.1f&&Time.time>l.knockAt)foreach(var b in Bodies(l.t.position,2.6f).Append((ownId,pos+Vector3.up)).ToArray()){
-                if(b.Item1>=900&&b.Item1<1000||(b.Item2-l.box.bounds.center).magnitude>Heavies[h.kind].size.magnitude*.42f+.42f)continue;
+                var gap=b.Item2-l.box.bounds.center;gap.y=Max(0,Abs(gap.y)-.7f);          // shins count as much as the chest
+                if(b.Item1>=900&&b.Item1<1000||gap.magnitude>Heavies[h.kind].size.magnitude*.42f+.42f)continue;
                 l.knockAt=Time.time+.7f;
                 if(Heavies[h.kind].kg<10)Share(new Packet{op="slap",rot=b.Item1<4?b.Item1:-9,point=fast.normalized});
                 else Strike(b.Item1,fast*.75f+Vector3.up*2.4f,3.2f,1);

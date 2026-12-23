@@ -11,7 +11,7 @@ using Random=UnityEngine.Random;
 [Serializable] public class Pot{public int strain=-1;public float growth,water,care;}
 [Serializable] public class Order{public int id,who,strain,qty,pay,spot;public float until;public bool accepted;}
 [Serializable] public class Wreck{
-    public int id,model,engine,tires,body,paint,state;      // state: 0 for sale, 1 owned, 2 on the hitch
+    public int id,model,engine,tires,body,paint,state;      // state: 0 for sale, 1 owned, 2 on the hitch, 3 somebody else's breakdown
     public Vector3 pos;public float facing;
     public int this[int part]{
         get=>part==0?engine:part==1?tires:part==2?body:paint;
@@ -235,13 +235,13 @@ public partial class TownState {
             case "wreck-buy":{
                 var w=wrecks.Find(q=>q.id==id);
                 if(w==null||w.state!=0||!Near(a,w.pos,4.6f)&&!Near(a,Desks[11],3.6f))return "Walk up to the car";
-                if(wrecks.Count(q=>q.state>0)>=3)return "Sell one of your three project cars first";
+                if(wrecks.Count(q=>q.state>0&&!OnCall(q))>=3)return "Sell one of your three project cars first";
                 if(!Pay(Asking(w),Cars[w.model].name))return "Need "+Cash(Asking(w));
                 w.state=1;return "It's yours   /   Back the pickup up and hitch it";
             }
             case "hitch":{
                 var w=wrecks.Find(q=>q.id==id);
-                if(w==null||w.state!=1||!Near(a,w.pos,4.6f))return "Walk up to your car";
+                if(w==null||w.state!=1&&w.state!=3||!Near(a,w.pos,4.6f))return "Walk up to the car";
                 if(wrecks.Exists(q=>q.state==2))return "Something is already on the hitch";
                 if(!Near(truck,w.pos,8.5f))return "Bring the pickup closer";
                 w.state=2;return "Hitched   /   Take corners wide";
@@ -249,11 +249,12 @@ public partial class TownState {
             case "unhitch":{
                 var w=wrecks.Find(q=>q.id==id);
                 if(w==null||w.state!=2||!Near(a,w.pos,5))return "Nothing on the hitch";
+                if(OnCall(w)){if(Near(w.pos,Desks[11],34))return HandOver(w);w.state=3;callUntil=Mathf.Max(callUntil,Now+2);return "Unhitched   /   They are not happy";}
                 w.state=1;return "Unhitched";
             }
             case "mend":{
                 var w=wrecks.Find(q=>q.id==id/10);int part=id%10;
-                if(w==null||part<0||part>3||w.state==0||!Near(a,w.pos,4.6f))return "Walk up to your car";
+                if(w==null||part<0||part>3||w.state==0||OnCall(w)||!Near(a,w.pos,4.6f))return "Walk up to your car";
                 if(w.state==2)return "Unhitch it before you work on it";
                 if(w[part]>=100)return PartNames[part]+" already done";
                 int n=PartsFor(w,part);
@@ -262,7 +263,7 @@ public partial class TownState {
             }
             case "wreck-sell":{
                 var w=wrecks.Find(q=>q.id==id);
-                if(w==null||w.state==0||!Near(a,w.pos,5)&&!Near(a,Desks[11],3.6f))return "Walk up to your car";
+                if(w==null||w.state==0||OnCall(w)||!Near(a,w.pos,5)&&!Near(a,Desks[11],3.6f))return "Walk up to your car";
                 if(!Near(w.pos,Desks[11],30))return "Tow it to Keller Motors";
                 int pay=Mathf.RoundToInt(Value(w)*(Happening==Trouble.CarMeet?1.33f:1));wrecks.Remove(w);flips++;Earn(pay,Cars[w.model].name);
                 return "Sold   /   +"+Cash(pay);

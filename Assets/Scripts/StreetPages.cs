@@ -16,6 +16,7 @@ public partial class Harbor {
             case "wreck":WreckPage();return true;
             case "venture":VenturePage();return true;
             case "shift":ShiftPage();return true;
+            case "auction":AuctionPage();return true;
             case "deed":DeedPage(selected==1?1:0);return true;
             case "shelf":if(state.Owns(1))ShelfPage();else DeedPage(1);return true;
         }
@@ -45,6 +46,7 @@ public partial class Harbor {
     void WreckPage(){
         var w=state.wrecks.Find(q=>q.id==selected);
         if(w==null||Distance(w.pos)>6){ScreenPage("");return;}
+        if(state.OnCall(w)){CallPage(w);return;}
         var car=TownState.Cars[w.model];bool keller=(w.pos-Desks[11]).magnitude<30;
         int worst=Enumerable.Range(0,4).OrderBy(i=>w[i]).First();
         Dialogue(car.name,w.state==0?"For sale":w.state==2?"On the hitch":"Yours",

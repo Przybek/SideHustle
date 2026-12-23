@@ -257,6 +257,14 @@ public static class SynthBank {
             w.Struck(0,.4f,3200,690*k,.016f,.3f,1420*k,.016f,1,2650*k,.012f,.95f).Hiss(0,.0005f,.006f,1800,5600,.13f);
             return w.Finish(.055f);
         });
+        // Two curtains and a spring that is not really there.
+        Add("shutter",3,14,.6f,v=>{
+            var w=new Wave(.3f,Seed("shutter",v));float k=1+.05f*(v-1);
+            w.Struck(0,.35f,3600,1150*k,.012f,.7f,2300*k,.010f,1,4100*k,.007f,.7f).Hiss(0,.0006f,.016f,1600,7200,.16f);
+            w.Swell(.02f,.07f,.4f,1800,5200,.05f);
+            w.Struck(.088f,.4f,2900,820*k,.018f,.8f,1730*k,.013f,1,3300*k,.008f,.6f).Hiss(.088f,.0008f,.022f,1200,6400,.17f);
+            return w.Finish(.085f);
+        });
         Add("tab",2,0,.5f,v=>{
             var w=new Wave(.12f,Seed("tab",v));
             w.Struck(0,.35f,1700,760,.022f,1,1390,.014f,.6f).Swell(.004f,.07f,.3f,1500,4600,.05f);

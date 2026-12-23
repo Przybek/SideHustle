@@ -23,7 +23,7 @@ public partial class Harbor {
             return l;
         }
         if(k==11){
-            foreach(var w in state.wrecks.OrderBy(w=>w.state==0?0:1).Take(6)){
+            foreach(var w in state.wrecks.Where(w=>!state.OnCall(w)).OrderBy(w=>w.state==0?0:1).Take(6)){
                 bool mine=w.state>0,here=mine&&w.state==1&&(Vector3.ProjectOnPlane(w.pos-Desks[11],Vector3.up)).magnitude<30;
                 l.Add(new Row{key="car"+w.model,name=TownState.Cars[w.model].name,car=w,id=w.id,on=!mine||here,
                     sub=mine?here?"Yours, parked outside":w.state==2?"Yours, on the hitch":"Yours, tow it here to sell":"For sale at the yard",

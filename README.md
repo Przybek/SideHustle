@@ -1,4 +1,4 @@
-# Side Hustle · Pinebay 0.9
+# Side Hustle · Pinebay 0.10
 
 **[Roadmap · 100 zadań](QUALITY_ROADMAP.md)** · [Co dalej](NEXT_SESSION.md) · [Testy](QA_REPORT.md) · [Edycja mapy w 2D](EDITOR_2D.md)
 
@@ -18,7 +18,7 @@ Open **Side Hustle > Pinebay > Open 2D editor** in Edit Mode. Drag a prefab onto
 
 ## Build and package
 
-**Side Hustle > Build Windows** runs `MakeTown.Build`. It keeps the saved startup scene, configures URP and writes `../SideHustle-0.9-Windows/Side Hustle.exe`. **Side Hustle > Prepare scene** creates the startup scene only if missing. Save changes to the layout and the scene before building.
+**Side Hustle > Build Windows** runs `MakeTown.Build`. It keeps the saved startup scene, configures URP and writes `../SideHustle-0.10-Windows/Side Hustle.exe`. **Side Hustle > Prepare scene** creates the startup scene only if missing. Save changes to the layout and the scene before building.
 
 The build copies `PLAY.txt`, `JOBS.txt` and the `Licenses` folder (CC0 credits, third-party notices and the Lato, Barlow and Rubik licenses). Include these with the executable, data, libraries and runtime folders. Exclude folders marked `DoNotShip`.
 
@@ -33,7 +33,7 @@ The build copies `PLAY.txt`, `JOBS.txt` and the `Licenses` folder (CC0 credits, 
 
 ## Local checks
 
-Create `../Playtest09` beside the Windows build directory. Run the player with `--playtest` for the scripted checks and screenshots in `Checks.cs`. Keep the window visible for captures. For the separate loopback check, start one copy with `--playtest --local-server` and a second with `--playtest --local-guest`. These modes use an isolated town and skip normal saves.
+Create `../Playtest10` beside the Windows build directory. Run the player with `--playtest` for the scripted checks and screenshots in `Checks.cs`. Keep the window visible for captures. For the separate loopback check, start one copy with `--playtest --local-server` and a second with `--playtest --local-guest`. These modes use an isolated town and skip normal saves.
 
 ## 3D assets
 

@@ -84,7 +84,7 @@ public static class Goods {
         }
         int period=day*48+Mathf.FloorToInt(hour*2);
         if(tick==period)return;
-        tick=period;StreetTick();LifeTick();
+        tick=period;StreetTick();LifeTick();TradeTick();
         int mover=UnityEngine.Random.Range(0,4);
         bool boom=UnityEngine.Random.value>.48f;
         news=new[]{"Phone launch","Housing permits","Port traffic","Watch exports"}[mover]+(boom?" beat forecasts.":" below expectations.");
@@ -108,6 +108,7 @@ public static class Goods {
         if(op=="errand")return Errand(id,actor);
         var street=Street(op,id,actor,point);
         street??=LifeAct(op,id,actor,point);
+        street??=TradeAct(op,id,actor,point);
         street??=PeopleAct(op,id,actor,point);
         if(street!=null)return street;
         var o=finds.Find(q=>q.id==id);

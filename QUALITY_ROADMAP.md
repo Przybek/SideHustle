@@ -1,6 +1,6 @@
 # SIDE HUSTLE — Development Roadmap & Checklist
 
-**Główna lista projektu · 0.9 · gra podpowiada, ludzie odpowiadają, nic nie przenika · 23.12.2026**
+**Główna lista projektu · 0.10 · nowy chód, żywsze ulice, zdjęcia, holowanie i aukcje · 23.12.2026**
 
 | Gotowe | W toku | Otwarte bez wdrożenia |
 |---|---|---|
@@ -64,7 +64,7 @@ Target: the first 15–30 minutes of gameplay are genuinely fun, and the game lo
 - [x] **SH-018** Check the Rigidbody, colliders, WheelColliders or suspension, friction, center of mass, masses, damping, collision detection mode, fixed timestep, collision layers and control logic.
 - [ ] **SH-019** `W TOKU` Make acceleration and braking feel natural. 0.9: auto uderzone przez pickup odjeżdża, pickup jedzie dalej. Brak oceny człowieka za kierownicą.
 - [ ] **SH-020** `W TOKU` Get the suspension working. 0.8: zawieszenie z pionem, auto odrywa się od ziemi, dobija i wyrzuca ludzi z paki. 0.9: wyższe kabiny, ludzie siedzą pod dachem i widać ich przez okna.
-- [ ] **SH-021** `W TOKU` Make the car behave sensibly in collisions. 0.9: zderzenia z autami zachowują pęd, w 9 próbkach ruchu ulicznego 0 nakładających się aut. Zaparkowane auta nadal stoją jak mur.
+- [ ] **SH-021** `W TOKU` Make the car behave sensibly in collisions. 0.9: zderzenia z autami zachowują pęd, w 9 próbkach ruchu ulicznego 0 nakładających się aut. Zaparkowane auta nadal stoją jak mur. 0.10: zaparkowane auta przesuwają się po uderzeniu i włącza się w nich alarm.
 - [x] **SH-022** Make sliding depend on the surface.
 - [ ] **SH-023** `W TOKU` Add weight transfer when turning. 0.8: przechył 8–10° w zakręcie i nurkowanie przy hamowaniu. Bez próby człowieka za kierownicą.
 - [ ] **SH-024** `W TOKU` Make the car able to drive on hills and uneven terrain.
@@ -87,7 +87,7 @@ Target: the first 15–30 minutes of gameplay are genuinely fun, and the game lo
 
 ### Character controls and game feel
 
-- [ ] **SH-030** `W TOKU` Polish movement, acceleration and stopping, jumping and the camera. 0.8: chód z przenoszeniem ciężaru, ciężkie ręce, ragdoll i zderzenia z ludźmi. Próby automatyczne przeszły, brak oceny gracza. 0.9: nowy bieg i chód (nogi podnoszone, tułów pochylony, ręce blisko ciała), ciało nie wchodzi w ściany. Brak oceny gracza.
+- [ ] **SH-030** `W TOKU` Polish movement, acceleration and stopping, jumping and the camera. 0.8: chód z przenoszeniem ciężaru, ciężkie ręce, ragdoll i zderzenia z ludźmi. Próby automatyczne przeszły, brak oceny gracza. 0.9: nowy bieg i chód (nogi podnoszone, tułów pochylony, ręce blisko ciała), ciało nie wchodzi w ściany. Brak oceny gracza. 0.10: chód zrobiony od nowa, osobno od biegu, wolniejszy (2,7 m/s, bieg 7,1 m/s). Bez oceny gracza.
 - [x] **SH-031** Polish hand animations, pulling out the phone, picking up and throwing, opening doors and getting into the car.
 - [ ] **SH-032** `W TOKU` Add subtle feedback through animation, audio and physical reactions.
 - [ ] **SH-033** `W TOKU` Avoid excessive camera shake, aggressive head bob and input lag, and make them adjustable.
@@ -120,8 +120,8 @@ Target: the first 15–30 minutes of gameplay are genuinely fun, and the game lo
 - [x] **SH-041** Give the terrain natural shape: hills, valleys, slopes and embankments.
 - [ ] **SH-042** `W TOKU` Make roads follow the terrain, with winding roads, driveways, intersections, roundabouts and varied widths.
 - [ ] **SH-043** `W TOKU` Place buildings irregularly, give them proper foundations and use variants instead of repeated copies.
-- [ ] **SH-044** `W TOKU` Connect sidewalks, and make sure NPCs and vehicles can navigate everywhere. 0.9: auta na skrzyżowaniach jadą w kolejności czekania. W 9 próbkach dziennych 8 bez korka, w jednej 3 stojące auta.
-- [ ] **SH-045** `W TOKU` Add landmarks, parks, alleys and parking lots.
+- [ ] **SH-044** `W TOKU` Connect sidewalks, and make sure NPCs and vehicles can navigate everywhere. 0.9: auta na skrzyżowaniach jadą w kolejności czekania. W 9 próbkach dziennych 8 bez korka, w jednej 3 stojące auta. 0.10: sygnalizacja świetlna na skrzyżowaniach i radiowozy w ruchu.
+- [ ] **SH-045** `W TOKU` Add landmarks, parks, alleys and parking lots. 0.10: wielki okoń nad dawnym sklepem wędkarskim przy Pine Street, widoczny z placu startowego.
 - [ ] **SH-046** `W TOKU` Add street props: fences, dumpsters, signs, hydrants, benches and billboards. 0.9: ulice dostały latarnie, girlandy, ławki, kwietniki, stojaki, skrzynki, zaparkowane auta i wózki z jedzeniem.
 - [x] **SH-047** Use varied vegetation instead of a flat green surface.
 - [ ] **SH-048** `W TOKU` Furnish the interiors of accessible buildings.
@@ -141,7 +141,7 @@ Target: the first 15–30 minutes of gameplay are genuinely fun, and the game lo
 - [ ] **SH-053** `W TOKU` Unify asset scale, materials and colors.
 - [ ] **SH-054** `W TOKU` Set up GI, shadows, AO, reflection probes, tonemapping, color grading, fog, sky and clouds.
 - [ ] **SH-055** `W TOKU` Improve the water and grass, add wind on vegetation and show wear on items. 0.8: źdźbła trawy z wiatrem, falująca woda z pianą.
-- [ ] **SH-056** `W TOKU` Add a day/night cycle, street lights and lit interiors at night.
+- [ ] **SH-056** `W TOKU` Add a day/night cycle, street lights and lit interiors at night. 0.10: światła na straganach i poprawione lampy uliczne.
 - [ ] **SH-057** `W TOKU` Don't fix the look with saturation or bloom alone.
 - [x] **SH-058** Don't switch the render pipeline without a risk analysis.
 - [ ] **SH-059** `W TOKU` Make sure the game looks good during normal play, not only in staged screenshots.
@@ -190,7 +190,7 @@ Loop: discover an opportunity → decide → acquire the item → transport it �
 
 - [ ] **SH-070** `W TOKU` Get rid of "go to A, press E, return to B" tasks.
 - [ ] **SH-071** `W TOKU` Item properties: condition, authenticity, rarity, brand, demand, weight, size, repairability, history, and different prices from different buyers.
-- [ ] **SH-072** `W TOKU` Money-making systems, polishing the best ones first: 0.8: uprawa, wraki, polowanie, wędkarstwo, wykrywacz, przeprowadzki, cztery lokale, dom i magazyn. 0.9: każdy z czterech lokali ma minutową zmianę za ladą z kolejką klientów, serią i napiwkami.
+- [ ] **SH-072** `W TOKU` Money-making systems, polishing the best ones first: 0.8: uprawa, wraki, polowanie, wędkarstwo, wykrywacz, przeprowadzki, cztery lokale, dom i magazyn. 0.9: każdy z czterech lokali ma minutową zmianę za ladą z kolejką klientów, serią i napiwkami. 0.10: zdjęcia do gazety (14 tematów, trzy dziennie), holowanie na zlecenie z właścicielem na dachu, aukcje magazynów z latarką i trójką licytujących.
   - flipping used items
   - garage sales ✅ 0.7.2 · Old Town, Oak Heights, Glass Yard
   - storage auctions where you buy blind
@@ -206,7 +206,7 @@ Loop: discover an opportunity → decide → acquire the item → transport it �
 - [x] **SH-074** Let the player make mistakes, find great deals, take risks and use their own knowledge.
 - [x] **SH-075** Add limited-time opportunities, random world events and price differences between sellers.
 - [x] **SH-076** Let some tasks emerge from the world instead of from a mission list. 0.9: 24 osobiste prośby mieszkańców (znak ! nad głową).
-- [ ] **SH-077** `W TOKU` Balance the economy for many hours of progression. For example, there shouldn't be a guaranteed $2,500 watch on day one. 0.6: zegarek pojawia się w 40% dni, niezweryfikowany daje $120, oryginał 12% za $2,400–4,800, wycena $150. Długi balans nie był mierzony.
+- [ ] **SH-077** `W TOKU` Balance the economy for many hours of progression. For example, there shouldn't be a guaranteed $2,500 watch on day one. 0.6: zegarek pojawia się w 40% dni, niezweryfikowany daje $120, oryginał 12% za $2,400–4,800, wycena $150. Długi balans nie był mierzony. 0.10: symulacja 1200 magazynów: kupowanie wszystkiego daje średnio $6 na sztuce, 43% to pułapki, obserwowanie Harveya $36.
 
 ### The first 30 minutes
 
@@ -215,7 +215,7 @@ Loop: discover an opportunity → decide → acquire the item → transport it �
 - [ ] **SH-080** `W TOKU` They make a meaningful decision, use the vehicle and earn their first money. 0.9: ta sama karta prowadzi przez załadunek, jazdę i pierwszą sprzedaż. Czas do pierwszej sprzedaży trzeba zmierzyć z ludźmi.
 - [ ] **SH-081** `W TOKU` They discover a bigger opportunity and see an attractive long-term goal. 0.9: cele i najtańszy biznes są podpowiadane po pierwszych sprzedażach.
 - [ ] **SH-082** `W TOKU` There are no long tutorials or walls of text. Mechanics are taught through natural situations. 0.9: podpowiedź to jedna karta i znacznik w świecie, bez okien z samouczkiem.
-- [ ] **SH-083** `W TOKU` Design moments players will remember or show their friends.
+- [ ] **SH-083** `W TOKU` Design moments players will remember or show their friends. 0.10: właściciel zepsutego auta spada z dachu przy mocnym uderzeniu i trzeba na niego poczekać.
 
 ---
 

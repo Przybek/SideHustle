@@ -74,6 +74,11 @@ public static class Fx {
         var p=Get("sparks",160,true,1.1f,0,false);
         for(int i=0;i<count;i++)Emit(p,at,(normal+Random.insideUnitSphere*.9f)*Random.Range(1.6f,5.2f),Random.Range(.03f,.085f),Random.Range(.25f,.6f),Tint(i%3==0?"fff1b8":"ffae3b",1));
     }
+    // The little white pop of a phone.
+    public static void Glint(Vector3 at,Vector3 dir){
+        var p=Get("flash",40,true,0,0,false);
+        for(int i=0;i<4;i++)Emit(p,at+dir*.04f*i,dir*1.2f,.3f-.05f*i,.09f,Tint("ffffff",1));
+    }
     public static void Muzzle(Vector3 at,Vector3 dir,float size){
         var p=Get("flash",40,true,0,0,false);
         for(int i=0;i<5;i++)Emit(p,at+dir*(.06f*i*size),dir*2+Random.insideUnitSphere*.7f,Random.Range(.12f,.26f)*size,Random.Range(.045f,.09f),Tint(i%2==0?"fff3bd":"ffb53d",1));

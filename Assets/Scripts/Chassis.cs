@@ -252,7 +252,9 @@ public partial class Harbor {
     void TruckEvent(Packet e){
         float near=Clamp01(1-Distance(e.point)/34);
         switch(e.text){
+            case "aboard":Bark(Owner,moans%2==0?"Don't. Say. Anything.":"I left a shoe back there.");PlayAt("thud",e.point,.7f);break;
             case "land":
+                Jostle("land",e.angle,Vector3.up);
                 PlayAt("bump",e.point,Clamp01(.25f+e.angle*.17f),Lerp(1.15f,.8f,e.angle/6));
                 shake=Max(shake,Clamp01(e.angle*.12f)*near);
                 if(e.angle>1.6f)foreach(var w in city.tires)
@@ -261,11 +263,15 @@ public partial class Harbor {
                 for(int s=0;s<4;s++)if(aboard[s]>=0)Avatar(aboard[s])?.Jolt(e.angle*.7f);
                 break;
             case "crash":
+                if((e.point-state.truck).sqrMagnitude<30)Jostle("crash",e.angle,e.actor);
                 Fx.Sparks(e.point,e.actor+Vector3.up*.4f,Min(26,6+RoundToInt(e.angle)));
                 for(int i=0;i<4;i++)Fx.Dust(e.point+Vector3.down*.5f,e.actor*2,.8f,false);
                 for(int s=0;s<4;s++)if(aboard[s]>=0)Avatar(aboard[s])?.Nudge(-e.actor,Min(1.6f,e.angle*.14f));
                 break;
             case "skid":PlayAt("screech",e.point,Clamp01(.3f+e.angle*.05f),1.05f+e.rot%5*.05f);break;
+            case "cop":if(e.rot>=0&&e.rot<Cars&&motors[e.rot]!=null)motors[e.rot].flash=Time.time+9;PlayAt("siren_chirp",e.point,1);break;
+            case "park":Parked(e.rot,e.point,e.angle);break;
+            case "alarm":SetAlarm(e.rot);break;
             case "beep":PlayAt("horn",e.point,.8f,.82f+e.rot%7*.09f);break;
             case "thud":
                 Spare(e.tool,e.rot);

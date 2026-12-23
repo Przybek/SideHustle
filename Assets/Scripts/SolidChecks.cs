@@ -56,7 +56,7 @@ public partial class Harbor {
             float t=0;
             while(t<1.7f){
                 float dt=Time.deltaTime;t+=dt;
-                var want=t<1.1f?dir.normalized*(t<.6f?4.15f:7.1f):Vector3.zero;walkVelocity=Approach(walkVelocity,want,body.isGrounded,dt);
+                var want=t<1.1f?dir.normalized*(t<.6f?WalkPace:SprintPace):Vector3.zero;walkVelocity=Approach(walkVelocity,want,body.isGrounded,dt);
                 body.Move((walkVelocity+Vector3.down*3)*dt);CoreTick(dt);Look();
                 var c=pos-dir.normalized*2.1f+Vector3.Cross(Vector3.up,dir).normalized*1.5f+Vector3.up*1.7f;cam.transform.SetPositionAndRotation(c,Quaternion.LookRotation(pos+Vector3.up*1.1f-c));
                 yield return new WaitForEndOfFrame();

@@ -75,7 +75,7 @@ public partial class Harbor {
             var r=c.BeginConnect(ip,Port,null,null);
             if(!r.AsyncWaitHandle.WaitOne(1300))throw new TimeoutException();
             c.EndConnect(r);host=new Link(c);
-            host.Send(new Packet{kind="hello",text="090-"+code});
+            host.Send(new Packet{kind="hello",text="0100-"+code});
             status="Joining Pinebay...";
         }catch{c.Close();host=null;status="Could not reach that host.";}
     }
@@ -140,12 +140,12 @@ public partial class Harbor {
             return true;
         }
         if(!l.ready){
-            if(m.kind!="hello"||m.text!="090-"+code)return false;
+            if(m.kind!="hello"||m.text!="0100-"+code)return false;
             l.ready=true;l.id=++peerId;
             l.model=city.Cast(Spawn,0,global::Look.Crew(l.id)).transform;
             Toast("A friend joined your crew");
             bool sent=l.Send(new Packet{kind="welcome",town=JsonUtility.ToJson(state),id=l.id});
-            SendName();foreach(var p in peers)if(p.ready&&p!=l)l.Send(new Packet{kind="ev",op="name",id=p.id,text=p.name});
+            TellParked(l);SendName();foreach(var p in peers)if(p.ready&&p!=l)l.Send(new Packet{kind="ev",op="name",id=p.id,text=p.name});
             return sent;
         }
         if(m.kind=="seat")l.Send(new Packet{kind="note",text=Seat(l.id,l.player,m.op=="wheel")});

@@ -10,7 +10,7 @@ public sealed partial class Resident {
     public static Vector3 Eye=new Vector3(0,9999,0);     // whoever is watching, distant people keep the cheap clips
     public static System.Action<Resident,Vector3,float> Footfall;
     const float Near=46;
-    struct Foot{public Vector3 at,from,to,off;public float t,span,yaw,fromYaw,floor;public bool up,down;}
+    struct Foot{public Vector3 at,from,to,off;public float t,span,yaw,fromYaw,floor,pitch;public bool up,down;}
     readonly Foot[] feet=new Foot[2];
     readonly Vector3[] lastShoulder=new Vector3[2];
     readonly Vector3[] rope=new Vector3[4],ropeV=new Vector3[4];     // left elbow, left hand, right elbow, right hand
@@ -88,8 +88,24 @@ public sealed partial class Resident {
         lastShoulder[0]=rig[8].position;lastShoulder[1]=rig[12].position;walking=false;
     }
     // Short legs, quick feet, but never a sewing machine: cycles per second for a speed in body heights.
-    float Beats(float v)=>(v<1.35f?Lerp(.62f,1.02f,InverseLerp(.3f,1.35f,v)):v<4.2f?Lerp(1.02f,1.62f,InverseLerp(1.35f,4.2f,v)):Lerp(1.62f,2.4f,InverseLerp(4.2f,7.2f,v)))*cadence;
-    static float Stance(float v)=>Lerp(.52f,.19f,SmoothStep(0,1,InverseLerp(1.6f,3.4f,v)));
+    float Beats(float v)=>(v<1.35f?Lerp(.6f,1.04f,InverseLerp(.3f,1.35f,v)):v<Trot?Lerp(1.04f,2.1f,InverseLerp(1.35f,3.1f,v)):Lerp(2.1f,2.4f,InverseLerp(Trot,7.2f,v)))*cadence;
+    // Walking and running are two different things, not one thing at two speeds. Up to Trot body heights a second
+    // one foot is always on the floor, both of them for a moment at every step. Only a sprint leaves the ground.
+    public const float Trot=3.9f;
+    static float Hurry(float v)=>SmoothStep(0,1,InverseLerp(Trot,Trot+1.2f,v));
+    static float Stance(float v)=>Lerp(Lerp(.63f,.55f,InverseLerp(.6f,3.2f,v)),.19f,Hurry(v));
+    // The walking foot. Phase 0 is the heel touching down, duty the toes letting go. Fore runs from 1 to -1.
+    static void Tread(float at,float duty,out float fore,out float lift,out float tip,out float wide){
+        if(at<duty){
+            float u=at/duty;fore=1-2*u;wide=0;
+            float peel=Clamp01((u-.62f)/.38f);lift=.115f*peel*peel;                  // heel comes off first
+            tip=u<.16f?Lerp(-17,0,u/.16f):40*peel*peel;
+        }else{
+            float u=(at-duty)/(1-duty),e=u*u*(3-2*u);fore=-1+2*Lerp(u,e,.6f);
+            lift=.115f*(1-e)+.055f*Sin(PI*u);wide=Sin(PI*u);                         // low, and round the other leg
+            tip=u<.55f?Lerp(40,2,u/.55f):Lerp(2,-17,(u-.55f)/.45f);
+        }
+    }
 
     // Returns false when this person should keep the plain clip.
     bool Walk(float dt){
@@ -116,7 +132,7 @@ public sealed partial class Resident {
             else clock=Repeat(clock+dt*beats,1);
         }else walking=false;
         // ----- what the body wants -----
-        float jog=SmoothStep(0,1,InverseLerp(1.7f,3.3f,v)),run=SmoothStep(0,1,InverseLerp(4.8f,6.8f,v));
+        float jog=Hurry(v),run=SmoothStep(0,1,InverseLerp(5,6.8f,v));
         bool free=Striding(action)||action==Motion.Idle||air;
         if(going>0&&!air){
             var slow=action==Motion.Carry?Motion.Carry:action==Motion.Formal?Motion.Formal:Motion.Walk;
@@ -143,7 +159,17 @@ public sealed partial class Resident {
             float side=i==0?-1:1,point=side*7*spread;
             var ankle=rig[i==0?17:21].position-root;
             float lift=ankle.y-ankleRest*s,fore=Vector3.Dot(ankle,ahead),lat=Vector3.Dot(ankle,right);
-            var home=root+along*(fore*scale)+right*(lat*Lerp(.82f,1,going)*spread);
+            // A walk is stepped here, metre by metre. Only running borrows its legs from the animator.
+            float pitch=0,stepped=going*(1-jog);
+            fore*=scale;lat*=Lerp(.82f,1,going)*spread;
+            if(stepped>0&&!air){
+                Tread(Repeat(clock+i*.5f,1),duty,out float reach,out float up_,out pitch,out float wide);
+                float half=Min(.5f*v*duty/Max(.1f,beats),.56f),big=Clamp01(.35f+v*.27f);
+                fore=Lerp(fore,(reach*half+.015f)*s,stepped);lift=Lerp(lift,(ankleRest+up_*big*stomp)*s,stepped);
+                lat=Lerp(lat,side*(.105f*spread+.045f*wide*waddle)*s,stepped);pitch*=big*stepped;
+            }
+            f.pitch=pitch;
+            var home=root+along*fore+right*lat;
             if(air){f.at=home+Vector3.up*lift;f.floor=root.y;f.up=true;f.down=false;f.off=Vector3.zero;f.yaw=yaw+point;continue;}
             if(going>=1||go){
                 float at=Repeat(clock+i*.5f,1);bool stand=at<duty;
@@ -194,10 +220,10 @@ public sealed partial class Resident {
         float pace=Clamp01(v/1.1f);
         // Hips drift behind a start and past a stop, and swing over whichever leg carries.
         var gap=root-mass;gap.y=0;
-        massV+=(gap*95-massV*12-pull*.42f)*h;massV.y=0;mass+=massV*h;
+        massV+=(gap*95-(massV-stream)*12-pull*.42f)*h;massV.y=0;mass+=massV*h;
         var off=mass-root;off.y=0;if(off.magnitude>.24f*s)off=off.normalized*.24f*s;mass=root+off;
         sinkV+=(-sink*230-sinkV*(13/bouncy))*h;sink=Clamp(sink+sinkV*h,-.13f*s,.07f*s);
-        var lean=course*Min(.1f,.02f*v)+ahead*(posture+(air?-.12f:0))-right*(carries*.055f*waddle*pace)
+        var lean=course*Lerp(.006f*v,.1f,Hurry(v))+ahead*(posture+(air?-.12f:0))-right*(carries*Lerp(.085f,.055f,Hurry(v))*waddle*pace)
             +Vector3.Cross(Vector3.up,stream)*Clamp(spinning*.00035f,-.05f,.05f);                                // into the corner
         var fall=(lean-tilt)*88-tiltV*(9.5f/slack)-pull*.42f;
         tiltV+=fall*h;tilt+=tiltV*h;tilt=Vector3.ClampMagnitude(tilt,.42f);tilt.y=0;
@@ -220,9 +246,10 @@ public sealed partial class Resident {
         var soles=new Quaternion[2];for(int i=0;i<2;i++)soles[i]=rig[i==0?17:21].rotation;
         // ----- hips -----
         var off=mass-root;off.y=0;
-        float swayMore=-.022f*waddle*Clamp01(v)*carries*(1-.6f*jog);
-        float bob=going*(rig[1].position.y-root.y-Lerp(.89f,.85f,jog)*s)*(Lerp(.75f,.5f,jog)*bouncy);
-        var hips=rig[1].position+(off+right*(swayMore*s)+Vector3.up*(sink+bob))*w;
+        float swayMore=-Lerp(.038f,.009f,jog)*waddle*Clamp01(v)*carries;
+        float bob=going*(rig[1].position.y-root.y-Lerp(.89f,.85f,jog)*s)*(.5f*jog*bouncy);
+        rig[1].position=Vector3.Lerp(rig[1].position,new Vector3(rig[1].position.x,root.y+(hipRest+.045f)*s,rig[1].position.z),going*(1-jog)*w);
+        var hips=rig[1].position+(off+right*(swayMore*s)+Vector3.up*(sink+bob+(carries*carries-1)*.034f*bouncy*s*Clamp01(v)*(1-jog)))*w;
         // Nobody stands on a leg that does not reach the ground.
         float need=0;
         for(int i=0;i<2&&!air;i++){
@@ -231,15 +258,15 @@ public sealed partial class Resident {
             float flat=d.x*d.x+d.z*d.z,full=legRest*s*.992f,reach=Sqrt(Max(.3f*full*full,full*full-flat));
             need=Min(need,reach+d.y);
         }
-        low=need<low?Lerp(low,need,1-Exp(-dt*38)):Lerp(low,need,1-Exp(-dt*9));
+        low=need<low?Lerp(low,need,1-Exp(-dt*38)):Lerp(low,need,1-Exp(-dt*Lerp(26,9,jog)));
         // Runners push off and let go of the ground instead of squatting down to keep a foot on it.
         hips.y+=Max(low,-Lerp(.42f,.045f,jog)*s)*w;
         rig[1].position=hips;
         Quaternion Bend(Vector3 a,float k){var axis=Vector3.Cross(Vector3.up,a);return axis.sqrMagnitude<1e-8f?Quaternion.identity:Quaternion.AngleAxis(a.magnitude*Rad2Deg*k*w,axis);}
-        float roll=carries*4.2f*waddle*Clamp01(v)*(1-.5f*jog)*w;
+        float roll=carries*Lerp(5.6f,2.1f,jog)*waddle*Clamp01(v)*w;
         rig[1].rotation=Quaternion.AngleAxis(-roll,ahead)*Bend(tilt,.22f)*rig[1].rotation;
         // The animator bent the runner double. A big head wants to stay on top of its body.
-        var up=Quaternion.AngleAxis(-13*jog*w,right);
+        var up=Quaternion.AngleAxis(-Lerp(6*going,13,jog)*w,right);
         rig[3].rotation=up*Quaternion.AngleAxis(roll*.9f,ahead)*Bend(tilt,.4f)*rig[3].rotation;
         rig[4].rotation=Quaternion.AngleAxis(roll*.5f,ahead)*Bend(tilt,.4f)*rig[4].rotation;
         rig[5].rotation=Bend(nod,.4f)*rig[5].rotation;
@@ -257,7 +284,7 @@ public sealed partial class Resident {
             Aim(a,a+1,hip+line*(cos*l1)+pole*(sin*l1),w);
             Aim(a+1,a+2,hip+line*d,w);
             // The foot rolls the way the animator rolled it, a standing one lies flat.
-            var acted=Quaternion.Euler(0,DeltaAngle(yaw,f.yaw)*.6f,0)*soles[i];
+            var acted=Quaternion.Slerp(Quaternion.Euler(f.pitch,f.yaw,0)*soleRest[i],Quaternion.Euler(0,DeltaAngle(yaw,f.yaw)*.6f,0)*soles[i],jog);
             var flat=Quaternion.Euler(f.up&&going<=.5f?24*Sin(PI*Clamp01(f.t)):0,f.yaw,0)*soleRest[i];
             rig[a+2].rotation=Quaternion.Slerp(rig[a+2].rotation,Quaternion.Slerp(flat,acted,air?1:going),w);
         }
@@ -296,7 +323,14 @@ public sealed partial class Resident {
         Vector3 wantU=(rig[a+1].position-root)/lu,wantF=(rig[a+2].position-rig[a+1].position)/lf;
         // Wider swing for a stroll than the clip has, elbows a little off the ribs of these round people.
         if(!air){
-            float fore=Vector3.Dot(wantU,ahead);
+            float strolling=going*(1-jog)*(action==Motion.Carry?0:1);
+            if(strolling>0){
+                float beat=-Cos(2*PI*(clock+i*.5f))*Lerp(8,16,InverseLerp(.4f,3,v))*swing;
+                Vector3 Hang(float deg)=>Quaternion.AngleAxis(-deg,right)*Vector3.down;
+                wantU=Vector3.Slerp(wantU,(Hang(beat-3)+out_*.13f).normalized,strolling);
+                wantF=Vector3.Slerp(wantF,(Hang(beat+10+Max(0,beat)*.45f)+out_*.02f).normalized,strolling);
+            }
+            float fore=Vector3.Dot(wantU,ahead)*jog;
             wantU=(wantU+ahead*(fore*Lerp(.6f,.3f,jog)*swing*going)+out_*(.05f+.05f*(waddle-1))).normalized;
             wantF=(wantF+Vector3.down*.26f*jog*slack).normalized;                       // forearms too heavy for a sprinter's elbows
             float raised=(wantU*lu+wantF*lf).y+.13f*s;                                   // and never pumped up in front of the face

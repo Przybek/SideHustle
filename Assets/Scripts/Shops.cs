@@ -54,9 +54,9 @@ public partial class TownState {
         }
         if(op=="sellbed"){
             if((a-Pawn).magnitude>4.2f||!InPawnZone)return "Park outside "+Names.Pawn;
-            if(CargoCount==0)return "Truck bed empty";
-            int payout=CargoValue+(CargoCount>=4?75:0);
-            sold+=CargoCount;earnings+=payout;wallet+=payout;freight++;
+            if(CargoCount==0&&!Bulk.Any())return "Truck bed empty";
+            int payout=BedValue;
+            sold+=CargoCount+Bulk.Count();heavy.RemoveAll(h=>h.cargo&&h.job==0&&h.kind<Pallet);earnings+=payout;wallet+=payout;freight++;
             finds.RemoveAll(q=>q.cargo);Log("Truck sale",payout);
             return "Sold truckload   +"+Cash(payout);
         }

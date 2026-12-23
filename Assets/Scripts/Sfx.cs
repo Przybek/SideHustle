@@ -319,7 +319,7 @@ public partial class Harbor {
     int stepCount;
     // One bob of the camera is one step, and the foot lands at the bottom of the bob.
     void Footfall(float metres,bool run){
-        stepTime+=metres*2*PI/(run?2.3f:1.68f);
+        stepTime+=metres*2*PI/(run?2.1f:.74f);      // the same steps other people see
         int k=FloorToInt((stepTime+PI*.5f)/(2*PI));
         if(k==stepCount)return;
         stepCount=k;

@@ -77,6 +77,7 @@ public partial class Harbor {
         dawnAt=Time.unscaledTime;dawnHours=e.rot;dawnLine=e.text;pep=0;drinksToday=0;jitters=0;saidStage=0;lids=nodUntil=0;act=0;
         dawnNote=state.NextGoal.text;
         if(page!="")ScreenPage("");
+        sliding.Clear();city.Repark();
         if(e.tool==1){if(Driving)LeaveSeatFor(ownId);LetGo();Teleport(Region.OnLand(Bed+V(.6f+ownId*.9f,0,2.6f)));yaw=180;}
         PlayUi("sleep");
     }

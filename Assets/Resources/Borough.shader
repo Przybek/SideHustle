@@ -135,6 +135,14 @@ Shader "Pinebay/Street" {
             // Bricks that were replaced, soot and rain streaks.
             albedo*=1-.17*smoothstep(.5,.75,soft(wall*float2(.23,.31)+9));
         }
+    }else if(kind==17){
+        // Sign painting on brick, decades old: the pattern shows through and whole bricks have shed their paint.
+        float2 t=wall*float2(2.95,7.3);t.x+=.5*floor(t.y);
+        float2 u=abs(frac(t)-.5);float w=saturate(1-dist/70),brick=hash21(floor(t));
+        float flake=soft(wall*1.1+3)*.5+soft(wall*3.9)*.3+brick*.24;
+        albedo=lerp(albedo,dot(albedo,float3(.3,.59,.11)).xxx,.12)*(.74+.2*soft(wall*float2(.7,.16)));
+        albedo=lerp(albedo,float3(.2,.078,.05)*(.8+.4*brick),smoothstep(.6,.68,flake)*.8);
+        albedo*=1-smoothstep(.435,.49,max(u.x*.96,u.y))*w*.3;
     }else if(kind==2||kind==12){
         float v=saturate(.25-view.y*.83);
         float glint=frac((wall.x+wall.y*.56)*.163);
@@ -167,17 +175,29 @@ Shader "Pinebay/Street" {
         // Bare earth where the bank is too steep for grass to hold.
         land=lerp(land,Dirt(g,float3(.2,.145,.092),near),smoothstep(.985,.93,n.y+(soft(g*.6)-.5)*.05));
         float wobble=(soft(g*.55)-.5)*.17+(soft(g*2.2)-.5)*.07;
-        float verge=smoothstep(.0,.2,mask.r+wobble*1.3)*(1-smoothstep(.46,.56,mask.r));
+        // The map is one texel per metre. Averaging around the point gives the shoulder a width and the asphalt a broken edge.
+        float wide=mask.r;
+        [branch] if(dist<150){
+            wide=0;
+            for(int e=0;e<8;e++){float a=e*.7854;wide+=.125*SAMPLE_TEXTURE2D_LOD(_PinebayRoad,sampler_PinebayRoad,uv+float2(cos(a),sin(a))*(e%2==0?2.1:1.2)/float2(1600,1280),0).r;}
+            wide=lerp(wide,mask.r,saturate(dist/75-1));
+        }
+        float edgy=lerp(mask.r,wide,.8)+wobble*lerp(.35,.8,near);
+        float verge=smoothstep(.03,.26,wide+wobble*1.1)*(1-smoothstep(.46,.56,edgy));
         float2 bit=floor(g*7.3+soft(g*3.1)*1.7);float2 loose=(float2(hash21(bit+4),hash21(bit+9))-.5)*.62;float chip=hash21(bit)*smoothstep(.12+.3*hash21(bit+2),.06,length(frac(g*7.3+soft(g*3.1)*1.7)-.5-loose));
-        albedo=lerp(land,Dirt(g,float3(.155,.135,.105),near)*(1+(chip-.22)*1.1*near),verge*.95);
+        albedo=lerp(land,Dirt(g,float3(.175,.155,.125),near)*(1+(chip-.22)*1.5*near),verge*.95);
         float fade=saturate((dist-12)/100);
         float lane=smoothstep(.918-.42*fade,.967-.28*fade,mask.g);
         float worn=soft(g*2.9)*.55+soft(g*.7+3)*.6;
         float3 pave=lerp(Asphalt(g,near,1),float3(.55,.36,.12),lane*smoothstep(.9,.62,worn));
         albedo=lerp(albedo,Dirt(g,half3(.36,.3,.22),near),mask.b);
-        albedo=lerp(albedo,pave,smoothstep(.44,.56,mask.r+wobble*.35));
+        // Sand and grit that tyres drag back onto the road.
+        pave=lerp(pave,Dirt(g,float3(.15,.13,.1),near),smoothstep(.95,.6,wide)*smoothstep(.35,.75,soft(g*1.9)*.6+soft(g*7)*.4)*.7*near);
+        albedo=lerp(albedo,pave,smoothstep(.46,.54,edgy));
     }else if(kind==5){
         emit=albedo*lerp(.12,lerp(1.9,.34,_CityDay),_Power);
+    }else if(kind==18){
+        emit=albedo*lerp(2.6,1.7,_CityDay);
     }else if(kind==6){
         float2 cell=wall/float2(2.45,3.2);
         float2 f=abs(frac(cell)-.5);
@@ -219,7 +239,7 @@ Shader "Pinebay/Street" {
         albedo*=1-.45*smoothstep(.43,.5,abs(frac(b.x*5.2)-.5))*near;
     }
     // Splashed mud and damp climb the first metre of anything standing outside.
-    if(dirt>0&&kind!=7&&kind!=8&&kind!=2&&kind!=14){
+    if(dirt>0&&kind!=7&&kind!=8&&kind!=2&&kind!=14&&kind!=18){
         float climb=saturate(1-foot/(.55+1.1*soft(wall*float2(.8,.1)+3)))*side*step(-.4,foot);
         albedo=lerp(albedo,float3(.075,.062,.046),climb*.62*dirt);
         if(kind==1||kind==6||kind==0||kind==13){
@@ -257,7 +277,7 @@ Shader "Pinebay/Street" {
     uint extra=GetAdditionalLightsCount();
     for(uint k=0;k<extra;k++){
         Light q=GetAdditionalLight(k,i.w);
-        lightIn+=q.color*q.distanceAttenuation*saturate(dot(n,q.direction)*.8+.2);
+        lightIn+=q.color*min(q.distanceAttenuation,1.1)*saturate(dot(n,q.direction)*.8+.2);
     }
     #endif
     {

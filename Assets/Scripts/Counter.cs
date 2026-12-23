@@ -57,6 +57,7 @@ public partial class Harbor {
         if (Choice(first[k], firstCost[k], !owned, KeyCode.E)) Request("shop", 0);
         if (second[k] != "" && Choice(second[k], secondCost[k])) Request("shop", 1);
         if(Choice("Talk to "+who.name,FavourTag())){chatMode=1;if(FavourTag()=="")Speak(Next("talk"));reacting=FavourTag()=="";}
+        if (k == 6 && Choice("Storage unit auction", state.AuctionOpen ? (3 - Enumerable.Range(0, 3).Count(state.LotGone)) + " left today" : "from 8 AM", state.AuctionOpen)){ lotPhase = 0; ScreenPage("auction"); return; }
         if (Choice("Leave")) Farewell();
     }
 
@@ -174,6 +175,7 @@ public partial class Harbor {
             float lw = Wd(search ? "Your Bag" : "Truck Bed", 22);
             string note = search ? (used >= cap ? "the bag is full" : (cap - used) + " slots free")
                 : lowLocked ? "park out front to sell these"
+                : state.Bulk.Any() ? "plus " + string.Join(", ", state.Bulk.Select(h => TownState.Heavies[h.kind].name.ToLowerInvariant()).Take(2)) + " " + Cash(state.Bulk.Sum(TownState.BulkValue))
                 : low.Count == 0 ? "empty. press G at the tailgate" : low.Count >= 4 ? "pawn adds $75 for 4+" : "drive gently. please.";
             Note(lx + lw + 16, sy + 14, 300, note, 14, lowLocked ? cBerry : cMuted, -3);
             float ts = Mathf.Clamp((650 - (lowSlots - 1) * 14) / (float)lowSlots, 34, 60);
@@ -186,8 +188,8 @@ public partial class Harbor {
                 Tile(tx, ty, ts, o, o != null && pick == idx, over, lowLocked);
                 if (o != null && GUI.Button(r, "", GUIStyle.none)){ if (pick == idx) primary = true; else pick = idx; Sound(); }
             }
-            if (pawn && near && low.Count > 0)
-                if (ToonBtn(lx + 430, sy + 16, 220, 36, "Sell load " + Cash(state.CargoValue + (state.CargoCount >= 4 ? 75 : 0)), cSun, 16, KeyCode.G, "G")) Request("sellbed");
+            if (pawn && near && (low.Count > 0 || state.Bulk.Any()))
+                if (ToonBtn(lx + 430, sy + 16, 220, 36, "Sell load " + Cash(state.BedValue), cSun, 16, KeyCode.G, "G")) Request("sellbed");
             if (bed && state.BagCount > 0)
                 if (ToonBtn(lx + 450, sy + 16, 200, 36, "Load whole bag", cSun, 16, KeyCode.G, "G")) Request("loadall");
         }

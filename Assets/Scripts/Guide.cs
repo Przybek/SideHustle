@@ -71,7 +71,10 @@ public partial class Harbor {
             if(s.ShiftReady(i))Add("shift"+i,s.shifts==0?66:47,"people",cGrape,"Work the rush","There is a line at "+Ventures[i].name+". One minute, good tips.",Ventures[i].name,Ventures[i].at);
             if(v.supply<8)Add("stock"+i,64,"box",cBerry,"Restock "+Ventures[i].name,"Out of "+Ventures[i].supply+". Closed shops earn nothing.",Ventures[i].name,Ventures[i].at);
         }
-        if(towed!=null)Add("wreck",68,"truck",cSun,"Get the wreck home","Unhitch it somewhere flat and fix it, or sell it as it stands.",StoreNames[11],Desks[11]);
+        var stuck=s.CallCar;
+        if(stuck!=null&&towed==stuck)Add("call",97,"truck",cOrange,"Tow "+StrandedOf(s).name+" to Keller Motors",s.callRides?"Gently. Every hard bump costs 8%, and there is a person on the roof.":StrandedOf(s).name+" fell off. Stop and let them catch up, or take half.",StoreNames[11],Desks[11]);
+        else if(stuck!=null&&towed==null)Add("call",s.callsDone==0?75:63,"wrench",cOrange,StrandedOf(s).name+" broke down",Cash(s.callPay)+" for a tow to Keller Motors, "+Cash(s.FixDue)+" if you fix it on the spot.",Addresses[s.callAt].name,stuck.pos);
+        if(towed!=null&&towed!=stuck)Add("wreck",68,"truck",cSun,"Get the wreck home","Unhitch it somewhere flat and fix it, or sell it as it stands.",StoreNames[11],Desks[11]);
         else{
             var mine=s.wrecks.Find(w=>w.state==1);
             if(mine!=null){
@@ -93,12 +96,15 @@ public partial class Harbor {
         if(!s.satchel&&s.wallet>=135&&!first)Add("satchel",66,"bag",cSun,"Buy a field bag","$135 for three more slots. Fewer trips, more money.",StoreNames[0],Desks[0]);
         var next=s.NextGoal;var (have,price)=Saving(next.text);
         if(price>0&&have>=price&&next.text!="Have $1,000 in hand"&&next.text!="Buy a field bag at Bayview Market"){var h=Hint(next.text);Add("goal",74,"house",cSun,next.text,"You can afford it. "+h.how,h.name,h.at);}
+        if(!first&&s.AuctionOpen&&s.wallet>=150&&Enumerable.Range(0,3).Any(i=>!s.LotGone(i)))Add("auction",s.lotsWon==0?57:46,"box",cOrange,"Bid on a storage unit","One look with a flashlight, then outbid three people. Bring the pickup.",StoreNames[6],Desks[6]);
         if(!first){
             if(!Growing&&s.seeds.Sum()==0&&s.BagTotal==0&&s.buds.Sum()==0&&s.wallet>=40)Add("seed",s.streetSales==0?57:44,"drop",cLeaf,"Start a plant","A seed and ten bags cost about $22. The camper has a pot and a lamp.",StoreNames[9],Desks[9]);
             if(s.move==0&&s.movePay>0&&s.hour>6&&s.hour<21)Add("movejob",s.moves==0?56:47,"truck",cSky,"Move somebody's furniture",Cash(s.movePay)+" a piece. Take the job in Work, press J.",Addresses[s.moveFrom].name,Addresses[s.moveFrom].at);
             if(s.activeRun==0)for(int i=0;i<Runs.Length;i++)if(!s.RunPaid(i)){int a=Runs[i].start;Add("start"+i,(s.runsDelivered==0?55:45)-i*2,"people",cSky,"Help "+NeighborNames[a]+" out",Runs[i].title+". "+Cash(Runs[i].fee)+", and a tip if you are quick.",NeighborNames[a],NeighborSites[a]);break;}
             var car=s.wrecks.Where(w=>w.state==0).OrderBy(Asking).FirstOrDefault();
             if(car!=null&&!s.wrecks.Any(w=>w.state>0)&&s.wallet>=Asking(car)+180)Add("buywreck",s.flips==0?58:49,"wrench",cSun,"Flip a wreck",TownState.Cars[car.model].name+" for "+Cash(Asking(car))+". Fixed up it sells for "+Cash(TownState.Cars[car.model].full)+".","Wrecks at "+Names.Recycling,car.pos);
+            int snap=Enumerable.Range(0,3).Where(i=>!s.PhotoSold(i)).DefaultIfEmpty(-1).First();
+            if(snap>=0&&s.hour>7&&s.hour<22){var b=Briefs[s.Brief(snap)];Add("photo",s.photos==0?56:43,"camera",cPink,"Photo for the paper",b.title+". "+Cash(b.pay)+". Press K for the camera.");}
             if(s.Has(6))Add("fish",s.hour<9||s.hour>17?48:40,"drop",cSky,"Go fishing","Take out the rod with 7. The stall by the pier buys the catch.","Fish stall",FishStall);
             else if(s.wallet>=125)Add("rod",41,"drop",cSky,"Buy a fishing rod","$85 at "+StoreNames[8]+". The bay is free.",StoreNames[8],Desks[8]);
         }

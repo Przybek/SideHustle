@@ -122,7 +122,7 @@ public sealed class Flora {
         if(!fir)for(int i=0;i<(pine?6:variant%2==0?7:3);i++){float y=Lerp(h*.1f,from*1.02f,(i+R(.1f,.9f))/7);Snag(On(p,y),R(0,6.28f),R(.4f,.95f),C("5b5147"));}
         for(int i=0;i<tiers;i++){
             float u=i/(float)(tiers-1),y=Lerp(from,h*.955f,Pow(u,.94f)),r=wide*(pine?Pow(1-u*.86f,.72f)*Lerp(.72f,1,Min(1,u*4)):Pow(1-u*.86f,.8f)*Lerp(.84f,1,Min(1,u*5)))*R(.86f,1.12f);
-            int boughs=Max(6,(pine?8:11)-(int)(u*4.2f));float turn=R(0,6.28f);var hub=On(p,y);
+            int boughs=Max(pine?6:8,(pine?9:fir?17:19)-(int)(u*(pine?4.2f:9)));float turn=R(0,6.28f);var hub=On(p,y);
             // Dead needles and twigs close to the trunk: the dark heart of the tree
             {
                 float q=r*(pine?.3f:.42f),drop=h/tiers*(pine?.42f:.74f);var dark=Shade(leaf,.3f);int o=v.Count;
@@ -135,13 +135,13 @@ public sealed class Flora {
                 float a=turn+2*PI*j/boughs+R(-.22f,.22f),len=r*R(.74f,1.16f);
                 if(lop)len*=1-.42f*Clamp01(Cos(a-thin))*(1-u*.5f);
                 float sag=pine?len*R(.05f,.25f):len*R(.42f,.72f)*(1-u*.4f),lift=pine?len*R(.16f,.3f):len*.1f;
-                Bough(hub+Vector3.up*R(-.12f,.12f),a,len,lift,sag,pine?.74f:.68f,Color.Lerp(leaf,C("5a6a3c"),u*.25f),.8f,u<.55f?4:3);
+                Bough(hub+Vector3.up*R(-.12f,.12f),a,len,lift,sag,pine?.74f:.6f,Color.Lerp(leaf,C("5a6a3c"),u*.25f),.8f,u<.55f?4:3);
             }
         }
         // The leader
         Limb(On(p,h*.95f),p[4]+Vector3.up*.42f,.035f,.006f,leaf,4);
         for(int j=0;j<4;j++)Bough(p[4]+Vector3.up*.02f,j*1.57f+R(-.3f,.3f),wide*.17f,.12f,.02f,.4f,leaf,.8f,2);
-        var s=Bake(kind+" "+variant);
+        Footing(pine?.95f:1.25f);var s=Bake(kind+" "+variant);
         Pole(h*.6f,.2f,bark);
         int skirts=pine?4:5;
         for(int i=0;i<skirts;i++){
@@ -151,6 +151,12 @@ public sealed class Flora {
         Light(s);return s;
     }
     void Clear(){v.Clear();n.Clear();c.Clear();uv.Clear();ix.Clear();}
+    // Bare trodden earth and needles around the foot, dished so that it disappears into sloping ground.
+    void Footing(float r){
+        int o=v.Count;v.Add(V(0,.13f,0));n.Add(Vector3.up);c.Add(C("4c3c2b"));uv.Add(new Vector2(11,0));
+        for(int i=0;i<11;i++){float a=i*2*PI/11,q=r*R(.78f,1.22f);v.Add(V(Cos(a)*q,-.1f,Sin(a)*q));n.Add(Vector3.up);c.Add(C("57452f"));uv.Add(new Vector2(11,0));}
+        for(int i=0;i<11;i++){ix.Add(o);ix.Add(o+1+(i+1)%11);ix.Add(o+1+i);}
+    }
     Shape Bake(string name){
         var m=new Mesh{name=name};m.SetVertices(v);m.SetNormals(n);m.SetColors(c);m.SetUVs(0,uv);m.SetTriangles(ix,0);m.RecalculateBounds();
         var s=new Shape{mesh=m,tris=ix.Count/3};Clear();return s;
@@ -203,7 +209,7 @@ public sealed class Flora {
                 centres.Add((p[4]+V(R(-.5f,.5f),oak?1f:1.4f,R(-.5f,.5f)),V(1.5f,1f,1.45f)));
                 Limb(p[4],p[4]+V(.1f,1.6f,0),.13f,.05f,bark,5);
                 foreach(var k in centres)Clump(k.at,k.size,Color.Lerp(leaf,C("7d7a3a"),R(0,.22f)),1);
-                s=Bake(kind+" "+variant);
+                Footing(oak?1.15f:.95f);s=Bake(kind+" "+variant);
                 Pole(p[4].y+1,oak?.3f:.22f,bark);foreach(var k in centres)Ball(k.at,k.size,leaf);
                 Light(s);return s;}
             case Kind.Birch:{
@@ -220,7 +226,7 @@ public sealed class Flora {
                 }
                 centres.Add((p[4]+Vector3.up*.1f,V(.55f,.85f,.55f)));
                 foreach(var k in centres)Clump(k.at,k.size,Color.Lerp(leaf,C("a39a4c"),R(0,.3f)),1.35f);
-                s=Bake("Birch "+variant);
+                Footing(.75f);s=Bake("Birch "+variant);
                 Pole(h,.13f,bark);foreach(var k in centres)Ball(k.at,k.size,leaf);
                 Light(s);return s;}
             case Kind.Pine:return Conifer(kind,variant,leaf);

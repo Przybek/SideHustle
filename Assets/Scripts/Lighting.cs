@@ -115,6 +115,7 @@ public static class Lighting {
         }
         // Rooms are lit all day unless the power is out. A negative strength tells the shader to keep the light short.
         if(Power>0)foreach(var p in town.indoorSpots){float d=(p-eye).sqrMagnitude;if(d<1600)Add(p,d*.5f,-1.5f*Power);}
+        if(Power>0)foreach(var p in town.stallSpots){float d=(p-eye).sqrMagnitude;if(d<1600)Add(p,d*.4f,-2.1f*Power);}
         if(lampLit)foreach(var p in town.lampSpots){float d=(p-aim).sqrMagnitude;if(d<4900)Add(p,d,lampLevel);}
         for(int i=0;i<16;i++)lit[i]=i<n?new Vector4(near[i].x,near[i].y,near[i].z,strong[i]*(1-SmoothStep(0,1,InverseLerp(3000,4900,near[i].w)))):Vector4.zero;
         Shader.SetGlobalVectorArray("_Lamps",lit);

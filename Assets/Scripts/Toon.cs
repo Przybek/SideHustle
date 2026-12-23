@@ -83,6 +83,24 @@ public partial class Harbor {
     }
 
     // ---------- glyphs: tiny line icons built from rounded rects ----------
+    // Five points with soft corners, baked once.
+    static Texture2D starTex;
+    void Star(float x,float y,float s,string col){
+        if(!starTex){
+            const int n=128;starTex=new Texture2D(n,n,TextureFormat.RGBA32,true){name="Star",wrapMode=TextureWrapMode.Clamp};
+            var p=new Vector2[10];for(int i=0;i<10;i++){float a=(90+i*36)*Mathf.Deg2Rad,r=i%2==0?.46f:.235f;p[i]=new Vector2(.5f+Mathf.Cos(a)*r,.47f+Mathf.Sin(a)*r);}
+            for(int py=0;py<n;py++)for(int px=0;px<n;px++){
+                var q=new Vector2((px+.5f)/n,(py+.5f)/n);float d=9;bool inside=false;
+                for(int i=0,j=9;i<10;j=i++){
+                    Vector2 a=p[i],b=p[j],e=b-a,w=q-a;d=Mathf.Min(d,(w-e*Mathf.Clamp01(Vector2.Dot(w,e)/e.sqrMagnitude)).magnitude);
+                    if(a.y>q.y!=b.y>q.y&&q.x<(b.x-a.x)*(q.y-a.y)/(b.y-a.y)+a.x)inside=!inside;
+                }
+                starTex.SetPixel(px,py,new Color(1,1,1,Mathf.Clamp01((.032f-(inside?-d:d))*n*.8f+.5f)));
+            }
+            starTex.Apply(true,true);
+        }
+        GUI.DrawTexture(new Rect(x,y,s,s),starTex,ScaleMode.StretchToFill,true,0,C(col),0,0);
+    }
     void Glyph(string kind,float x,float y,float s,string col,string bg){
         void R(float a,float b,float w,float h,float r=0)=>Round(x+a*s,y+b*s,w*s,h*s,col,r*s);
         void H(float a,float b,float w,float h,float r=0)=>Round(x+a*s,y+b*s,w*s,h*s,bg,r*s);
@@ -113,7 +131,7 @@ public partial class Harbor {
             case "camera": R(.04f,.24f,.92f,.64f,.12f);R(.32f,.12f,.36f,.18f,.06f);H(.32f,.36f,.36f,.36f,.18f);R(.42f,.46f,.16f,.16f,.08f);break;
             case "cash": R(.02f,.2f,.96f,.6f,.1f);H(.34f,.32f,.32f,.36f,.18f);R(.44f,.42f,.12f,.16f,.06f);break;
             case "pause": R(.2f,.12f,.2f,.76f,.06f);R(.6f,.12f,.2f,.76f,.06f);break;
-            case "star": for(int i=0;i<3;i++)Spin(i*60,.14f,.4f,.72f,.2f,col);break;
+            case "star": Star(x,y,s,col);break;
             case "check": Spin(45,.18f,.5f,.34f,.14f,col);Spin(-45,.32f,.4f,.6f,.14f,col);break;
             case "cards": Spin(-10,.12f,.14f,.46f,.66f,col);Spin(10,.42f,.18f,.46f,.66f,col);H(.52f,.34f,.24f,.3f,.05f);break;
         }

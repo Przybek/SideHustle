@@ -61,8 +61,7 @@ public partial class Scenery {
             if(variant>6)continue;
             string key=parked[variant];
             var p=V(x,.018f,block.z+i*6-6);
-            var size=ParkCar(key,p,180);
-            m.Solid(p+Vector3.up*(size.y*.5f),size);
+            ParkCar(key,p,180);
             m.Block(x,.013f,p.z+2.9f,2.49f,.02f,.086f,ivory);
         }
     }

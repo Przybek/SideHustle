@@ -11,15 +11,25 @@ public partial class Harbor{
         ("start",new Vector3(22,.1f,-23.4f),17,2,9),("start_up",new Vector3(40,16,-4),180,38,9),("lot_top",new Vector3(40,52,-32),180,89,12),("pine",new Vector3(4,0,-4),77,2,10),("pine_west",new Vector3(-6,0,-7.6f),268,2,17),
         ("cross_north",new Vector3(-88.6f,.1f,-52),2,1,11),("harlow",new Vector3(-150,.1f,7.4f),80,3,15),("cedar",new Vector3(-196,0,-68),90,1,12),
         ("downtown",new Vector3(30,0,124),92,-4,11),("south",new Vector3(66,.1f,-120.6f),268,2,16.8f),("docks",new Vector3(-262,0,60),268,1,13),
-        ("night",new Vector3(-20,0,-3),84,-2,21.5f),("night_shops",new Vector3(-106,.1f,-9),248,2,21.5f),("above",new Vector3(-40,46,-96),0,34,11),("yard",new Vector3(-74,.3f,-32),90,2,14)};
+        ("night",new Vector3(-20,0,-3),84,-2,21.5f),("night_shops",new Vector3(-106,.1f,-9),248,2,21.5f),("above",new Vector3(-40,46,-96),0,34,11),("yard",new Vector3(-74,.3f,-32),90,2,14),
+        ("lights",new Vector3(18,0,-9),88,-6,11),("lights_night",new Vector3(22,0,-2.5f),88,-8,21.6f),("bass",new Vector3(30,0,1.5f),163,-8,10),("bass_night",new Vector3(26,.1f,-19),35,-8,21.8f),("ads",new Vector3(-4,.1f,-60),6,-9,10),("ads_west",new Vector3(-84,0,30),348,-7,16),("lawn",new Vector3(-110,.1f,-23),205,6,11),
+        ("stall",new Vector3(35.6f,.1f,-37.6f),68,3,10),("camper",new Vector3(29.6f,.3f,-34.4f),160,8,10),("road",new Vector3(320,0,43),0,6,10),("pass",new Vector3(132,0,-543),100,5,11),("spruces",new Vector3(-40,0,-212),200,2,10),
+        ("water_day",new Vector3(-409,.4f,84),285,4,12),("water_dusk",new Vector3(-409,.4f,84),285,4,19.2f),("water_night",new Vector3(-409,.4f,84),285,4,22.5f)};
     IEnumerator StreetChecks(){
         CoreStage();ScreenPage("");notice="";hush=true;
         foreach(var (name,at,yw,pt,hour) in StreetViews){
-            state.hour=hour;LightWorld();Teleport(at);yaw=yw;pitch=pt;Look();calm=false;
+            state.hour=hour;LightWorld();Teleport(Region.Core(at.x,at.z)?at:Region.OnLand(at));yaw=yw;pitch=pt;Look();calm=false;city.Lights(hour,false);
             for(int i=0;i<3;i++){city.Crowd(pos,Time.time);yield return null;}
-            cam.transform.SetPositionAndRotation(at+Vector3.up*1.6f,Quaternion.Euler(pt,yw,0));
+            cam.transform.SetPositionAndRotation((Region.Core(at.x,at.z)?at:Region.OnLand(at))+Vector3.up*1.6f,Quaternion.Euler(pt,yw,0));city.Graze(cam.transform.position,true);
             yield return Shot("st_"+name);
         }
+        int shown=0;
+        foreach(var g in city.PaintedEnds){
+            if(shown>=8)break;
+            var at=g.at+Vector3.right*g.side*13;at.y=2.2f;state.hour=g.side>0?15:9.5f;LightWorld();Teleport(V(at.x,.1f,at.z));
+            cam.transform.SetPositionAndRotation(at,Quaternion.LookRotation(g.at-at));yield return Shot("wall_"+shown++);
+        }
+        Must(city.paintedWalls>=24,"streets / "+city.paintedWalls+" painted walls");
         hush=false;
         // Nobody on foot may have to wade through a planter.
         int spots=0,stuck=0;string where="";

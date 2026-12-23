@@ -66,9 +66,9 @@ public partial class Scenery {
         Box(t,2.13f,2.28f,-.62f,3.7f,.07f,.3f,panelDark);
         for(int i=0;i<4;i++)Box(t,.75f+i*.92f,2.235f,-.62f,.66f,.03f,.2f,"f0b9ff");
         growLight=Group("Grow lamp",V(2.1f,1.9f,-.3f),0,t).gameObject.AddComponent<Light>();
-        growLight.type=LightType.Point;growLight.range=4.6f;growLight.color=C("e29bff");growLight.intensity=5;
+        growLight.type=LightType.Point;growLight.range=4.6f;growLight.color=C("e29bff");growLight.intensity=1.05f;
         var lamp=Group("Camper light",V(-2,2.2f,.1f),0,t).gameObject.AddComponent<Light>();
-        lamp.type=LightType.Point;lamp.range=5.5f;lamp.color=C("ffd9a0");lamp.intensity=4;
+        lamp.type=LightType.Point;lamp.range=5.5f;lamp.color=C("ffd9a0");lamp.intensity=1.1f;
         // String lights along the awning edge
         for(int i=0;i<=10;i++){
             float u=i/10f;
@@ -122,7 +122,7 @@ public partial class Scenery {
         growLight.enabled=Growing(s,0,4);
         if(s.Owns(0)&&!houseLight){
             houseLight=Group("House grow lamp",HousePot(1)+V(.6f,Region.Ground(TownState.House.x,TownState.House.z)+2.1f,.65f)).gameObject.AddComponent<Light>();
-            houseLight.type=LightType.Point;houseLight.range=5.2f;houseLight.color=C("e29bff");houseLight.intensity=4;
+            houseLight.type=LightType.Point;houseLight.range=5.2f;houseLight.color=C("e29bff");houseLight.intensity=1.05f;
         }
         if(houseLight)houseLight.enabled=Growing(s,4,MaxPots);
         string stash=string.Join("/",s.bags)+"|"+string.Join("/",s.buds)+"|"+s.arsenal;
@@ -183,6 +183,8 @@ public partial class Scenery {
                 Oval(t,V(0,.05f,.05f),V(.062f,.07f,.036f),"8fb56a");
                 Oval(t,V(.012f,.04f,.052f),V(.043f,.045f,.03f),"5fa53f");
                 Box(t,0,.125f,.05f,.085f,.022f,.012f,"d7e8ea");break;
+            case 12:
+                Box(t,0,.03f,.03f,.018f,.17f,.085f,"23242c");Box(t,.011f,.03f,.03f,.004f,.15f,.075f,"9ec9f5");Oval(t,V(-.011f,.085f,.052f),V(.005f,.013f,.013f),"0f1016");break;
             case 8:
                 Cone(t,V(0,-.05f,0),.034f,.12f,"efe6d4",12,1.25f);Cone(t,V(0,-.01f,0),.039f,.045f,"8a5532",12,1.1f);
                 Cone(t,V(0,.07f,0),.045f,.014f,"3a2b26",12,.95f);break;
@@ -233,7 +235,7 @@ public partial class Scenery {
     }
     public void RefreshWrecks(TownState s){
         foreach(int id in wreckViews.Keys.Where(k=>!s.wrecks.Exists(w=>w.id==k)).ToArray()){
-            Object.Destroy(wreckViews[id].t.gameObject);Object.Destroy(wreckViews[id].paint);wreckViews.Remove(id);
+            LetGo(id,wreckViews[id].t,wreckViews[id].paint);wreckViews.Remove(id);
         }
         foreach(var w in s.wrecks){
             string key=w.model+"/"+w.state+"/"+w.engine+"/"+w.tires+"/"+w.body+"/"+w.paint;
@@ -313,7 +315,7 @@ public partial class Scenery {
     public Resident Customer(int spot)=>customers.TryGetValue(spot,out var r)?r:null;
     public IEnumerable<KeyValuePair<int,Resident>> Customers=>customers;
     public void RefreshCustomers(TownState s){
-        foreach(int spot in customers.Keys.Where(k=>!s.orders.Exists(o=>o.accepted&&o.spot==k)).ToArray()){
+        foreach(int spot in customers.Keys.Where(k=>k!=StrandedSpot&&!s.orders.Exists(o=>o.accepted&&o.spot==k)).ToArray()){
             var gone=customers[spot];customers.Remove(spot);Object.Destroy(gone.gameObject,gone.Down?3:.1f);
         }
         foreach(var o in s.orders)if(o.accepted&&!customers.ContainsKey(o.spot)){

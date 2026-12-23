@@ -1,3 +1,31 @@
+# Pinebay · 0.10 · Nowy chód, żywsze ulice, zdjęcia, holowanie i aukcje
+
+23.12.2026 · Unity 6000.3.2f1 · Windows x64 · baza cd2bfc1 · próby w prywatnej kopii, bez dźwięku i bez zapisu do profilu gracza.
+
+| Zmiana | Co zmierzono | Wynik |
+|---|---|---|
+| Chód osobno od biegu | siedem stylów chodu: stopa stojąca na ziemi przesuwa się o 1–3 cm/s, tempo 2,7 m/s, bieg 7,1 m/s | walk 7 PASS, bez oceny gracza |
+| Zaparkowane auta | uderzone auto przesuwa się o 6,2 m, włącza alarm, rano wraca pod krawężnik | w cars |
+| Światła, radiowozy, omijanie się aut | próbki po 44 s w dzień | 0 stojących w kolejce, 0 nakładających się |
+| Zdjęcia do gazety | rotacja 14 tematów, rozpoznawanie tematu, wypłata, jeden temat płaci raz | w trade |
+| Holowanie na zlecenie | sześć adresów, naprawa na miejscu, hol, wstrząs −8%, spadający właściciel, oddanie auta, zapis | w trade |
+| Aukcje magazynów | 1200 magazynów: wartość $91–1763, średnio $602. Kupowanie wszystkiego daje $6 na sztuce, obserwowanie Harveya $36, 43% to pułapki | w trade |
+| Twarde rekwizyty | przez deski płotu na złomowisku dało się przejść. Naprawione | w solid |
+| Duża ryba | uderzenie w nogi nie zawsze przewracało (3 z 4 rzutów przy trzech kopiach gry naraz). Naprawiona reguła trafienia | w hobby |
+
+| Próba na gotowym wydaniu SideHustle-0.10-Windows | Wynik |
+|---|---|
+| Pełny przebieg solo | 279 PASS, 0 FAIL |
+| Host i gość na jednym komputerze | 14 i 14 PASS |
+| Ruch uliczny | cars 97 PASS. Dwie próbki dzienne: 0 aut w kolejce, 0 nakładających się. Wcześniej w tej wersji jedna próbka miała kolejkę 5 aut, przyczyny nie ustalono |
+| Pozostałe części | core 74, people 65, solid 63, trade 30, rules 25, shift 19, guide 18, hobby 16, body 14, bump 14, favours 12, heavy 8, law 8, walk 7, streets 7, pages 3, live 2: wszystkie PASS |
+
+Płynność: 1920×1080 w alei 89 kl./s, p50 11,1 ms, p95 13,9 ms, p99 16,9 ms, gdy obok działały dwie inne kopie gry.
+
+Niewykonane: gra na żywo klawiaturą i myszą, odsłuch i AudioChecks(), nowe zajęcia i wspólna piątka z drugim graczem, głos i krótkofalówka na dwóch komputerach, balans wielu godzin, słabszy komputer.
+
+---
+
 # Pinebay · 0.9 · Gra podpowiada, ludzie odpowiadają, nic nie przenika
 
 23.12.2026 · Unity 6000.3.2f1 · Windows x64 · baza 6c626b2 · zrzuty i filmy klatkowe z prywatnej kopii testowej. Wszystkie próby używały --playtest, bez zapisu do profilu gracza. Budowanie i testy szły w osobnej kopii projektu, bo wtyczka MCP nie wstała po restarcie edytora. **Nikt jeszcze nie grał w tę wersję klawiaturą i myszą i nikt nie słuchał dźwięku.**

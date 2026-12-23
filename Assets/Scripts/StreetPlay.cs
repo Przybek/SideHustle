@@ -19,7 +19,7 @@ public partial class Harbor {
     static readonly string[] ToolNames={"Hands","Bat","Revolver","Shotgun","Pocket","Bags","Fishing rod","Detector"};
     int PocketCount(int i)=>i==0?state.smokes:i==1?state.cigars:i==2?state.joints:i==3?state.coffees:state.cans;
     bool SlotReady(int s)=>s==0||(s<=3||s>=6)&&state.Has(s)||s==4&&(puffs>0||Enumerable.Range(0,5).Any(i=>PocketCount(i)>0))||s==5&&state.BagTotal>0;
-    int ShownTool=>state==null||Driving||selfDown||Hauling!=null?0:tool==4?PocketModel[pocket]:tool>=6?Rod+tool-6:tool;
+    int ShownTool=>state==null||Driving||selfDown||Hauling!=null?0:snapping?12:tool==4?PocketModel[pocket]:tool>=6?Rod+tool-6:tool;
     void PickTool(int s){
         if(!SlotReady(s)){Toast(s==4?"Nothing in your pockets":s==5?"No packed bags on you":"No "+ToolNames[s].ToLowerInvariant()+". Ridgeline Arms sells one.");return;}
         if(s==4){
@@ -39,7 +39,7 @@ public partial class Harbor {
     readonly int[] chamber={0,0,6,5};
     static readonly int[] Rounds={0,0,6,5};
     void ToolTick(float dt){
-        int want=page==""&&!third?ShownTool:0;
+        int want=page==""&&!third&&!snapping?ShownTool:0;
         if(gripKind!=want){
             gripLift=MoveTowards(gripLift,0,dt*7);
             if(gripLift<=0||!grip){
@@ -118,7 +118,10 @@ public partial class Harbor {
         var crate=NearestHeavy(2.6f,LostCrate);
         if(crate!=null){hits++;PryCrate(crate,.4f);}
         if(hits==0&&Physics.Raycast(eye,ahead,out var wall,2,Solid,QueryTriggerInteraction.Ignore)){
-            Fx.Chips(wall.point,wall.normal,"cbb79a",5);PlayAt("put_wood",wall.point,.8f);shake=Max(shake,.35f);
+            int still=city.ParkedOf(wall.collider);
+            if(still>=0){PlayAt("crash_soft",wall.point,.7f,1.3f);Fx.Sparks(wall.point,wall.normal,8);TripAlarm(still);}
+            else{Fx.Chips(wall.point,wall.normal,"cbb79a",5);PlayAt("put_wood",wall.point,.8f);}
+            shake=Max(shake,.35f);
         }
         if(hits>0){PlayAt("bat",eye+ahead,1);shake=Max(shake,.55f);if(worst>0)Request("fire",10+worst);}
     }
@@ -148,7 +151,7 @@ public partial class Harbor {
             if(wall)far=h.distance;
             int code=FirstBody(eye,dir,far,out var at);
             if(code>=0){struck[code]=struck.TryGetValue(code,out int n)?n+1:1;end=at;}
-            else if(wall){end=h.point;Fx.Sparks(h.point,h.normal,k==3?3:7);if(i==0)PlayAt("ricochet",h.point,.5f);}
+            else if(wall){end=h.point;Fx.Sparks(h.point,h.normal,k==3?3:7);if(i==0)PlayAt("ricochet",h.point,.5f);if(i==0&&city.ParkedOf(h.collider)>=0)TripAlarm(city.ParkedOf(h.collider));}
         }
         foreach(var s in struck){
             Strike(s.Key,ahead*(k==3?5+s.Value*1.1f:6)+Vector3.up*(k==3?3.2f:2),s.Key<4?3:5,k==3?s.Value:2);
@@ -385,6 +388,7 @@ public partial class Harbor {
         if(state.NearBed(pos)&&(InFront(Bed,2.6f,.7f)||state.Owns(0)&&InFront(HouseBed,2.6f,.7f)))return Offer("sleep","Go to bed",state.awake<8?"Not tired yet":"Up for "+FloorToInt(state.awake)+" h");
         foreach(var w in state.wrecks){
             if(Distance(w.pos)>3.6f||Vector3.Dot((w.pos+Vector3.up*.8f-cam.transform.position).normalized,cam.transform.forward)<.6f)continue;
+            if(state.OnCall(w))return Offer("wreck","Talk to "+StrandedOf(state).name,w.state==2?"On the hitch  ·  "+Goods.Cash(state.CallDue):"Broken down  ·  "+Goods.Cash(state.callPay),w.id);
             return Offer("wreck",TownState.Cars[w.model].name,w.state==0?"For sale  ·  "+Goods.Cash(Asking(w)):w.state==2?"On the hitch":"Worth "+Goods.Cash(Value(w)),w.id);
         }
         for(int i=0;i<Vendors.Length;i++)if(InFront(Vendors[i].at,2.2f,1.2f)){
@@ -451,10 +455,11 @@ public partial class Harbor {
         jitters=MoveTowards(jitters,0,dt/70);
         if(!SlotReady(tool))tool=0;
         if(reloadUntil>0&&Time.time>reloadUntil){reloadUntil=0;if(tool==2||tool==3)chamber[tool]=Min(Rounds[tool],tool==2?state.ammo:state.shells);}
-        SwingTick();DrinkTick();PourTick(dt);ToolTick(dt);RodTick(dt);GeyserTick(dt);
+        SwingTick();DrinkTick();PourTick(dt);SnapTick(dt);ToolTick(dt);RodTick(dt);GeyserTick(dt);
         city.RefreshHome(state);city.RefreshWrecks(state);city.RefreshCustomers(state);city.Steam(state,pos);
         var towed=state.wrecks.Find(w=>w.state==2);
         if(towed!=null){city.Tow(towed,city.pickup.position,city.pickup.rotation,!towing);towing=true;}else towing=false;
+        CallTick(dt);AuctionTick();
     }
     bool towing;
     // Leaving town puts away everything the host was moving.
@@ -468,6 +473,7 @@ public partial class Harbor {
     }
     // Keys that work on foot with no page open. Returns true when it swallowed the click.
     bool StreetKeys(){
+        if(SnapKeys())return true;
         if(Busy){SkillTick(Input.GetKeyDown(KeyCode.E)||Input.GetMouseButtonDown(0));return true;}
         for(int i=0;i<8;i++)if(Input.GetKeyDown(KeyCode.Alpha1+i))PickTool(i);
         if(Input.GetKeyDown(KeyCode.Z)){Topple(ownId,walkVelocity*1.25f+Vector3.up*2.4f,1.6f);return true;}

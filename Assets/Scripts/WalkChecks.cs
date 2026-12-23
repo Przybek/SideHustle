@@ -28,7 +28,7 @@ public partial class Harbor {
             yield return null;
         }
         Time.captureDeltaTime=0;
-        var dir=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Playtest09/film_"+name));Directory.CreateDirectory(dir);
+        var dir=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Playtest10/film_"+name));Directory.CreateDirectory(dir);
         foreach(var old in Directory.GetFiles(dir,"*.png"))File.Delete(old);
         for(int i=0;i<frames.Count;i++){File.WriteAllBytes(Path.Combine(dir,i.ToString("000")+".png"),frames[i].EncodeToPNG());Destroy(frames[i]);}
     }
@@ -72,7 +72,7 @@ public partial class Harbor {
         // One person close up: walk, run, dead stop, shove, turn, jump.
         for(int i=0;i<7;i++)if(i!=2&&i!=0)made[i].gameObject.SetActive(false);
         var hero=made[2];made[0].gameObject.SetActive(false);hero.transform.position=V(x0,0,z);
-        void Close(float side=-4.2f,float ahead=0){var c=hero.transform.position;Camera(c+V(ahead,1.35f,side),c+V(0,.95f,0));}
+        void Close(float side=-3.3f,float ahead=0){var c=hero.transform.position;Camera(c+V(ahead,1.35f,side),c+V(0,.95f,0));}
         yield return Film("side",1.6f,.066f,420,480,dt=>{Follow(dt,1.35f,Motion.Walk,2);Close();});
         yield return Film("front",1.6f,.066f,420,480,dt=>{Follow(dt,1.35f,Motion.Walk,2);Close(-.3f,4.4f);});
         yield return Film("run",1.3f,.05f,420,480,dt=>{Follow(dt,6.2f,Motion.Run,2);Close(-4.8f);});
@@ -116,8 +116,8 @@ public partial class Harbor {
         void Watch(Vector3 at){var c=at+V(.6f,1.5f,-4.6f);cam.transform.SetPositionAndRotation(c,Quaternion.LookRotation(at+Vector3.up*.9f-c));}
         void Walk(Vector3 v,float dt){walkVelocity=Approach(walkVelocity,v,body.isGrounded,dt);shove*=Exp(-dt*3.4f);vertical=-2;var move=walkVelocity+shove;body.Move((move+Vector3.up*vertical)*dt);WallBump(move,walkVelocity);HeadTick(dt);}
         third=true;
-        Beside(-1.9f);from=man.transform.position;walkVelocity=V(4,0,0);bool fell=false;
-        yield return Film("bump",1.5f,.075f,420,480,dt=>{Walk(V(4.15f,0,0),dt);Town(dt,who);fell|=man.Down;Watch(from);});
+        Beside(-1.9f);from=man.transform.position;walkVelocity=V(WalkPace,0,0);bool fell=false;
+        yield return Film("bump",1.5f,.075f,420,480,dt=>{Walk(V(WalkPace,0,0),dt);Town(dt,who);fell|=man.Down;Watch(from);});
         Must(!fell&&(man.transform.position-from).magnitude>.12f,"bump / walking into somebody moves them "+((man.transform.position-from).magnitude*100).ToString("F0")+" cm and they stay up");
         // ----- sprinting: they go down, I lose speed -----
         yield return null;Beside(-3.4f);from=man.transform.position;walkVelocity=V(7,0,0);float after=9;bool light=man.Mass<=1.3f;
@@ -143,15 +143,33 @@ public partial class Harbor {
                 if(halt)thrown=Max(thrown,h.y-self.Joint(4).position.y);else high=Max(high,h.y-self.Joint(4).position.y);
             }
         }
-        void Mine(){var at=self?self.transform.position:pos;var c=at+V(.5f,1.45f,-4.4f);cam.transform.SetPositionAndRotation(c,Quaternion.LookRotation(at+Vector3.up*.95f-c));}
+        void Mine(){var at=self?self.transform.position:pos;var c=at+V(.5f,1.35f,-3.5f);cam.transform.SetPositionAndRotation(c,Quaternion.LookRotation(at+Vector3.up*.95f-c));}
         for(float t=0;t<.5f;t+=Time.deltaTime){Walk(Vector3.zero,Time.deltaTime);CoreTick(Time.deltaTime);yield return null;}
+        // Walking and running have to be told apart at a glance, and by numbers: walkers never leave the ground.
+        float[] afloat=new float[2],knee=new float[2],bend=new float[2];int[] count=new int[2];
+        void Stepping(int k){
+            if(!self||!self.Simulated)return;
+            count[k]++;if(!self.Planted(0)&&!self.Planted(1))afloat[k]++;
+            float low=Min(self.Sole(0).y,self.Sole(1).y);knee[k]=Max(knee[k],Max(self.Sole(0).y,self.Sole(1).y)-low);
+            bend[k]+=Vector3.Angle(self.Joint(5).position-self.Joint(1).position,Vector3.up);
+        }
+        void Near(float side,float fwd){var at=self?self.transform.position:pos;var c=at+V(fwd,1.25f,side);cam.transform.SetPositionAndRotation(c,Quaternion.LookRotation(at+Vector3.up*.88f-c));}
+        for(float t=0;t<.6f;t+=Time.deltaTime){Walk(V(WalkPace,0,0),Time.deltaTime);CoreTick(Time.deltaTime);yield return null;}
+        yield return Film("me_walk",1.5f,.05f,420,480,dt=>{Walk(V(WalkPace,0,0),dt);CoreTick(dt);Arms();Stepping(0);Near(-3.3f,.3f);});
+        yield return Film("me_walkfront",1.5f,.05f,420,480,dt=>{Walk(V(WalkPace,0,0),dt);CoreTick(dt);Stepping(0);Near(-.4f,3.4f);});
+        for(float t=0;t<1;t+=Time.deltaTime){Walk(V(SprintPace,0,0),Time.deltaTime);CoreTick(Time.deltaTime);Stepping(1);yield return null;}
+        for(int k=0;k<2;k++){afloat[k]/=Max(1,count[k]);bend[k]/=Max(1,count[k]);}
+        Must(afloat[0]<.01f&&afloat[1]>.2f,"me / both feet off the ground: walking "+(afloat[0]*100).ToString("F0")+"% of the time, sprinting "+(afloat[1]*100).ToString("F0")+"%");
+        Must(knee[0]<.34f&&knee[1]>knee[0]+.12f,"me / highest foot: walking "+(knee[0]*100).ToString("F0")+" cm, sprinting "+(knee[1]*100).ToString("F0")+" cm");
+        Must(bend[0]<9,"me / a walker's back leans "+bend[0].ToString("F0")+" degrees, a sprinter's "+bend[1].ToString("F0"));
+        Teleport(V(120,.11f,0));yaw=90;walkVelocity=Vector3.zero;
         yield return Film("me_run",1.5f,.05f,420,480,dt=>{Walk(V(7.1f,0,0),dt);CoreTick(dt);Arms();Mine();});
         halt=true;
         yield return Film("me_stop",1.4f,.05f,420,480,dt=>{Walk(Vector3.zero,dt);CoreTick(dt);Arms();Mine();});
         Must(inside>-.02f,"arms / closest hand is "+(inside*100).ToString("F0")+" cm outside the ribs");
         Must(high<.12f,"arms / a runner's hands stay "+(-high*100).ToString("F0")+" cm below the chest joint");
         Must(thrown<.3f,"arms / a sudden stop throws the hands "+(thrown*100).ToString("F0")+" cm above it");
-        yield return Film("me_back",1.4f,.05f,420,480,dt=>{Walk(V(-4.1f,0,0),dt);CoreTick(dt);Mine();});
+        yield return Film("me_back",1.4f,.05f,420,480,dt=>{Walk(V(-WalkPace,0,0),dt);CoreTick(dt);Mine();});
         Must(self&&Abs(DeltaAngle(self.transform.eulerAngles.y,-90))<25,"me / the body turns to where I walk");
         // ----- a wall -----
         third=false;hush=false;

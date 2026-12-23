@@ -11,12 +11,12 @@ public partial class Scenery{
         public CarMesh.Kind kind;public Transform root,body,front,rear,rider;public BoxCollider hull;
         public float half,wide;
         // Host only.
-        public Streets.Track way,then;public float s,side,sideGoal,passed,stuck,honkAt,dazed,spin,spinV,back,mood,room,brave;public int why;        // what it waits for: 0 crossing, 1 car, 2 truck or litter, 3 person
+        public Streets.Track way,then;public float s,side,sideGoal,passed,stuck,honkAt,dazed,spin,spinV,back,mood,room,brave;public int why,by;        // what it waits for: 0 crossing, 1 car, 2 truck or litter, 3 person
        
-        public Vector3 push,pushV;public bool live,inside;
+        public Vector3 push,pushV;public bool live,inside,held;public float waited;
         // Everybody.
         public Vector3 at,dir=Vector3.forward,wasAt,wasV,want,wantDir;public float turn;
-        public float pitch,pitchV,roll,rollV,hop,hopV,bump;
+        public float pitch,pitchV,roll,rollV,hop,hopV,bump,flash;public Transform[] beacon;
     }
     static readonly CarMesh.Kind[] cruisers={CarMesh.Kind.Taxi,CarMesh.Kind.Sedan,CarMesh.Kind.Van,CarMesh.Kind.Hatch,CarMesh.Kind.Suv,CarMesh.Kind.Wagon,CarMesh.Kind.Box,CarMesh.Kind.Sedan,CarMesh.Kind.Coupe,CarMesh.Kind.Hatch,CarMesh.Kind.Taxi,CarMesh.Kind.Van,CarMesh.Kind.Gt,CarMesh.Kind.Wagon};
     readonly Dictionary<string,Mesh> garage=new();
@@ -37,7 +37,7 @@ public partial class Scenery{
         int key=who*20+(int)kind;
         if(chauffeurs.TryGetValue(key,out var mesh))return mesh;
         int keep=serial;
-        var r=Cast(Vector3.zero,0,Look.Street(who*37+11));serial=keep;
+        var r=kind==CarMesh.Kind.Cruiser?Officer(Vector3.zero,0,who%2):Cast(Vector3.zero,0,Look.Street(who*37+11));serial=keep;
         var seat=CarMesh.Seat(kind);float roof=CarMesh.Ceiling(kind)-seat.y,over=Max(0,r.Tall*.97f-roof);
         // Heads stay under the roof. Tall people hunch over the wheel, very tall ones send a smaller cousin.
         float lean=Clamp(who%3==0?9+over*22:3+over*16,2,17);
@@ -62,7 +62,8 @@ public partial class Scenery{
         return chauffeurs[key]=mesh;
     }
     public Motor MakeMotor(int id){
-        var kind=cruisers[id%cruisers.Length];var plan=CarMesh.Plans[kind];
+        // Three patrol cars among thirty. Usually one of them is somewhere near.
+        var kind=id is 4 or 14 or 25?CarMesh.Kind.Cruiser:cruisers[id%cruisers.Length];var plan=CarMesh.Plans[kind];
         var c=new Motor{kind=kind,half=plan.length*.5f+.12f,wide=plan.width*.5f,root=Group(kind+" / traffic",Vector3.zero),mood=Repeat(id*.6180339f,1)};
         c.body=Piece("Body",CarBody(kind,id*5+2,false,true),townMat,c.root);
         var axle=Axle(kind);
@@ -73,6 +74,7 @@ public partial class Scenery{
         c.hull=c.root.gameObject.AddComponent<BoxCollider>();
         float tall=kind==CarMesh.Kind.Box?2.95f:plan.height;
         c.hull.center=V(0,tall*.5f+.08f,0);c.hull.size=V(plan.width,tall-.16f,plan.length+.16f);
+        if(kind==CarMesh.Kind.Cruiser)c.beacon=Beacon(c);
         c.root.gameObject.SetActive(false);
         return c;
     }
@@ -262,7 +264,7 @@ public partial class Harbor{
         if(motors[0]==null)return;
         dt=Min(dt,.075f);
         if(client)FollowTraffic(dt);else DriveAll(dt);
-        BounceOff();SpareTick();
+        BounceOff();SpareTick();SignalTick();ShoveTick(dt);
     }
     float dingAt;
     // Me running into somebody's door. Every machine checks its own player.
@@ -297,7 +299,8 @@ public partial class Harbor{
             if(!Seated(ownId))crowd.Add((ownId,Me));
             litter.Clear();
             foreach(var h in state.heavy)if(!h.cargo)litter.Add((h.pos,.8f));
-            foreach(var w in state.wrecks)if(w.state!=2)litter.Add((w.pos,2.1f));
+            foreach(var w in state.wrecks)if(w.state!=2)litter.Add((w.pos,w.state==3?1.2f:2.1f));
+            foreach(var p in city.displaced)litter.Add((p.t.position,1.9f));
         }
         if(Time.time>=callAt){
             callAt=Time.time+.22f;
@@ -367,10 +370,10 @@ public partial class Harbor{
         var c=motors[i];c.way.At(c.s,out var dir);var right=V(dir.z,0,-dir.x);
         float cruise=(c.way.edge!=null&&c.way.length>110?11.5f:8.6f)+c.mood*2.4f,limit=cruise;
         const float Brake=5.6f;
-        float gapAhead=99;int what=0;                          // 1 car, 2 truck or litter, 3 person
-        void Stop(float gap,int kind){
+        float gapAhead=99;int what=0;bool held=false;           // 1 car, 2 truck or litter, 3 person
+        void Stop(float gap,int kind,int by=-1){
             if(gap>=gapAhead)return;
-            gapAhead=gap;what=kind;limit=Min(limit,Sqrt(2*Brake*Max(0,gap)));
+            gapAhead=gap;c.by=by;what=kind;held=false;limit=Min(limit,Sqrt(2*Brake*Max(0,gap)));
         }
         // Where the car will be, once it finishes moving over.
         var lane=c.at+right*(c.sideGoal-c.side);
@@ -380,13 +383,15 @@ public partial class Harbor{
             if(f<0||f>26)continue;
             float l=Vector3.Dot(to,right),same=Vector3.Dot(o.dir,dir);
             if(same<-.3f&&Abs(l)>1.5f)continue;
+            if(c.stuck>11&&same<.5f&&pace[j]<.4f)continue;     // two cars waiting for each other: somebody has to squeeze past
             float cross=Sqrt(Max(0,1-same*same));
             if(Abs(l)>1.05f+o.wide*Abs(same)+o.half*.62f*cross)continue;
             float gap=f-c.half-(o.half*Abs(same)+o.wide*cross)-1.6f;
             // A moving car in front takes its stopping distance along.
             if(same>.3f)gap+=pace[j]*pace[j]/(2*Brake)*.8f+pace[j]*.1f;
             // Somebody queueing for a crossing is not an obstacle, so nobody overtakes the queue into oncoming cars.
-            Stop(gap,o.dazed>0||o.stuck>5&&o.why>=2?2:1);
+            Stop(gap,o.dazed>0||o.stuck>5&&o.why>=2?2:1,j);
+            if(gapAhead==gap&&same>.6f)held=o.held;             // the whole queue is waiting for the light, not for each other
         }
         float squeeze=0;
         {
@@ -397,7 +402,7 @@ public partial class Harbor{
             if(f>-c.half&&f<28&&Abs(l)<need&&Abs(to.y)<3){
                 float along=Vector3.Dot(TruckVelocity,dir);
                 float gap=f-c.half-ef-1.9f+(along>1?along*along/(2*Brake)*.8f:0);
-                Stop(gap,2);
+                Stop(gap,2,100);
                 if(Abs(speed)<1.2f)squeeze=l>0?need-l:0;       // how far left would clear it
                 if(gap+1.9f<.12f&&f>0&&pace[i]>1.5f&&Abs(l)<need-.4f)HitTruck(i,dir);
             }
@@ -406,7 +411,7 @@ public partial class Harbor{
         if(c.why==2&&c.stuck>4+c.mood*3)c.brave=Time.time+5;
         if(Time.time>c.brave)foreach(var x in litter){
             var to=x.at-lane;float f=Vector3.Dot(to,dir);
-            if(f>0&&f<24&&Abs(Vector3.Dot(to,right))<x.r+c.wide+.2f)Stop(f-c.half-x.r-1.4f,2);
+            if(f>0&&f<24&&Abs(Vector3.Dot(to,right))<x.r+c.wide+.2f)Stop(f-c.half-x.r-1.4f,2,200);
         }
         int seen=-1;float scare=99;
         foreach(var b in crowd){
@@ -434,9 +439,10 @@ public partial class Harbor{
         else if(c.way.edge!=null){
             float bend=Abs(c.then.bend),through=bend>30?c.then.bend>0?4.4f:5.6f:7.8f;
             limit=Min(limit,Sqrt(through*through+2*4.2f*Max(0,left)));
-            if(left<18&&!Free(i)){
+            bool red=left<30&&RedFor(c,left);
+            if(red||left<18&&!Free(i)){
                 float wait=Sqrt(2*Brake*Max(0,left-.6f));
-                if(wait<limit){limit=wait;if(gapAhead>left)gapAhead=left;}
+                if(wait<limit){limit=wait;if(gapAhead>left){gapAhead=left;held=red;}}
             }
         }else{
             float bend=Abs(c.way.bend);limit=Min(limit,bend>30?c.way.bend>0?4.6f:5.9f:8.4f);
@@ -455,9 +461,9 @@ public partial class Harbor{
         pace[i]=limit<old?MoveTowards(old,limit,(limit<=.1f&&old>4?10.5f:7.5f)*dt):MoveTowards(old,limit,(3.4f+c.mood)*dt);
         if(old>6.5f&&old-pace[i]>8.5f*dt&&Time.time>c.honkAt-1.6f&&what>=2&&FromPlayers(c.at)<55){c.honkAt=Time.time+2.4f;Share(new Packet{op="truck",text="skid",rot=i,point=c.at,angle=old});}
         c.s=Max(0,c.s+pace[i]*dt);
-        c.why=what;c.room=gapAhead;
+        c.why=what;c.room=gapAhead;c.held=held;c.waited=held&&Abs(pace[i])<.35f?c.waited+dt:0;
         // Patience runs out: horn, then around.
-        if(Abs(pace[i])<.35f&&gapAhead<4&&c.dazed<=0)c.stuck+=dt;else if(pace[i]>1.5f)c.stuck=0;
+        if(Abs(pace[i])<.35f&&gapAhead<4&&c.dazed<=0)c.stuck=held?Min(c.stuck,.9f):c.stuck+dt;else if(pace[i]>1.5f)c.stuck=0;
         if(what>=2&&c.stuck>1.1f&&Time.time>c.honkAt&&FromPlayers(c.at)<70){c.honkAt=Time.time+2.2f+c.mood*2.6f+(c.stuck>9?2.5f:0);Beep(i);}
         bool room=c.way.edge!=null&&c.way.edge.width>=9.5f;
         if(c.sideGoal==0&&room&&what==2){
@@ -497,14 +503,15 @@ public partial class Harbor{
         if(c.stuck>9&&Time.time%3<.4f)return true;
         for(int j=0;j<Cars;j++){
             var o=motors[j];if(j==i||!o.live)continue;
+            bool facesRed=o.held&&!o.inside;                    // stands at a red light, so it is nobody's rival
             if(o.inside&&o.way.node==c.then.node&&Streets.Cross(o.way,c.then))return false;
             // Someone is standing in the exit, or is about to.
             if(o.way==c.then.to.lane&&o.s<o.half+c.half*2+(pace[j]<1.2f?.6f:-1)&&pace[j]<2.6f)return false;
             if(o.inside&&o.way.to==c.then.to&&pace[j]<1.2f)return false;
             // Whoever has stood at the line the longest goes next, however busy the other street is.
-            if(o.then!=null&&!o.inside&&o.then.node==c.then.node&&o.stuck>4&&o.stuck>c.stuck+.5f&&o.dazed<=0&&o.way.length-o.s<2&&c.way.length-c.s>.4f+pace[i]*pace[i]/14&&Streets.Cross(o.then,c.then)&&Room(o,i))return false;
+            if(!facesRed&&o.then!=null&&!o.inside&&o.then.node==c.then.node&&o.stuck>4&&o.stuck>c.stuck+.5f&&o.dazed<=0&&o.way.length-o.s<2&&c.way.length-c.s>.4f+pace[i]*pace[i]/14&&Streets.Cross(o.then,c.then)&&Room(o,i))return false;
             // Two cars at the line: the closer one goes, ties go to the lower number.
-            if(o.then!=null&&o.way.edge!=null&&o.then.node==c.then.node&&o.dazed<=0&&o.stuck<5){
+            if(!facesRed&&o.then!=null&&o.way.edge!=null&&o.then.node==c.then.node&&o.dazed<=0&&o.stuck<5&&!RedFor(o,o.way.length-o.s)){
                 float mine=c.way.length-c.s,theirs=o.way.length-o.s;
                 if(theirs<14&&(theirs<mine-.3f||Abs(theirs-mine)<=.3f&&j<i)&&Streets.Cross(o.then,c.then))return false;
             }
@@ -610,6 +617,7 @@ public partial class Harbor{
         var arm=point-c.at;arm.y=0;
         c.spinV=Clamp(c.spinV+Vector3.Cross(arm,-normal).y*j/theirs*26,-260,260);
         c.dazed=Max(c.dazed,Min(4.5f,1+rel*.24f));c.sideGoal=c.side;c.back=0;
+        if(c.beacon!=null&&rel>1.8f&&Time.time>c.flash){Raise(22);Chirp(i);Announce("You hit a patrol car   /   They write that one down twice");}
         c.hopV+=Min(1.6f,rel*.13f);c.rollV+=Vector3.Dot(V(c.dir.z,0,-c.dir.x),-normal)*rel*15;
         return j/mine;
     }
@@ -632,6 +640,7 @@ public partial class Harbor{
         int n=Physics.OverlapBoxNonAlloc(c.at+step+Vector3.up*1.15f,V(c.wide-.05f,.5f,c.half-.15f),nearTruck,q,Solid,QueryTriggerInteraction.Ignore);
         for(int k=0;k<n;k++)if(Fixed(nearTruck[k]))wall=true;
         if(wall){
+            for(int k=0;k<n;k++){int still=city.ParkedOf(nearTruck[k]);if(still>=0)Nudge(still,c.pushV*.55f,c.at);}
             if(c.pushV.magnitude>3)Share(new Packet{op="truck",text="crash",angle=c.pushV.magnitude,point=c.at+Vector3.up*.7f,actor=-c.pushV.normalized});
             c.hopV+=c.pushV.magnitude*.07f;c.pushV*=-.22f;c.spinV*=.3f;
         }else c.push+=step;

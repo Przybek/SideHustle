@@ -80,7 +80,7 @@ public partial class Harbor {
             if(GUI.Button(r,"",GUIStyle.none)){
                 Sound();
                 if(i==0)ScreenPage("texts");
-                if(i==1)Toast("The camera lens is cracked.");
+                if(i==1){ScreenPage("");PhotoMode(true);}
                 if(i==2)ScreenPage("controls");
             }
         }

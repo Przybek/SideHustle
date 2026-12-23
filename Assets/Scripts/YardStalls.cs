@@ -69,6 +69,8 @@ public partial class Scenery {
                 else Carton(shelf,V(.32f,h+.04f,0),.52f,-j*7);
             }
         }
+        // One bare bulb over the table, so there is a face behind the counter and not a shadow.
+        Beam(display,V(0,2.98f,.12f),V(0,2.5f,.12f),.018f,iron);Oval(display,V(0,2.4f,.12f),V(.085f,.11f,.085f),"fff1c4");
         // Canvas awning with a scalloped edge, distinct fabrics per address.
         for(int k=-6;k<=6;k++){
             string cloth=k%2==0?stripe:ivory;
@@ -137,6 +139,8 @@ public partial class Scenery {
                 s.day=town.day;s.open=open;
                 s.headline.text=open?"OPEN":"CLOSED";
                 s.display.gameObject.SetActive(open);
+                stallSpots.Clear();
+                foreach(var q in sales)if(q!=null&&q.open)stallSpots.Add(q.root.TransformPoint(V(0,2.3f,.12f)));
             }
             float target=open?.16f:1;
             var shutter=s.door.localScale;
