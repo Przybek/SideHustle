@@ -105,7 +105,9 @@ public partial class Scenery {
         }
         Truck(V(x+8,.1f,z+14),180,"d69b4d");
     }
+    readonly System.Collections.Generic.List<Vector3> depots=new();
     void Warehouse(int x,int z){
+        depots.Add(V(x,0,z));
         int num=Random.Range(4,9);
         m.Block(x,5,z-5,52,10,24,Brick(),1,true);
         m.Block(x,10.08f,z-5,52.4f,.52f,24.4f,iron);

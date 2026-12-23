@@ -25,13 +25,14 @@ public static partial class People {
     public static readonly string[] Traits={"drunk","stoner","boss","nut","bored","fisher","busker","honest","gossip","gym","granny","excop","romantic","dog","gambler","tourist","normal","night"};
     static void Load(){
         cast=new();order=new();
-        foreach(var text in new[]{Shops,Town,Street}){
+        foreach(var text in new[]{Shops,Town,Street,Replies}){
             Persona p=null;Exchange e=null;
             foreach(var raw in text.Split('\n')){
                 var l=raw.Trim();
                 if(l.Length==0)continue;
                 if(l[0]=='@'){
                     var f=l.Substring(1).Split('|').Select(q=>q.Trim()).ToArray();
+                    if(f.Length==1){p=cast[f[0]];e=null;continue;}            // more lines for somebody already known
                     var head=f[0].Split(' ');
                     p=new Persona{key=head[0],id=int.Parse(head[1]),name=f[1],role=f[2],trait=f[3],
                         look=f[4].StartsWith("~")?Look.Classic(int.Parse(f[4].Substring(1))):f[4]=="0"?null:Look.Parse(f[4])};

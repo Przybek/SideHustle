@@ -38,7 +38,7 @@ public partial class Scenery {
         }
         return m;
     }
-    Transform Group(string name,Vector3 p,float yaw=0,Transform parent=null){
+    public Transform Group(string name,Vector3 p,float yaw=0,Transform parent=null){
         var t=new GameObject(name).transform;
         t.SetParent(parent?parent:root,false);
         t.localPosition=p;
@@ -52,7 +52,7 @@ public partial class Scenery {
         o.GetComponent<MeshRenderer>().sharedMaterial=Paint(color);
         return t;
     }
-    Transform Box(Transform t,float x,float y,float z,float w,float h,float d,string col,bool solid=false)
+    public Transform Box(Transform t,float x,float y,float z,float w,float h,float d,string col,bool solid=false)
         =>Piece(t,PrimitiveType.Cube,V(x,y,z),V(w,h,d),col,solid);
     Transform Ball(Transform t,float x,float y,float z,float r,string col)
         =>Piece(t,PrimitiveType.Sphere,V(x,y,z),Vector3.one*r,col);
@@ -100,7 +100,7 @@ public partial class Scenery {
         if(capture==null)
 #endif
         if(layout)layout.Populate(root,DressAuthored);
-        BuildSites();BuildLawns();
+        BuildSites();Streetscape();Harden();BuildLawns();
         FinishGroves();
         Random.state=oldState;
     }

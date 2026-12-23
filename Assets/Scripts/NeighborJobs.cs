@@ -185,7 +185,7 @@ public partial class Harbor {
             string news=paid?"That's it for today. Come back tomorrow and there'll be more to carry."
                 :!right?NeighborNames[stop]+(running?" is waiting for you. I'll mark the spot.":" could use a hand with a delivery. Want directions?")
                 :leg==0?job.offer:leg==1?job.pickup:job.delivery;
-            Speak(fresh&&quote.Length+news.Length<250?quote+" "+news:news);
+            if(!fresh||!brought)Speak(fresh&&quote.Length+news.Length<250?quote+" "+news:news);
         }
         Dialogue(who.name,Borough.Area(NeighborSites[site])+"  ·  "+(running?"Crew delivery":who.role),quote);
         InfoCard(running?"CURRENT JOB":"JOB OFFER",cSky);
@@ -213,7 +213,7 @@ public partial class Harbor {
                 }
             }
         }
-        if(Choice("Talk to "+who.name)){chatMode=1;Speak(Next("talk"));}
+        if(Choice("Talk to "+who.name,FavourTag())){chatMode=1;if(FavourTag()=="")Speak(Next("talk"));reacting=FavourTag()=="";}
         if(Choice("Open the Work app"))ScreenPage("jobs");
         if(Choice("See you"))Farewell();
     }

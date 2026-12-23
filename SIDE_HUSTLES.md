@@ -52,7 +52,7 @@ Bierzemy zasady, nie postacie, nazwy, mapy ani wygląd.
 | Wraki | kup, zaholuj, wymień części, sprzedaj | hol zarzuca na zakrętach | [0.8] |
 | Kłusownictwo | wytrop, powal, dociągnij, wrzuć na pakę, sprzedaj | niedźwiedź oddaje | [0.8] |
 | Nieruchomości | dom z większą uprawą, magazyn, lokale z dochodem | czynsz i drobne awarie | [0.8] |
-| Lokale z dochodem | automaty z napojami, pralnia, myjnia, budka z jedzeniem: dowoź towar, wybieraj gotówkę | puste półki nie zarabiają | [0.8] jako prosty dochód, bez minigier |
+| Lokale z dochodem | automaty z napojami, pralnia, myjnia, budka z jedzeniem: dowoź towar, wybieraj gotówkę | puste półki nie zarabiają | [0.8] dochód, [0.9] zmiana za ladą: minuta, kolejka, cztery rzeczy do podania, seria i napiwki |
 | Aukcje magazynów | licytacja w ciemno przeciw NPC | kupujesz 40 manekinów | [dalej] |
 | Wędkarstwo z nabrzeża | rzut, branie, hol, sprzedaż u Marge | duża ryba wciąga gracza do wody | [0.8], łodzie [dalej] |
 | Wykrywacz metalu | idź za sygnałem w parku, kop | złom, skarb albo pęknięta rura | [0.8] |
@@ -62,7 +62,15 @@ Bierzemy zasady, nie postacie, nazwy, mapy ani wygląd.
 | Nocne wyścigi | zakład, trasa, własny wrak | auto rozpada się na trasie | [dalej] |
 | Kasyno | sloty, blackjack | cała kasa ekipy w jednym spinie | jest |
 
+## Co robić teraz
+
+- List od wujka na starcie, potem jedna karta „What now?”: pomysł, powód i odległość. Klawisz U daje inny pomysł, więc ścieżki zostają otwarte. **[0.9]**
+- Pomysły biorą się ze stanu gry: pełna torba, zamówienie w lombardzie, pusta półka w lokalu, prośba sąsiada, zmęczenie. **[0.9]**
+- 24 osobiste prośby od mieszkańców, na przykład konkretny przedmiot, kawa albo wiadomość dla kogoś innego. **[0.9]**
+
 ## Ludzie
+
+- Na wypowiedź można odpowiedzieć miło, żartem albo o pieniądzach. Każdy z 18 temperamentów lubi coś innego. **[0.9]**
 
 - Przechodnie powstają z części: 12 kształtów głów, sylwetka, skóra, fryzura, nakrycie głowy, okulary, zarost, strój, buty, dodatki. Każdy fragment ulicy ma własnych stałych mieszkańców. **[0.8]**
 - Każdy przechodzień ma charakter i swój sposób mówienia: pijak, stoner, biznesmen, paranoik, plotkara, trener, artysta, emeryt, romantyk, hazardzista, ponurak, nowy w mieście. **[0.8]**

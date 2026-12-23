@@ -8,14 +8,19 @@ using static Scenery;
 public partial class Harbor{
     int failures;bool partial;                         // a single part reports every failure before it leaves
     void Must(bool ok,string desc){
-        if(!ok){Debug.LogError("FAIL "+desc);failures++;if(!partial)Application.Quit(3);}
+        if(!ok){Debug.LogError("FAIL "+desc);failures++;}
         else Debug.Log("PASS "+desc);
+    }
+    // Names whatever stands right in front of the player.
+    string InTheWay(Vector3 dir){
+        string s="";foreach(var c in Physics.OverlapCapsule(pos+dir*.45f+Vector3.up*.4f,pos+dir*.45f+Vector3.up*1.5f,.4f,~0,QueryTriggerInteraction.Ignore))if(c!=body)s+=" / "+c.transform.parent?.name+" "+c.name+" "+c.bounds.min.ToString("F1")+c.bounds.max.ToString("F1");
+        return s;
     }
     IEnumerator Shot(string name){
         for(int i=0;i<4;i++)yield return null;
         yield return new WaitForEndOfFrame();
         var tex=ScreenCapture.CaptureScreenshotAsTexture();
-        var dir=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Playtest08"));
+        var dir=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Playtest09"));
         Directory.CreateDirectory(dir);
         File.WriteAllBytes(Path.Combine(dir,name+".png"),tex.EncodeToPNG());
         Destroy(tex);
@@ -81,18 +86,31 @@ public partial class Harbor{
             Request("yardsale",state.yardOffers[0].ticket);
             yield return new WaitForSecondsRealtime(.8f);
             Must(state.yardOffers[0].sold&&state.BagCount==1&&state.wallet==165,"LAN / competing buyers pay once after reconnect");
+            // Work and favours belong to the crew: the guest does both, the host counts.
+            var ray=People.Of("ray");
+            if(master){yield return new WaitForSecondsRealtime(.6f);state.Venture(3).level=1;state.Venture(3).supply=80;state.sold=1;Changed();}
+            while(Time.unscaledTime<deadline&&state.Venture(3).level<1)yield return null;
+            int purse=state.wallet,wage=state.ShiftPay(3,5,9,6);
+            if(!master){
+                Teleport(TownState.Ventures[3].at);yield return new WaitForSecondsRealtime(.6f);Request("shift",3,new Vector3(5,9,6));yield return new WaitForSecondsRealtime(.4f);
+                Request("shift",3,new Vector3(5,9,6));Teleport(WhereIs(ray.id).at+Vector3.forward);yield return new WaitForSecondsRealtime(.6f);Request("favour-yes",ray.id);
+            }
+            while(Time.unscaledTime<deadline&&!state.Agreed(ray))yield return null;
+            Must(state.wallet==purse+wage&&state.Venture(3).best==5,"LAN / the guest's shift is paid once, +"+(state.wallet-purse)+" of "+wage);
+            Must(state.Agreed(ray),"LAN / a favor the guest accepted is everybody's");yield return new WaitForSecondsRealtime(.5f);
             if(master)yield return new WaitForSecondsRealtime(1.35f);
-            Application.Quit();yield break;
+            Application.Quit(failures>0?3:0);yield break;
         }
         calm=true;                                      // checks drive on empty streets, traffic has its own part
         // --only=name runs one self-contained part, so slow parts can run side by side.
         string only=args.FirstOrDefault(a=>a.StartsWith("--only="))?.Substring(7);
         if(only!=null){
-            partial=true;Application.logMessageReceived+=(text,stack,type)=>{if(type==LogType.Exception)Application.Quit(4);};
+            StreetMesh.keep=only=="solid";partial=true;Application.logMessageReceived+=(text,stack,type)=>{if(type==LogType.Exception)Application.Quit(4);};
             StartGame();yield return null;
             switch(only){
                 case "core":yield return CoreChecks();break;
                 case "cars":DriveChecks();CarChecks();TrafficChecks();yield return CarFilms();yield return LiveStreet();break;
+                case "live":yield return LiveStreet();break;
                 case "rules":CoreRules();break;
                 case "walk":yield return WalkChecks();break;
                 case "bump":yield return BumpChecks();break;
@@ -102,6 +120,11 @@ public partial class Harbor{
                 case "pages":yield return CorePages();break;
                 case "hobby":yield return HobbyChecks();break;
                 case "people":yield return PeopleChecks();break;
+                case "streets":yield return StreetChecks();break;
+                case "solid":yield return SolidChecks();break;
+                case "guide":yield return GuideChecks();break;
+                case "favours":yield return FavourChecks();break;
+                case "shift":yield return ShiftChecks();break;
                 default:Must(false,"unknown part "+only);break;
             }
             Debug.Log("DONE PINEBAY");Application.Quit(failures>0?3:0);yield break;
@@ -162,7 +185,7 @@ public partial class Harbor{
             if(i%15==0)yield return null;
             if(pos.z>=Pawn.z+.35f)break;
         }
-        Must(pos.z>12 && pos.y>-.6f,"walk to shop");
+        Must(pos.z>12 && pos.y>-.6f,"walk to shop, "+pos+InTheWay(Vector3.forward));
         pitch=1;Look();Aim();
         Must(action=="pawn","pawn counter");
         notice="";yield return Shot("counter");ScreenPage("pawn");yield return Shot("pawn");
@@ -337,6 +360,6 @@ public partial class Harbor{
         actor.Play(Motion.Dance,1,true);
         var hand=actor.Joint(10).position;actor.Sample(.43f);
         Must(Vector3.Distance(hand,actor.Joint(10).position)>.08f,"dancer hand motion");
-        Debug.Log("DONE PINEBAY");Application.Quit();
+        Debug.Log("DONE PINEBAY");Application.Quit(failures>0?3:0);
     }
 }

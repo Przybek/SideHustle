@@ -36,7 +36,7 @@ public static class MakeTown
         }
         PlayerSettings.companyName="Harbor Arcade";
         PlayerSettings.productName="Side Hustle";
-        PlayerSettings.bundleVersion="0.8.0";
+        PlayerSettings.bundleVersion="0.9.0";
         PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
         PlayerSettings.defaultScreenWidth=1280;
         PlayerSettings.defaultScreenHeight=720;
@@ -71,10 +71,10 @@ public static class MakeTown
     }
 
     [MenuItem("Side Hustle/Build Windows")]
-    public static void Build()=>Build("../SideHustle-0.8-Windows");
+    public static void Build()=>Build("../SideHustle-0.9-Windows");
     // A second copy for automated runs, so a game somebody is playing is never overwritten.
     [MenuItem("Side Hustle/Build test copy")]
-    public static void BuildTest()=>Build("../SideHustle-0.8-Test");
+    public static void BuildTest()=>Build("../SideHustle-0.9-Test");
     static void Build(string folder){
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new System.InvalidOperationException("Exit Play Mode before building.");
         var loaded=UnityEngine.SceneManagement.SceneManager.GetSceneByPath("Assets/Pinebay.unity");

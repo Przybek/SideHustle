@@ -42,10 +42,22 @@ public partial class Scenery {
                 for(int k=0;k<ix.Length;k++)ix[k]=r.ReadUInt16();
                 mesh.SetTriangles(ix,j);
             }
-            mesh.RecalculateBounds();if(discardCPU)mesh.UploadMeshData(true);
+            if(key.Contains("Story"))Porch(key,vertices,mesh);
+            mesh.RecalculateBounds();if(discardCPU)mesh.UploadMeshData(!StreetMesh.keep);
             streetModels.Add(key,(mesh,materials));
         }
         Debug.Log("Pinebay street models loaded: "+count);
+    }
+    // Townhouse fronts come with stoops, columns and railings. Their lowest metres become a real collider.
+    static readonly Dictionary<string,Mesh> porches=new();
+    static void Porch(string key,Vector3[] v,Mesh mesh){
+        if(porches.TryGetValue(key,out var old)&&old)return;
+        float low=float.MaxValue;foreach(var p in v)low=Min(low,p.y);
+        var ix=new List<int>();
+        for(int s=0;s<mesh.subMeshCount;s++){var t=mesh.GetTriangles(s);for(int i=0;i+2<t.Length;i+=3)if(Min(v[t[i]].y,Min(v[t[i+1]].y,v[t[i+2]].y))<low+.78f){ix.Add(t[i]);ix.Add(t[i+1]);ix.Add(t[i+2]);}}
+        var used=new Dictionary<int,int>();var points=new List<Vector3>();
+        for(int i=0;i<ix.Count;i++){if(!used.TryGetValue(ix[i],out int n)){used[ix[i]]=n=points.Count;points.Add(v[ix[i]]);}ix[i]=n;}
+        var porch=new Mesh{name=key+" porch"};porch.SetVertices(points);porch.SetTriangles(ix,0);porches[key]=porch;
     }
     Transform Model(string key,Vector3 p,float yaw,float scale,Transform parent=null,bool centered=true){
         var model=streetModels[key];

@@ -122,6 +122,7 @@ public partial class Harbor {
     void Say(int tone)=>Request("haggle",tone,new Vector3((ownId+1)*1000000+hagOffer,hagKind,hagItem));
     // Yard sellers stand at their own table, so the host checks the walk there before the rules run.
     bool AtTable(int ticket,Vector3 actor,int who){var o=state.YardTicket(ticket);return o!=null&&!Seated(who)&&NearSale(o.Site,actor);}
+    int HaggleCodeOf(int kind)=>kind==0?600+city.StaffIndex(city.pawnClerk):DeskCode(11);
     int HaggleCode()=>hagKind==0?600+city.StaffIndex(city.pawnClerk):hagKind==1?0:DeskCode(11);
     void HaggleHeard(string msg){
         if(page!="haggle")return;

@@ -28,7 +28,7 @@ public partial class Harbor {
             yield return null;
         }
         Time.captureDeltaTime=0;
-        var dir=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Playtest08/film_"+name));Directory.CreateDirectory(dir);
+        var dir=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Playtest09/film_"+name));Directory.CreateDirectory(dir);
         foreach(var old in Directory.GetFiles(dir,"*.png"))File.Delete(old);
         for(int i=0;i<frames.Count;i++){File.WriteAllBytes(Path.Combine(dir,i.ToString("000")+".png"),frames[i].EncodeToPNG());Destroy(frames[i]);}
     }
@@ -134,21 +134,23 @@ public partial class Harbor {
         Must(domino,"bump / a flying body knocks over the bystander");
         city.people.Remove(one.transform);city.people.Remove(two.transform);Destroy(one.gameObject);Destroy(two.gameObject);
         // ----- my own body in third person: run, stop dead, turn -----
-        Teleport(V(140,.11f,0));yaw=90;walkVelocity=Vector3.zero;float inside=9,high=-9;
+        Teleport(V(140,.11f,0));yaw=90;walkVelocity=Vector3.zero;float inside=9,high=-9,thrown=-9;bool halt=false;
         void Arms(){
             if(!self||!self.Simulated)return;
             foreach(int j in new[]{10,14}){
                 var h=self.Joint(j).position;Vector3 a=self.Joint(1).position,b=self.Joint(4).position,ab=b-a;
                 var c=a+ab*Clamp01(Vector3.Dot(h-a,ab)/ab.sqrMagnitude);inside=Min(inside,(h-c).magnitude-self.Girth);
-                high=Max(high,h.y-self.Joint(4).position.y);
+                if(halt)thrown=Max(thrown,h.y-self.Joint(4).position.y);else high=Max(high,h.y-self.Joint(4).position.y);
             }
         }
         void Mine(){var at=self?self.transform.position:pos;var c=at+V(.5f,1.45f,-4.4f);cam.transform.SetPositionAndRotation(c,Quaternion.LookRotation(at+Vector3.up*.95f-c));}
         for(float t=0;t<.5f;t+=Time.deltaTime){Walk(Vector3.zero,Time.deltaTime);CoreTick(Time.deltaTime);yield return null;}
         yield return Film("me_run",1.5f,.05f,420,480,dt=>{Walk(V(7.1f,0,0),dt);CoreTick(dt);Arms();Mine();});
+        halt=true;
         yield return Film("me_stop",1.4f,.05f,420,480,dt=>{Walk(Vector3.zero,dt);CoreTick(dt);Arms();Mine();});
         Must(inside>-.02f,"arms / closest hand is "+(inside*100).ToString("F0")+" cm outside the ribs");
-        Must(high<.12f,"arms / hands stay "+(-high*100).ToString("F0")+" cm below the chest joint");
+        Must(high<.12f,"arms / a runner's hands stay "+(-high*100).ToString("F0")+" cm below the chest joint");
+        Must(thrown<.3f,"arms / a sudden stop throws the hands "+(thrown*100).ToString("F0")+" cm above it");
         yield return Film("me_back",1.4f,.05f,420,480,dt=>{Walk(V(-4.1f,0,0),dt);CoreTick(dt);Mine();});
         Must(self&&Abs(DeltaAngle(self.transform.eulerAngles.y,-90))<25,"me / the body turns to where I walk");
         // ----- a wall -----

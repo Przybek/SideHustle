@@ -1,3 +1,34 @@
+# Pinebay · 0.9 · Gra podpowiada, ludzie odpowiadają, nic nie przenika
+
+23.12.2026 · Unity 6000.3.2f1 · Windows x64 · baza 6c626b2 · zrzuty i filmy klatkowe z prywatnej kopii testowej. Wszystkie próby używały --playtest, bez zapisu do profilu gracza. Budowanie i testy szły w osobnej kopii projektu, bo wtyczka MCP nie wstała po restarcie edytora. **Nikt jeszcze nie grał w tę wersję klawiaturą i myszą i nikt nie słuchał dźwięku.**
+
+| Uwaga właściciela | Co zmierzono | Wynik |
+|---|---|---|
+| Przenikanie przez przedmioty i ściany | solid: ręce, głowa i plecy przy półkach, oponach, ladach i ścianach, przejścia i drzwi nadal otwarte | 63 PASS |
+| Chód i ręce | walk 7 PASS, bump 11 PASS. W biegu dłonie do 12 cm nad stawem barku, przy nagłym stopie rzut do 30 cm. Filmy klatkowe obejrzane | przeszło, bez oceny gracza |
+| Nie wiadomo, co robić | guide: list, karta, znacznik, pierwsza sprzedaż, zmiana pomysłu, przypięcie | 18 PASS |
+| Rozmowy | people 65 PASS, favours 12 PASS: droga do każdej z 24 próśb, radio dla Abe'a na ekranie, reakcje na trzy tony | przeszło |
+| Ludzie w autach | pomiar 30 kierowców: włosy i czapki pod dachem, najciaśniej 2 cm zapasu. Siedem zbliżeń obejrzanych | 0 z 30 przebija dach |
+| Magazyn i dom na sprzedaż | brama zamknięta do zakupu, po zakupie wejście wolne | w solid |
+| Puste ulice | streets: około 930 zaparkowanych aut, 106 witryn, 45 osób przy zajęciach, 66 spacerujących | 6 PASS |
+| Lokale bez minigier | shift: cztery lady, widoczność kolejki, szybka ręka $279, wolna $166, bez obsługi $0, próba z drugiego końca miasta odrzucona | 19 PASS |
+
+| Próba | Wynik |
+|---|---|
+| Pełny przebieg solo na finalnym kodzie | 272 PASS, 0 FAIL. Ten sam wynik na gotowym wydaniu SideHustle-0.9-Windows |
+| Host i gość na jednym komputerze | 14 i 14 PASS. Nowe: zmiana za ladą i prośba przyjęta przez gościa, wypłata policzona raz |
+| Ruch uliczny | cars 89 PASS, w tym w dzień 10,6 jadących aut w promieniu 90 m, najwyżej 2 stojące, 0 nakładających się. Osobno 9 próbek po 44 s w dzień: 8 bez stojących aut, 1 z kolejką 3 aut (limit 2), 0 nakładających się aut |
+| Pozostałe części | core 74, rules 25, solid 63, people 65, shift 19, guide 18, hobby 16, body 14, favours 12, bump 11, heavy 8, law 8, walk 7, streets 6, pages 3: wszystkie PASS. Core najpierw miał 1 FAIL w samej próbie wykrywacza (drugi skarb leżał bliżej), po poprawce próby przeszedł |
+| Płynność | 1920×1080 w alei: 87–90 kl./s, p50 11,1 ms, p95 11,3–13,8 ms, gdy obok działały dwie inne kopie gry |
+
+Znalezione i naprawione podczas końcowych prób: zaparkowane auto stało przed lombardem i w wyjeździe z placu startowego, cztery krzaki i kamienie leżały na leśnej drodze, duża ryba zahaczała o barierkę albo traciła prędkość na zderzeniu i nie przewracała wędkarza, wysokie fryzury przebijały dach sedana, liczby na polskim Windowsie miały przecinek zamiast kropki, auto z podporządkowanej mogło czekać bez końca.
+
+Od tej wersji --playtest jest bezgłośny, bo testy przeszkadzały właścicielowi przy tym samym komputerze.
+
+Niewykonane: odsłuch i AudioChecks(), głos i krótkofalówka na dwóch komputerach, gra na żywo klawiaturą i myszą, balans wielu godzin, test z ludźmi.
+
+---
+
 # Pinebay · 0.8 · Pełna gra: praca, sen, ludzie, auta
 
 22.12.2026 · Unity 6000.3.2f1 · Windows x64 · baza 0cf7935 · dowody w `../Playtest08/`. Wszystkie próby używały --playtest, bez zapisu do profilu gracza. Nikt jeszcze nie grał w tę wersję klawiaturą i myszą, nikt nie słuchał dźwięku, a co-op sprawdzono tylko na jednym komputerze.

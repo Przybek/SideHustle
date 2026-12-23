@@ -92,7 +92,7 @@ public partial class Harbor {
 
         if(chatMode==1){if(TalkChoices("Back to the shelves")){chatMode=0;Speak(Next("pitch"));}return;}
         if(k==11&&Choice("Repair parts, crate of 2",Cash(state.ShelfPrice(15)))){soldKey="parts";Request("stock",15);}
-        if(Choice("Talk to "+who.name)){chatMode=1;Speak(Next("talk"));}
+        if(Choice("Talk to "+who.name,FavourTag())){chatMode=1;if(FavourTag()=="")Speak(Next("talk"));reacting=FavourTag()=="";}
         if(k==11&&Choice("Show me where the yard is")){Track("Wreck yard",WreckBays[1]);return;}
         if(Choice("Leave"))Farewell();
     }

@@ -56,7 +56,7 @@ public partial class Harbor {
         soldKey = "";
         if (Choice(first[k], firstCost[k], !owned, KeyCode.E)) Request("shop", 0);
         if (second[k] != "" && Choice(second[k], secondCost[k])) Request("shop", 1);
-        if (Choice("Talk to " + who.name)){ chatMode = 1; Speak(Next("talk")); }
+        if(Choice("Talk to "+who.name,FavourTag())){chatMode=1;if(FavourTag()=="")Speak(Next("talk"));reacting=FavourTag()=="";}
         if (Choice("Leave")) Farewell();
     }
 
@@ -138,6 +138,10 @@ public partial class Harbor {
         if (!search) for (int i = 0; i < Filters.Length; i++) if (Chip(ref fx, cy + 98, Filters[i], stashFilter == i, 16)){ stashFilter = i; pick = 0; }
         else if (search) Chip(ref fx, cy + 98, top.Count + (top.Count == 1 ? " thing" : " things") + " inside", true, 16, cSun, false, false);
 
+        if (pawn){
+            string tag = FavourTagOf(People.Of("abe"));
+            if (ToonBtn(lx + 478, cy + 94, 172, 38, tag == "" ? "Talk to Abe" : tag == "ready" ? "Abe's favor" : "Abe needs you", tag == "" ? cCream : cSun, 16, KeyCode.T, "T")){ TalkTo(HaggleCodeOf(0)); return; }
+        }
         bool primary = false;
         float gy = cy + 154, s = 88, gap = 20;
         for (int i = 0; i < topSlots; i++){

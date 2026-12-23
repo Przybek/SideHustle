@@ -120,7 +120,8 @@ public partial class Harbor {
         PlayerPrefs.SetFloat(Pref+"radio",radioLevel);PlayerPrefs.SetFloat(Pref+"voice",voiceLevel);
         PlayerPrefs.SetInt(Pref+"openmic",openMic?1:0);PlayerPrefs.Save();
     }
-    void ToggleSound(){mute=!mute;AudioListener.volume=mute?0:master;Toast(mute?"Audio off":"Audio on");}
+    float Loudness=>testing||mute?0:master;                  // playtests are always silent
+    void ToggleSound(){mute=!mute;AudioListener.volume=Loudness;Toast(mute?"Audio off":"Audio on");}
 
     // ---------- playing by name ----------
     static string Proper(string clip)=>clip=="hitch"?"tow":clip=="tick"?"tab":clip;

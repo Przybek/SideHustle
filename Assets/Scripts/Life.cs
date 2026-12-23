@@ -11,7 +11,7 @@ using Random=UnityEngine.Random;
     public int id,kind,a=-1,b=-1,job,hp=100;public float grade;        // a and b are the players holding it, job 1 belongs to a moving contract
     public Vector3 pos,tilt;public float facing;public bool cargo;
 }
-[Serializable] public class Venture{public int level;public float supply,till;}
+[Serializable] public class Venture{public int level,best;public float supply,till,rest;}
 public partial class TownState {
     public const float HourLength=60;               // real seconds in one game hour, a day lasts 24 minutes
     // ---------- sleep ----------
@@ -169,7 +169,7 @@ public partial class TownState {
     public static readonly string[] Stages={"Broke","First business","Company","Comfortable"};
     public static readonly (int stage,string text,Func<TownState,bool> done)[] Goals={
         (0,"Sell your first find",s=>s.sold>0),(0,"Buy a field bag at Bayview Market",s=>s.satchel),(0,"Harvest and sell one bag",s=>s.streetSales>0||s.orders.Count>0&&s.sold>3),
-        (0,"Finish a moving job",s=>s.moves>0),(0,"Sleep a full night",s=>s.nights>0),(0,"Have $1,000 in hand",s=>s.wallet>=1000),
+        (0,"Finish a moving job",s=>s.moves>0),(0,"Sleep a full night",s=>s.nights>0),(0,"Have $1,000 in hand",s=>s.wallet>=1000||s.earnings>=2500||s.owned),
         (1,"Buy the lot on Summit Lane",s=>s.owned),(1,"Restore and sell a project car",s=>s.flips>0),(1,"Open your first business",s=>s.ventures.Exists(v=>v.level>0)),
         (1,"Reach 24 street reputation",s=>s.rep>=24),(1,"Earn $10,000 in total",s=>s.earnings>=10000),
         (2,"Buy the Dock Road warehouse",s=>s.Owns(1)),(2,"Buy the Millbrook bungalow",s=>s.Owns(0)),(2,"Run three businesses",s=>s.ventures.Count(v=>v.level>0)>=3),
@@ -247,6 +247,7 @@ public partial class TownState {
                 if(cash<=0)return Venture(id).supply<=0?"Empty till. It ran out of "+Ventures[id].supply:"The till is empty";
                 Venture(id).till-=cash;Earn(cash,Ventures[id].name);return "Sold   /   +"+Cash(cash)+" from the till";
             }
+            case "shift":return ShiftAct(id,a,at);
             case "pallet":
                 if(!Near(a,Desks[6],4))return "Dockside Freight sells pallets";
                 if(!Pay(120,"Supply pallet"))return "Need $120";

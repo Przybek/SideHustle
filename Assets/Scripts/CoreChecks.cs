@@ -49,6 +49,8 @@ public partial class Harbor {
     }
     IEnumerator CoreChecks(){CoreRules();yield return CoreBody();yield return CoreHeavy();yield return CoreLaw();yield return CorePages();yield return HobbyChecks();Debug.Log("DONE CORE");}
     void CoreStage(){
+        // Somebody still lying under a couch from the last check would wake up over there, not here.
+        if(selfDown){self.Rise();selfDown=false;self.gameObject.SetActive(third);}
         state.hour=11;LightWorld();notice="";markerName="";ScreenPage("");
         for(int i=0;i<8;i++)shiftAt=Time.time+999;                    // officers only when a check asks for them
         beastAt=Time.time+999;
@@ -110,7 +112,7 @@ public partial class Harbor {
         CoreStage();
         Teleport(V(70,.11f,9.4f));yaw=270;state.heat=30;state.bags[0]=2;state.wallet=600;
         var o=officers[0];o.at=o.wasAt=V(58,.11f,9.4f);o.yaw=90;o.goal=pos;o.mood=0;o.suspect=-1;o.bored=0;o.until=Time.time+70;o.actor=city.Officer(o.at,90,0);
-        yield return Until(()=>page=="halt",14,()=>shiftAt=Time.time+99);Must(page=="halt","police / officer walks up and asks");
+        yield return Until(()=>page=="halt",14,()=>shiftAt=Time.time+99);Must(page=="halt","police / officer walks up and asks"+(page=="halt"?"":", mood "+o.mood+" at "+o.at+" stuck "+o.stuck.ToString("F1")+" lost "+o.lost.ToString("F1")+" sees "+Sees(o,pos,17)+" down "+selfDown+" page ["+page+"] heat "+state.heat+" me "+pos+(Physics.Linecast(o.at+Vector3.up*1.65f,pos+Vector3.up*1.2f,out var wall,Solid,QueryTriggerInteraction.Ignore)?" behind "+wall.transform.name+" "+wall.point:"")));
         notice="";yield return new WaitForSecondsRealtime(1.2f);yield return Shot("core_halt");
         ScreenPage("");Request("cop",0);Must(state.BagTotal==0&&state.heat<30&&state.wallet<600,"police / search takes the bags for a smaller fine");
         o.mood=0;o.bored=0;state.heat=80;state.wallet=1000;

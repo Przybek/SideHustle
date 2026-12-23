@@ -173,8 +173,23 @@ public partial class Scenery {
         m.Block(2.2f,.55f,Z+8.4f,.1f,1.1f,.1f,"6d5a44",16);m.Block(2.2f,1.18f,Z+8.4f,.24f,.24f,.46f,"5b6f7d",0,true);
         m.Place(X+.7f,0,1.2f,-90);WheelieBin("3d5a45");m.Reset();m.Place(X+.75f,0,.3f,-86);WheelieBin("4b4f52");m.Reset();
         m.Finish();
+        var shut=gates[0]=Group("Bungalow door",at+Vector3.up*y);m.Begin(shut,townMat);
+        m.Block(-.4f,F+1.14f,Z,1.98f,2.28f,.09f,"6d4a38",16,true);m.Block(-.4f,F+1.14f,Z+.05f,.03f,2.2f,.02f,"4a3226");
+        for(int s=-1;s<=1;s+=2){m.Block(-.4f+s*.5f,F+1.62f,Z+.055f,.6f,.8f,.02f,"7f5a45",16);m.Block(-.4f+s*.12f,F+1.02f,Z+.08f,.05f,.16f,.06f,gold);}
+        // The board stands in the front yard, where a passer-by reads it.
+        for(int s=-1;s<=1;s+=2)m.Block(-3.1f+s*.7f,.7f,Z+3.4f,.08f,1.5f,.08f,ivory,0,true);
+        ForSale(-3.1f,1.2f,Z+3.42f);
+        m.Finish();SaleWords(shut,-3.1f,1.2f,Z+3.47f,0);
         for(int i=0;i<7;i++){float x=at.x-5+i*1.7f;if(Abs(x-at.x+.4f)<1.8f)continue;Bush(x,at.z+Z+.75f,.5f+.2f*Rnd(x,i),at.y+y-.05f);}
         Letters(t,"12",1.35f,F+1.75f,Z+.14f,.2f,"2b2b2e");
+    }
+
+    // What stands in the way of a building nobody bought yet. Index as in TownState.Deeds.
+    public readonly Transform[] gates=new Transform[2];
+    void ForSale(float x,float y,float z){m.Block(x,y,z,1.62f,.98f,.05f,"b23a2e",0,true);m.Block(x,y,z+.026f,1.5f,.86f,.01f,ivory);m.Block(x,y+.27f,z+.032f,1.5f,.32f,.01f,"b23a2e");}
+    void SaleWords(Transform t,float x,float y,float z,int deed){
+        Letters(t,"FOR SALE",x,y+.27f,z,.24f,ivory);
+        Letters(t,Goods.Cash(Deeds[deed].price),x,y-.05f,z,.26f,"2b2b2e");Letters(t,"KEYS HAND OVER AT THE DOOR",x,y-.31f,z,.075f,"5a554c");
     }
 
     // 15 by 11 m inside, 4.4 m clear height, roller door wide enough for the pickup.
@@ -221,6 +236,14 @@ public partial class Scenery {
         lampSpots.Add(t.TransformPoint(V(dx,4,Z+1.6f)));m.Block(dx,4.02f,Z+.26f,.5f,.16f,.3f,"4b5157");
         m.Finish();
         Letters(t,"DOCK ROAD STORAGE",dx,4.22f,Z+.17f,.36f,"dcd6c6");
+        // Shut tight until somebody pays for it.
+        var shut=gates[1]=Group("Warehouse doors",at+Vector3.up*.11f);m.Begin(shut,townMat);
+        m.Block(dx,1.76f,Z-.05f,4.64f,3.52f,.1f,"6a736f",15,true);
+        for(int i=0;i<11;i++)m.Block(dx,.18f+i*.32f,Z+.02f,4.62f,.045f,.06f,"535c58");
+        m.Block(dx,.09f,Z+.04f,4.64f,.16f,.1f,"3f4643");m.Block(dx,.36f,Z+.09f,.34f,.1f,.07f,"26282b");
+        m.Block(X-2.2f,1.1f,Z-.02f,1.32f,2.2f,.09f,"5b6f7d",0,true);m.Block(X-2.64f,1.06f,Z+.06f,.06f,.2f,.09f,galv);
+        ForSale(dx,1.86f,Z+.08f);
+        m.Finish();SaleWords(shut,dx,1.86f,Z+.13f,1);
     }
 
     // One unit of the brick warehouse, let to whoever fills the vending machines.
@@ -297,7 +320,7 @@ public partial class Scenery {
         for(int s=-1;s<=1;s+=2){m.Place(s*.85f,.32f,.66f,0,90);m.Ring(Vector3.zero,.09f,.32f,.32f,rubber,12);m.Ring(V(0,.09f,0),.01f,.2f,.02f,galv,10);m.Reset();for(int k=-1;k<=1;k+=2)m.Rod(V(s*1.2f,1.25f,k*.5f),V(s*1.2f,2.35f,k*.5f),.025f,galv);}
         for(int i=0;i<6;i++)m.Block(-1.25f+i*.5f,2.4f,0,.5f,.05f,1.9f,i%2==0?"d9cfb8":"a8453a");for(int i=0;i<6;i++)m.Block(-1.25f+i*.5f,2.28f,.95f,.5f,.2f,.03f,i%2==0?"d9cfb8":"a8453a");
         m.Block(-.6f,1.31f,-.1f,.9f,.1f,.7f,"4b4a48");for(int i=0;i<5;i++)m.Rod(V(-.9f+i*.15f,1.4f,-.32f),V(-.9f+i*.15f,1.4f,.1f),.035f,"9a5536");
-        m.Block(.55f,1.36f,-.15f,.7f,.22f,.5f,"c9a266");Can(1,1.26f,.35f,.045f,.2f,"a8392f");Can(1.12f,1.26f,.33f,.045f,.2f,"c79a35");
+        m.Block(.55f,1.28f,-.15f,.74f,.05f,.54f,"6b5a45");for(int i=0;i<12;i++)m.Block(.3f+i%4*.17f,1.35f+(i%3==0?.012f:0),-.32f+i/4*.17f,.14f,.1f,.145f,i%5==0?"b98447":"d3a25e");Can(1,1.26f,.35f,.045f,.2f,"a8392f");Can(1.12f,1.26f,.33f,.045f,.2f,"c79a35");
         Can(1.75f,0,-.1f,.24f,.72f,"5d6b4a","3f4a34");m.Solid(V(1.75f,.36f,-.1f),V(.48f,.72f,.48f));
         m.Block(-1.9f,.45f,.5f,.5f,.86f,.05f,"26282b");lampSpots.Add(t.TransformPoint(V(0,2.2f,.9f)));
         m.Finish();Letters(t,"PIER FOOD CART",0,.8f,.63f,.2f,"5a2a22");Letters(t,"SAUSAGES  $4",-1.9f,.6f,.535f,.07f,ivory);

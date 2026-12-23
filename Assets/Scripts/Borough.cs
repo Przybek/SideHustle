@@ -23,7 +23,7 @@ public static class Borough {
 }
 
 // One mesh per city block, plus simple colliders only on solid objects.
-sealed class StreetMesh {
+sealed partial class StreetMesh {
     readonly List<Vector3> v=new List<Vector3>(), n=new List<Vector3>();
     readonly List<Vector2> uv=new List<Vector2>();
     readonly List<Color32> c=new List<Color32>();
@@ -42,7 +42,7 @@ sealed class StreetMesh {
         if(v.Count==0)return;
         var mesh=new Mesh{name=t.name};
         if(v.Count>65534)mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
-        mesh.SetVertices(v);mesh.SetNormals(n);mesh.SetUVs(0,uv);mesh.SetColors(c);mesh.SetTriangles(ix,0);mesh.UploadMeshData(true);
+        mesh.SetVertices(v);mesh.SetNormals(n);mesh.SetUVs(0,uv);mesh.SetColors(c);mesh.SetTriangles(ix,0);mesh.UploadMeshData(!keep);
         t.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
         t.gameObject.AddComponent<MeshRenderer>().sharedMaterial=mat;
         v.Clear();n.Clear();uv.Clear();c.Clear();ix.Clear();
@@ -83,7 +83,7 @@ sealed class StreetMesh {
         Quad(p+a,b,f,col,k);Quad(p-a,f,b,col,k);
         Quad(p+b,f,a,col,k);Quad(p-b,a,f,col,k);
         Quad(p+f,a,b,col,k);Quad(p-f,b,a,col,k);
-        if(hit)Solid(p,V(w,h,d));
+        if(hit)Solid(p,V(w,h,d));else Note(p,V(w,h,d),Quaternion.identity);
     }
     public void Rod(Vector3 start,Vector3 end,float r,string col){
         var m=(start+end)*.5f;var b=(end-start)*.5f;
@@ -91,9 +91,10 @@ sealed class StreetMesh {
         var w=Vector3.Cross(b,u).normalized*r;
         Quad(m+u,w,b,col);Quad(m-u,b,w,col);Quad(m+w,b,u,col);Quad(m-w,u,b,col);
         Quad(m+b,u,w,col);Quad(m-b,w,u,col);
+        if(b.sqrMagnitude>1e-6f)Note(m,V(r*2,r*2,b.magnitude*2),Quaternion.LookRotation(b,u));
     }
     public void Wheel(float x,float y,float z,float r,int side){
-        Vector3 p=V(x,y,z),forward=Vector3.forward*side;
+        Vector3 p=V(x,y,z),forward=Vector3.forward*side;Note(p-forward*.12f,V(r*1.7f,r*1.9f,.24f),Quaternion.identity);
         Vector3 prev=Vector3.right;
         for(int i=1;i<=14;i++){
             float a=PI*i*side/7f;
@@ -108,6 +109,7 @@ sealed class StreetMesh {
         }
     }
     public void Ring(Vector3 start,float height,float r,float end,string col,int sides=8){
+        float fat=Max(r,end)*1.76f;Note(start+Vector3.up*height*.5f,V(fat,height,fat),Quaternion.identity);
         Vector3 top=start+Vector3.up*height;
         Vector3 a=Vector3.right;
         for(int j=1;j<=sides;j++){
@@ -300,7 +302,7 @@ public partial class Scenery {
         m.Finish();
         Random.state=saved;
         void Discard(System.Action build){
-            int kids=root.childCount,lit=lamps.Count;
+            int kids=root.childCount,lit=lamps.Count,shown=fronts.Count;
             m.Begin(Group("Scratch",Vector3.zero),townMat);
             build();
             m.Finish();
@@ -308,6 +310,7 @@ public partial class Scenery {
                 var g=root.GetChild(i).gameObject;g.SetActive(false);
                 if(Application.isPlaying)Object.Destroy(g);else Object.DestroyImmediate(g);
             }
+            fronts.RemoveRange(shown,fronts.Count-shown);
             if(lamps.Count>lit)lamps.RemoveRange(lit,lamps.Count-lit);
         }
         void Keep(){m.Begin(Group("Block "+x+" / "+z+" north",Vector3.zero),townMat);}
@@ -367,6 +370,7 @@ public partial class Scenery {
         int door=Random.Range(0,bays);
         bool cafe=baseY<1&&Random.value<.26f;
         float landing=baseY+(cafe?0:.65f);
+        if(baseY<1&&depth==13)fronts.Add(new Front{x=x,f=f,w=w,s=s,bays=bays,door=door,floors=floors,cafe=cafe});
         for(int i=0;i<floors;i++){
             float y=baseY+1.79f+3.37f*i;
             for(int j=0;j<bays;j++){

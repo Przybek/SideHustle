@@ -31,7 +31,9 @@ Shader "Pinebay/Sky" {
    float cover=smoothstep(.56-.42*_Wet,.78-.3*_Wet,cloud)*smoothstep(.01,.2,d.y);
    float3 body=lerp(_Zenith.rgb,_Haze.rgb*1.12,.72+.4*(cloud-.5));
    col=lerp(col,lerp(body,_Haze.rgb*(.55+.75*cloud),_Wet),cover*(.62+.3*_Wet));
-   float stars=step(.998,frac(sin(dot(floor(d.xy*270+d.z*65),float2(88.15,65.11)))*49854.5));
+   // One round star per lucky cell on a shell, so they never smear into dashes near the horizon.
+   float3 k=d*80,c=floor(k)+.5;float n=frac(sin(dot(c,float3(12.99,78.23,37.72)))*43758.5);
+   float stars=step(.984,n)*step(abs(length(c)-80),.38)*smoothstep(.2,.05,length(k-c*80/length(c)))*(.5+2*frac(n*917));
    col+=stars*.4*pow(h,.64)*(1-_Sun)*(1-cover)*(1-_Wet);
    return float4(col,1);
   }

@@ -176,18 +176,20 @@ public partial class Harbor {
             if(IsFish(h.kind))WagFish(l.t,Alive(l)?17:0);
             if(!l.free)continue;
             if(FlopFish(h,l,dt))break;
-            var v=l.body.linearVelocity;float jolt=(v-l.last).magnitude;l.last=v;
+            var v=l.body.linearVelocity;float jolt=(v-l.last).magnitude;
+            // Whoever was hit has already stopped the thing, so the speed from just before counts.
+            var fast=l.last.sqrMagnitude>v.sqrMagnitude?l.last:v;l.last=v;
             if(jolt>2.6f&&jolt<60){
                 int loss=h.kind==2||h.kind==LostCrate?0:RoundToInt((jolt-2.2f)*(h.kind==0||h.kind==3?4.2f:3));
                 h.hp=Max(5,h.hp-loss);
                 Share(new Packet{op="sound",text=h.kind==2||h.kind==4||h.kind==Cart?"put_metal":IsFish(h.kind)?"slap":"thud",point=l.t.position,angle=Clamp01(jolt/7)});
                 Fx.Chips(l.t.position+Vector3.up*.3f,Vector3.up,h.kind>=Rabbit&&h.kind<=Bear?"8a6f55":IsFish(h.kind)?"bcd3d6":h.kind==Cart?"9aa3ab":"b39a78",Min(12,loss));
             }
-            if(v.magnitude>3.1f&&Time.time>l.knockAt)foreach(var b in Bodies(l.t.position,2.6f).Append((ownId,pos+Vector3.up)).ToArray()){
-                if(b.Item1>=900&&b.Item1<1000||(b.Item2-l.box.bounds.center).magnitude>Heavies[h.kind].size.magnitude*.42f+.3f)continue;
+            if(fast.magnitude>3.1f&&Time.time>l.knockAt)foreach(var b in Bodies(l.t.position,2.6f).Append((ownId,pos+Vector3.up)).ToArray()){
+                if(b.Item1>=900&&b.Item1<1000||(b.Item2-l.box.bounds.center).magnitude>Heavies[h.kind].size.magnitude*.42f+.42f)continue;
                 l.knockAt=Time.time+.7f;
-                if(Heavies[h.kind].kg<10)Share(new Packet{op="slap",rot=b.Item1<4?b.Item1:-9,point=v.normalized});
-                else Strike(b.Item1,v*.75f+Vector3.up*2.4f,3.2f,1);
+                if(Heavies[h.kind].kg<10)Share(new Packet{op="slap",rot=b.Item1<4?b.Item1:-9,point=fast.normalized});
+                else Strike(b.Item1,fast*.75f+Vector3.up*2.4f,3.2f,1);
             }
             if(l.t.position.y<Region.Ground(l.t.position.x,l.t.position.z)-3){l.t.position=Region.OnLand(l.t.position)+Vector3.up*.5f;l.body.linearVelocity=Vector3.zero;}
             l.calm=v.sqrMagnitude<.05f&&l.body.angularVelocity.sqrMagnitude<.08f?l.calm+dt:0;

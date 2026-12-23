@@ -298,8 +298,21 @@ public partial class Harbor {
         state.landed++;
         var h=state.SpawnHeavy(b.kind,at,Random.Range(0,360));h.grade=IsFish(b.kind)?Random.Range(.7f,1.6f):1;
         bool big=Heavies[b.kind].two;var aside=Vector3.Cross(Vector3.up,actor-at).normalized*(big?0:1.3f);
-        var to=actor+aside+(actor-at).normalized*(big?.5f:1.4f)+Vector3.up*(big?.7f:.1f);const float t=.95f;
-        var from=new Vector3(at.x,Max(at.y+.6f,Tide+.6f),at.z);var v=(to-from)/t;v.y=(to.y-from.y)/t+9.81f*t*.5f;
+        var to=actor+aside+(actor-at).normalized*(big?.5f:1.4f)+Vector3.up*(big?.7f:.1f);
+        var from=new Vector3(at.x,Max(at.y+.6f,Tide+.6f),at.z);
+        // The lowest arc that clears the railing, crates and whatever else stands on the quay.
+        float t=.95f;Vector3 Aim(float s){var u=(to-from)/s;u.y=(to.y-from.y)/s+9.81f*s*.5f;return u;}
+        bool Open(float s){
+            var u=Aim(s);var a=from;
+            for(int i=1;i<=9;i++){
+                float k=s*i/10;var b=from+u*k+Vector3.down*(4.905f*k*k);
+                if(Physics.SphereCast(a,.34f,(b-a).normalized,out var hit,(b-a).magnitude,Solid,QueryTriggerInteraction.Ignore)&&hit.collider!=body)return false;
+                a=b;
+            }
+            return true;
+        }
+        while(t<1.8f&&!Open(t))t+=.12f;
+        var v=Aim(t);
         Free(h,from,Quaternion.LookRotation(v),v,Random.insideUnitSphere*3);
         return (big?"Duck!   /   ":"")+Heavies[b.kind].name+(IsFish(b.kind)?", "+(Heavies[b.kind].kg*h.grade).ToString("0.0")+" kg   /   Grab it before it flops back in":"");
     }

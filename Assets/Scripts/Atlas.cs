@@ -151,7 +151,10 @@ public partial class Harbor {
     void Mini(){
         Slab(24,580,240,204,cCream,18,3.5f,6);
         Round(32,588,224,136,cLine,10);
+        bool lend=markerName==""&&idea!=null&&idea.place;var kept=marker;
+        if(lend){marker=idea.at;markerName=idea.name;}
         Atlas(new Rect(35,591,218,130),pos,Driving?.88f:1.55f,true);
+        if(lend){marker=kept;markerName="";}
         Dot(238,608,22,cCream,2.5f);D(227,597,22,22,"N",12,cLine,1);
         KeyTag(36,738,"M",34,cSun);
         D(80,730,180,28,Borough.Area(pos),18);

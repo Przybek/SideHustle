@@ -47,7 +47,7 @@ public partial class Scenery {
         const string chrome="b6bec2",rubber="1a1b27",seal="2c3849",cream="fff1c8";
         var t=Group("Breakwater pickup",pos,yaw);
         var hull=t.gameObject.AddComponent<BoxCollider>();hull.center=V(0,.84f,0);hull.size=V(2.26f,1.22f,4.76f);
-        var cab=t.gameObject.AddComponent<BoxCollider>();cab.center=V(0,1.775f,-.41f);cab.size=V(1.95f,.75f,1.71f);
+        var cab=t.gameObject.AddComponent<BoxCollider>();cab.center=V(0,1.86f,-.41f);cab.size=V(1.95f,.92f,1.71f);
         Box(t,0,.45f,0,1.84f,.38f,4.34f,rubber);
         PanelShell(t,color,.48f,1.01f,-2.31f,2.29f,1.01f,-2.32f,2.29f,1.078f,.105f,true);
         PanelShell(t,color,1.01f,1.22f,-2.32f,.48f,1.078f,-2.26f,.48f,1.025f,.14f,true);

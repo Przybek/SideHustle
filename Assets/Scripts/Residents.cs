@@ -15,13 +15,15 @@ public partial class Scenery{
     readonly string[] jackets={"c54132","146a59","356783","e9882d","ad3270","ec9f3c","258580","354061","8b4356","3b577a","72804c","993d31"};
     public readonly Resident[] neighbors=new Resident[6];
     readonly List<(Resident actor,Motion job,float yaw)> workers=new();
+    // The first 36 walk the streets that run east and west, the rest the ones that run north and south.
+    const int Avenues=36,Strollers=66;
     readonly List<Resident> walkers=new();
-    readonly float[] waitTill=new float[36],lostTime=new float[36];
-    readonly Vector3[] bypass=new Vector3[36];
+    readonly float[] waitTill=new float[Strollers],lostTime=new float[Strollers];
+    readonly Vector3[] bypass=new Vector3[Strollers];
     int serial;
     float lastClock=-1;
-    readonly float[] scareTill=new float[36];
-    readonly bool[] fell=new bool[36];
+    readonly float[] scareTill=new float[Strollers];
+    readonly bool[] fell=new bool[Strollers];
     public int Workers=>workers.Count;
     public Resident Worker(int i)=>i>=0&&i<workers.Count?workers[i].actor:null;
     // Walkers near a bang hurry along for a few seconds.
@@ -119,7 +121,7 @@ public partial class Scenery{
         var camp=TownState.Poacher+V(-.35f,0,1.7f);camp.y=Region.Ground(camp.x,camp.z);
         silas=Post(camp,180,2,Motion.Fold);silas.Wear(People.Of("silas").look);
         marge=Post(TownState.FishStall+V(-.95f,0,.2f),90,3,Motion.Fold,"3f6f7a");marge.Wear(People.Of("marge").look);
-        for(int i=0;i<36;i++){
+        for(int i=0;i<Strollers;i++){
             var actor=Cast(Vector3.zero,0,Look.Street(i));
             if(i%6==0)Parcel(actor);
             else if(i%4==1)Handset(actor);
@@ -164,14 +166,16 @@ public partial class Scenery{
         int Nearest(int cell,int slot)=>cell+((slot-cell+16)%3)-1;
         for(int i=0;i<walkers.Count;i++){
             var a=walkers[i];var ped=a.transform;
+            bool cross=i>=Avenues;                              // walks along z
             int x=80*Nearest(bx,i%3)+40,z=64*Nearest(bz,i/3%3);
+            if(cross){x=80*Nearest(RoundToInt(viewer.x/80),i%3);z=64*Nearest(FloorToInt(viewer.z/64),i/3%3)+32;}
             int side=(i/9)%2==0?1:-1;
             if(north)z+=32;
             // The final Eastfield block is 96 metres deep.
             if(east&&z==384)z=416;
             bool fast=i%7==3,carrying=a.parcel!=null;
             float speed=(fast?2.75f:carrying?.94f:1.13f+(i%5)*.084f)*ped.localScale.x;
-            float path=54/speed,pause=carrying?0:fast?1.2f:5.7f;
+            float span=cross?41:54,path=span/speed,pause=carrying?0:fast?1.2f:5.7f;
             float cycle=path+pause;
             bool active=ped.gameObject.activeSelf;
             if(active&&a.Down){fell[i]=true;lostTime[i]+=flow;a.pushed=Vector3.zero;continue;}
@@ -184,15 +188,16 @@ public partial class Scenery{
             int dir=clock<cycle?1:-1;
             float u=Repeat(clock,cycle);
             bool rest=u>=path;
-            float px=x+dir*(Min(path,u)*speed-27);
+            float px=(cross?z:x)+dir*(Min(path,u)*speed-span*.5f);
             float lane=side*(east||north?(i<18?8.69f:9.57f):(i<18?8.72f:9.66f));
             // Give service doors and the stand room without moving anyone into traffic.
             float bend=0;
             if(!east&&z==0&&side<0)bend-=1.1f*(1-SmoothStep(0,1,InverseLerp(2,5,Abs(px-13))));
             if(!east&&z==0&&side<0)bend-=.6f*(1-SmoothStep(0,1,InverseLerp(4,7,Abs(px-60))));
             if(z==0&&side>0&&x==-200)bend-=.68f*(1-SmoothStep(0,1,InverseLerp(1,4,Abs(px+192))));
-            var p=V(px,.115f,z+lane+bend);
-            bool sidewalk=east?x>=600&&x<=840&&p.z>=-249&&p.z<=409&&z<=416:
+            var p=cross?V(x+side*(i%2==0?8.1f:9.1f),.115f,px):V(px,.115f,z+lane+bend);
+            var across=cross?Vector3.right:Vector3.forward;float Off(Vector3 q)=>cross?q.x:q.z;
+            bool sidewalk=cross?!east&&!north&&x>=-320&&x<=200&&z>=-160&&z<=288:east?x>=600&&x<=840&&p.z>=-249&&p.z<=409&&z<=416:
                 north?x>=-280&&x<=360&&p.z>352&&p.z<544:
                 x>=-360&&x<=240&&z>=-192&&Abs(p.z)<321;
             bool show=sidewalk&&(p-viewer).sqrMagnitude<110*110;
@@ -200,11 +205,11 @@ public partial class Scenery{
             if(!show)continue;
             bool snap=!active||(ped.position-p).sqrMagnitude>36;
             float truck=Vector3.Distance(p,pickup.position);
-            float shift=truck<4.6f?SmoothStep(0,3.4f,InverseLerp(4.6f,2.4f,truck))*Mathf.Sign(p.z-pickup.position.z):0;
+            float shift=truck<4.6f?SmoothStep(0,3.4f,InverseLerp(4.6f,2.4f,truck))*Mathf.Sign(Off(p)-Off(pickup.position)):0;
             float range=Vector3.Distance(p,viewer);
-            if(range<1.6f&&chatting!=i)shift+=SmoothStep(0,.72f,InverseLerp(1.6f,.37f,range))*Mathf.Sign(p.z-viewer.z);
+            if(range<1.6f&&chatting!=i)shift+=SmoothStep(0,.72f,InverseLerp(1.6f,.37f,range))*Mathf.Sign(Off(p)-Off(viewer));
             if(east||north)shift=side*Clamp(shift*side,8.35f-Abs(lane),2.02f+8-Abs(lane));
-            var avoid=Vector3.forward*shift;
+            var avoid=across*shift;
             if(fell[i]){fell[i]=false;bypass[i]=ped.position-p;bypass[i].y=0;snap=false;}
             var hit=a.TakePush();
             if(!snap&&hit.sqrMagnitude>1e-6f)bypass[i]+=Free(ped.position,hit);
@@ -216,7 +221,7 @@ public partial class Scenery{
             Motion walk=carrying?Motion.Carry:fast?Motion.Jog:i%3==2?Motion.Formal:Motion.Walk;
             Motion stop=a.phone?Motion.Phone:i%2==1?Motion.Idle:Motion.Fold;
             var goal=greet?Motion.Talk:waits?Motion.Idle:scared?Motion.Run:rest?stop:walk;
-            float angle=greet?Atan2(viewer.x-p.x,viewer.z-p.z)*Rad2Deg:waits?ped.eulerAngles.y:rest?(side>0?180:0):dir*90;
+            float angle=greet?Atan2(viewer.x-p.x,viewer.z-p.z)*Rad2Deg:waits?ped.eulerAngles.y:rest?(cross?(side>0?-90:90):side>0?180:0):cross?(dir>0?0:180):dir*90;
             var facing=Quaternion.Euler(0,angle,0);
             ped.rotation=snap?facing:Quaternion.RotateTowards(ped.rotation,facing,dt*283);
             a.Play(goal,greet||rest||scared?1:speed/(fast?2.85f:carrying?.96f:1.23f)/ped.localScale.x,snap);

@@ -35,7 +35,7 @@ public partial class TownState {
             case "mood":Feel(id,Mathf.Clamp(Mathf.RoundToInt(at.x),-2,1));return "";
             case "answer":return Answer(id/100,Mathf.RoundToInt(at.x),id/10%10,id%10);
         }
-        return Bargain(op,id,a,at)??Boutique(op,id,a,at);
+        return FavourAct(op,id,a)??Bargain(op,id,a,at)??Boutique(op,id,a,at);
     }
     // One question per person and day, so nobody can be milked for coffee.
     string Answer(int who,int cast,int scene,int pick){
@@ -116,6 +116,7 @@ public partial class Harbor {
 
     // ---------- an open conversation ----------
     Persona who;
+    bool brought;                       // they just heard a message you carried, nothing may talk over it
     int whoCode=-1,talkFrame=-1,sceneAt=-1,chatMode,askCount;
     string quote="";
     (string text,string name,Vector3 at) rumour;
@@ -132,11 +133,12 @@ public partial class Harbor {
         bool back=whoCode==code&&keepTalk;keepTalk=false;
         talkFrame=openedFrame;
         if(back){chatMode=0;return;}
-        whoCode=code;who=PersonaOf(code);sceneAt=-1;chatMode=0;askCount=0;rumour=default;
+        whoCode=code;who=PersonaOf(code);sceneAt=-1;chatMode=0;favourAsked=reacting=false;askCount=0;rumour=default;
         talker=Someone(code);
         int id=MemoryOf(who,code);
         if(!state.Met(id))Request("meet",id);
-        Speak(who.key=="marge"&&state.FishNear(pos).Count>0?Next(Catch()):Greeting(id));
+        string message=Delivery();brought=message!=null;
+        Speak(message??(who.key=="marge"&&state.FishNear(pos).Count>0?Next(Catch()):Greeting(id)));
         lastSeen[id]=Time.unscaledTime;
     }
     // The most remarkable thing about right now that this person has not mentioned today.
@@ -238,16 +240,21 @@ public partial class Harbor {
             }
             return false;
         }
+        if(reacting){
+            for(int k=0;k<3;k++)if(Choice(tones[k][(id+askCount+k)%tones[k].Length])){React(id,k);return false;}
+            return Choice(leave,"",true,KeyCode.E);
+        }
+        int favour=FavourChoice();if(favour>0)return false;
         if(Choice(openers[(id+askCount)%openers.Length],"",true,KeyCode.T)){
             rumour=default;
             int scene=Enumerable.Range(0,who.scenes.Count).Select(k=>(k+state.day)%who.scenes.Count).FirstOrDefault(k=>!state.Answered(id,k)&&!pondered.Contains(state.day+" "+who.key+k));
             bool fresh=who.scenes.Count>0&&!state.Answered(id,scene)&&!pondered.Contains(state.day+" "+who.key+scene);
             if(fresh&&askCount%2==1){pondered.Add(state.day+" "+who.key+scene);sceneAt=scene;Speak(Filled(who.scenes[scene].ask));}
-            else Speak(Next("talk"));
+            else{Speak(Next("talk"));reacting=true;}
             return false;
         }
         if(rumour.name!=null){if(Choice("Mark it on my map")){var r=rumour;Track(r.name,r.at);return true;}}
-        else if(Choice("Heard anything useful?")){
+        else if(choiceCount<3&&Choice("Heard anything useful?")){
             if(state.Mood(id)<=-2){Speak(Next("sore"));return false;}
             rumour=Rumour();Speak(Next("tip").Replace("{0}",rumour.text));return false;
         }
@@ -269,7 +276,8 @@ public partial class Harbor {
             int s=Array.FindIndex(state.bags,b=>b>0);
             if(Choice("Want to buy a bag?","about "+Cash(state.StreetPrice(s)))){pitched.Add(state.day*10000+whoCode);Pitch(s);return;}
         }
-        if(who.key=="marge"&&sceneAt<0){
+        if(who.key=="abe"&&sceneAt<0&&!favourAsked&&!reacting&&Choice("Let's trade")){ScreenPage("pawn");return;}
+        if(who.key=="marge"&&sceneAt<0&&!favourAsked&&!reacting&&!state.CanGive(who,pos)){
             var lot=state.FishNear(pos);
             if(lot.Count>0){if(Choice(lot.Count==1?"Sell the fish":"Sell "+lot.Count+" fish",Cash(lot.Sum(state.FishValue)),true,KeyCode.E)){Request("fishsell");return;}}
             else if(Choice("What do you pay?")){Speak(FishPrices());return;}

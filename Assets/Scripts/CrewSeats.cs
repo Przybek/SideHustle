@@ -57,10 +57,11 @@ public partial class Scenery {
         var truck=pickup;var q=truck.rotation;
         float side=slot%2==0?1:-1,wave=Sin(time*2.1f+slot*1.7f);
         if(slot<2){
-            // Tall people cannot sit up straight in here, so they hang their head out of the window.
+            // Tall people hunch under the roof. Corners throw everybody against the door, heads may poke out then.
             float room=CabRoof-.05f-.72f,excess=Max(0,r.Tall-room);
-            float lean=Clamp(24+excess*80+wave*2.5f-shove.x*side*55,4,56);
-            float drop=r.Tall-r.Tall*Cos(lean*.8f*Deg2Rad);
+            float lean=Clamp(5+excess*14+wave*1.6f-shove.x*side*60,-9,34);
+            r.Lean(Clamp(5+excess*70,5,30));
+            float drop=r.Tall*(1-Cos(lean*.8f*Deg2Rad))+excess*.45f;
             float y=Min(.86f,CabRoof-.05f-r.Tall+drop);
             var at=V((.56f+Min(.1f,excess*.3f))*side+shove.x*.5f,Max(.6f,y)+Min(shove.y,.08f),-.12f+shove.z*.4f);
             r.Legs(q*V(0,-.12f,-1),1);

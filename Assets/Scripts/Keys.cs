@@ -17,13 +17,13 @@ public partial class Harbor {
             TabCard(x,y,w,h,card.title,card.fill);
             int half=(card.rows.Length/2+1)/2;
             for(int i=0;i<card.rows.Length;i+=2){
-                float ry=y+34+i/2*32;
+                float ry=y+32+i/2*31;
                 float cap=KeyTagWidth(card.rows[i]);
                 KeyTag(x+118-cap,ry,card.rows[i],26,cSun);
                 B(x+134,ry,w-150,27,card.rows[i+1],17,cLine);
             }
         }
-        string[] row={"Tab","Phone","I","Stuff","M","Map","J","Work","L","Goals","B","Build","F8","Mute","F11","Fullscreen","Esc","Back"};
+        string[] row={"Tab","Phone","I","Stuff","M","Map","J","Work","L","Goals","U","New idea","B","Build","F8","Mute","F11","Fullscreen","Esc","Back"};
         KeyBar(720-KeyBarWidth(row)/2,744,row);
     }
 }

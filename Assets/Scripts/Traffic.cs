@@ -39,20 +39,25 @@ public partial class Scenery{
         int keep=serial;
         var r=Cast(Vector3.zero,0,Look.Street(who*37+11));serial=keep;
         var seat=CarMesh.Seat(kind);float roof=CarMesh.Ceiling(kind)-seat.y,over=Max(0,r.Tall*.97f-roof);
-        // Too tall for the roof means a head out of the window. Too tall for that means a smaller cousin.
-        float lean=who%3==0?over*60+20:over*42+5;
-        if(over>.42f)r.transform.localScale*=Max(.74f,1-(over-.42f)*.8f);
-        lean=Clamp(lean,4,48);
+        // Heads stay under the roof. Tall people hunch over the wheel, very tall ones send a smaller cousin.
+        float lean=Clamp(who%3==0?9+over*22:3+over*16,2,17);
+        if(over>.1f)r.transform.localScale*=Max(.8f,1-(over-.1f)*.75f);
+        r.Lean(Clamp(4+over*42,4,22));
         var hub=V(seat.x,seat.y+.44f,seat.z+.43f);
+        mesh=new Mesh{name="Driver "+who};
+        // Hair and hats count too: whoever still touches the roof after the first sitting gets a lower seat.
+        float sink=0;
+        for(int go=0;go<2;go++){
         for(int i=0;i<30;i++){
             r.Legs(V(0,-.25f,1),1);
-            r.SitAt(seat+V(-Min(.12f,over*.3f),.04f,0),Quaternion.identity,lean);
+            r.SitAt(seat+V(-Min(.12f,over*.3f),.04f-sink,0),Quaternion.identity,lean);
             if(who%3==0)r.Hold(0,V(-CarMesh.Plans[kind].width*.5f-.03f,seat.y+.56f,seat.z+.22f));else r.Hold(0,hub+V(-.16f,.03f,0));
             r.Hold(1,hub+V(.16f,.05f,0));
             r.Sample(.04f);
         }
-        mesh=new Mesh{name="Driver "+who};
         r.Freeze(mesh,seat);
+        sink=Min(.2f,mesh.bounds.max.y-roof+.03f);if(sink<=0)break;
+        }
         Object.DestroyImmediate(r.gameObject);
         return chauffeurs[key]=mesh;
     }
@@ -380,7 +385,8 @@ public partial class Harbor{
             float gap=f-c.half-(o.half*Abs(same)+o.wide*cross)-1.6f;
             // A moving car in front takes its stopping distance along.
             if(same>.3f)gap+=pace[j]*pace[j]/(2*Brake)*.8f+pace[j]*.1f;
-            Stop(gap,o.dazed>0||o.stuck>5?2:1);
+            // Somebody queueing for a crossing is not an obstacle, so nobody overtakes the queue into oncoming cars.
+            Stop(gap,o.dazed>0||o.stuck>5&&o.why>=2?2:1);
         }
         float squeeze=0;
         {
@@ -461,6 +467,8 @@ public partial class Harbor{
                 else{c.sideGoal=-shift;c.passed=0;}
             }
         }
+        // Nose to nose on the wrong side of the line. Somebody has to back out, and it is the one who does not belong there.
+        if(c.side<-2&&c.stuck>5&&c.back<=0){c.back=5;c.stuck=2;}
         if(c.sideGoal!=0){
             c.passed+=Max(0,pace[i])*dt;
             // Back into the lane when nothing is beside or right ahead on the right.
@@ -490,14 +498,22 @@ public partial class Harbor{
         for(int j=0;j<Cars;j++){
             var o=motors[j];if(j==i||!o.live)continue;
             if(o.inside&&o.way.node==c.then.node&&Streets.Cross(o.way,c.then))return false;
-            // Someone is standing in the exit.
-            if(o.way==c.then.to.lane&&o.s<o.half+c.half*2-1&&pace[j]<1.2f)return false;
+            // Someone is standing in the exit, or is about to.
+            if(o.way==c.then.to.lane&&o.s<o.half+c.half*2+(pace[j]<1.2f?.6f:-1)&&pace[j]<2.6f)return false;
+            if(o.inside&&o.way.to==c.then.to&&pace[j]<1.2f)return false;
+            // Whoever has stood at the line the longest goes next, however busy the other street is.
+            if(o.then!=null&&!o.inside&&o.then.node==c.then.node&&o.stuck>4&&o.stuck>c.stuck+.5f&&o.dazed<=0&&o.way.length-o.s<2&&c.way.length-c.s>.4f+pace[i]*pace[i]/14&&Streets.Cross(o.then,c.then)&&Room(o,i))return false;
             // Two cars at the line: the closer one goes, ties go to the lower number.
             if(o.then!=null&&o.way.edge!=null&&o.then.node==c.then.node&&o.dazed<=0&&o.stuck<5){
                 float mine=c.way.length-c.s,theirs=o.way.length-o.s;
                 if(theirs<14&&(theirs<mine-.3f||Abs(theirs-mine)<=.3f&&j<i)&&Streets.Cross(o.then,c.then))return false;
             }
         }
+        return true;
+    }
+    // Is the street behind the crossing empty enough for this car.
+    bool Room(Motor c,int but){
+        for(int j=0;j<Cars;j++){var o=motors[j];if(o.live&&o!=c&&j!=but&&(o.way==c.then.to.lane&&o.s<o.half+c.half*2||o.inside&&o.way.to==c.then.to)&&pace[j]<1.2f)return false;}
         return true;
     }
     bool Oncoming(int i,float shift){

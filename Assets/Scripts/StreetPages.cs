@@ -15,7 +15,8 @@ public partial class Harbor {
             case "table":TablePage();return true;
             case "wreck":WreckPage();return true;
             case "venture":VenturePage();return true;
-            case "deed":DeedPage(0);return true;
+            case "shift":ShiftPage();return true;
+            case "deed":DeedPage(selected==1?1:0);return true;
             case "shelf":if(state.Owns(1))ShelfPage();else DeedPage(1);return true;
         }
         return false;
@@ -86,6 +87,7 @@ public partial class Harbor {
         D(ox+26,oy+90,240,28,"Till",16,cMuted);Meter(ox+160,oy+98,290,14,v.till/state.TillCap(i),cSun);
         B(ox+26,oy+126,424,54,"One pallet adds 60% stock. Set it down by the door. It takes two people or a lot of dragging.",15,cMuted);
         if(v.level>0&&Choice("Empty the till",Cash(FloorToInt(v.till)),v.till>=1,KeyCode.E))Request("collect",i);
+        if(v.level>0&&Choice(state.Now<v.rest?"Next rush at "+Hour(CeilToInt(v.rest)%24):v.supply<12?"Work the rush":"Work the rush",state.Now<v.rest?"":v.supply<12?"no stock":v.best>0?"best "+v.best:"1 minute",state.ShiftReady(i))){ShiftBegin(i);return;}
         if(Choice(v.level==0?"Buy the business":v.level>=3?"Fully upgraded":"Upgrade to level "+(v.level+1),v.level>=3?"":Cash(state.VenturePrice(i)),v.level<3&&state.wallet>=state.VenturePrice(i),v.level==0?KeyCode.E:KeyCode.None))Request("venture",i);
         if(Choice("Leave"))ScreenPage("");
     }
@@ -133,8 +135,7 @@ public partial class Harbor {
             Txt(24+tw+14,y,w-tw-20,30,text,14,cLine,roundFont,0,false);y+=38;
         }
         if(page!="build"){
-            var goal=state.NextGoal;Line("NEXT",goal.text,cSun);
-            if(state.move>0)Line("MOVE",state.heavy.Count(h=>h.job==1)+" left  ·  "+Addresses[state.moveFrom].name+" to "+Addresses[state.moveTo].name+"  ·  "+Max(0,RoundToInt(state.moveUntil-state.Now))+" h",cSky);
+            y=GuideCard(24,y);
             if(state.headline!=""&&state.Happening!=Trouble.None)Line("NEWS",state.headline,cPink);
             for(int i=0;i<4;i++)if(Online&&Talking(i))Line(OnWalkie(i)?"RADIO":"VOICE",i==ownId?"You":CrewName(i),cLeaf);
             if(askWho>=0)Line("Y","Send everyone to bed for "+Abs(askHours)+" h? "+CrewName(askWho)+" is asking",cLeaf);

@@ -229,7 +229,7 @@ public partial class Harbor {
 
     // ---------- blurred backdrop for menus ----------
     RenderTexture blur;bool blurReady,grabbing;
-    bool MenuPage(string p)=>p=="pause"||p=="creator"||p=="controls"||p=="keys"||p=="bag"||p=="phone"||IsApp(p)||p=="search"||p=="bed"||p=="pawn"||p=="bench"||p=="slots"||p=="blackjack";
+    bool MenuPage(string p)=>p=="pause"||p=="letter"||p=="creator"||p=="controls"||p=="keys"||p=="bag"||p=="phone"||IsApp(p)||p=="search"||p=="bed"||p=="pawn"||p=="bench"||p=="slots"||p=="blackjack";
     IEnumerator GrabBackdrop(){
         grabbing=true;
         yield return new WaitForEndOfFrame();

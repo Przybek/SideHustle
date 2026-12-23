@@ -45,14 +45,22 @@ public partial class Harbor {
         // ---------- landing on people ----------
         Teleport(dry+V(3,0,2));yaw=270;yield return Beats(.2f);state.heavy.Clear();RefreshHeavy();
         Request("catch",2,dry+V(-5,-1.4f,0));yield return Beats(.55f);yield return Shot("hobby_catfish");
-        yield return Until(()=>selfDown,2.5f);Must(selfDown,"fishing / a flying catfish bowls the angler over");
+        float near=99;yield return Until(()=>selfDown,2.5f,()=>{foreach(var h in state.heavy)if(loads.TryGetValue(h.id,out var l))near=Min(near,(l.box.bounds.center-pos-Vector3.up).magnitude);});Must(selfDown,"fishing / a flying catfish bowls the angler over"+(selfDown?"":", closest "+near.ToString("F2")+" m, me "+pos));
         yield return Until(()=>!selfDown,8);yield return Until(()=>state.heavy.Count==0||!loads[state.heavy[0].id].free,20);
+        int hits=0;
+        for(int k=0;k<4;k++){
+            yield return Until(()=>!selfDown,8);state.heavy.Clear();RefreshHeavy();Teleport(dry+V(3,0,2));yield return Beats(.2f);
+            Request("catch",2,dry+V(-5+k*.7f,-1.4f,k-1.5f));yield return Until(()=>selfDown,3);if(selfDown)hits++;
+        }
+        yield return Until(()=>!selfDown,8);Must(hits==4,"fishing / it does so every time, "+hits+" of 4");
         // ---------- market ----------
         state.heavy.Clear();state.SpawnHeavy(Catfish,FishStall+V(2.6f,0,1.4f),40);state.SpawnHeavy(Pike,FishStall+V(2.4f,0,-.7f),80);state.SpawnHeavy(Moonjaw,FishStall+V(4.4f,0,.2f),-30);state.SpawnHeavy(Cart,FishStall+V(3.8f,0,-2.4f),20);RefreshHeavy();
         Teleport(FishStall+V(6.6f,.1f,-1.2f));Face(FishStall+V(.6f,.7f,0));tool=0;yield return Beats(.4f);notice="";yield return Shot("hobby_stall");
         Teleport(FishStall+V(2.2f,.1f,.2f));yield return Beats(.1f);int cash=state.wallet;Request("fishsell");Must(state.wallet>cash+300&&state.heavy.Count==1,"fishing / the stall pays for fish and leaves the cart, +"+(state.wallet-cash));
         // ---------- detector ----------
-        state.heavy.Clear();RefreshHeavy();int spot=Enumerable.Range(0,12).First(i=>!state.Dug(i));var gold=DigSpot(state.day,spot);
+        state.heavy.Clear();RefreshHeavy();// The one it points at must also be the nearest one, on some days two lie close together.
+        int spot=Enumerable.Range(0,12).First(i=>!state.Dug(i)&&Enumerable.Range(0,12).All(j=>j==i||state.Dug(j)||(DigSpot(state.day,j)-DigSpot(state.day,i)-V(7,0,0)).magnitude>9));var gold=DigSpot(state.day,spot);
+        Debug.Log("detector spot "+spot+" on day "+state.day+", first one would be "+Enumerable.Range(0,12).First(i=>!state.Dug(i))+" with another "+Enumerable.Range(1,11).Min(j=>(DigSpot(state.day,j)-DigSpot(state.day,0)-V(7,0,0)).magnitude).ToString("F1")+" m from the tester");
         Teleport(gold+V(7,.2f,0));Face(gold);PickTool(7);yield return Beats(.4f);float far=signal;yield return Shot("hobby_detector");
         Teleport(gold+V(1.1f,.2f,0));Face(gold);yield return Beats(.3f);Must(signal>far+.2f&&far>0,"detector / beeps rise from "+far.ToString("F2")+" to "+signal.ToString("F2"));
         Aim();Must(action=="dig"&&target==spot,"detector / the spot can be dug ("+action+")");

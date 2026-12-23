@@ -1,4 +1,4 @@
-SIDE HUSTLE  /  PINEBAY 0.8
+SIDE HUSTLE  /  PINEBAY 0.9
 Windows x64, solo or up to four friends on one local network
 
 Extract the entire ZIP and run Side Hustle.exe. Everyone in a session needs the same build.
@@ -12,18 +12,21 @@ YOUR FIRST HOUR
 2. Search the moving van next to you and take what looks good.
 3. Load it at the tailgate (G) and strap it down (R). Loose cargo falls out.
 4. Drive (F) to Pine Street Pawn, brake in front and sell. Press H at the counter to bargain.
-5. Press J for work, L for goals and M for the map.
+5. Not sure what to do? The card in the top left corner always has an idea and a way there. U gives you another one.
+6. Press J for work, L for goals and M for the map.
 
 WAYS TO MAKE MONEY
 Reselling      Free finds, daily sales and special orders. Repair things before you sell them.
 Moving jobs    Couches, fridges and pianos. One person drags, two people carry.
 Deliveries     Three timed runs for the neighbors.
+Favors         People with a ! over their head want something odd and pay well. Ask if they need a hand.
 Growing        Plant, water, trim, weigh, bag. Sell to passers-by or take phone orders. Police notice.
 Wrecks         Buy a dead car, tow it home, fix four parts, sell it.
 Hunting        Track game in Pine Woods, haul it to Silas. Bears hit back.
 Fishing        Rod from Ridgeline Arms. Sell at the stall by the pier. Big fish pull you in.
 Detecting      Follow the beeps in parks. Not everything under the grass is treasure.
 Businesses     Vending route, laundry, car wash, food cart. They need supplies and somebody to empty the till.
+               Work the rush yourself for a minute: keys 1-4 hand things over, A and D switch customer.
 Property       A house with room for eight more pots. A warehouse for stock.
 Lucky Gull     Slots and blackjack for game money only.
 
@@ -34,7 +37,8 @@ Coffee and energy drinks buy time. Each one works less than the one before.
 
 TROUBLE
 Shots, weapons in the open and street deals raise Heat. An officer can stop you. Let them search you, pay, or run.
-People you hit remember it. People you help give better prices.
+People you hit remember it. People you help give better prices. Say something back when they talk to you. Some like
+kindness, some like a joke, and some only listen when there is money in it.
 
 FRIENDS
 Hold N to talk to people near you. Hold Shift + N for the walkie-talkie.
@@ -49,6 +53,6 @@ Music only plays from the portable radio in the camper. E turns it on, R changes
 SAVES
 Solo and hosted towns use the same autosave. Joining a friend never touches your own save.
 %USERPROFILE%\AppData\LocalLow\Harbor Arcade\Side Hustle\pinebay-v3.json
-Saves from 0.7 load in 0.8.
+Saves from 0.7 and 0.8 load in 0.9.
 
 All people, shops and brands are fictional. Everyone in town is an adult.

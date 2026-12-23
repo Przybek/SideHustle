@@ -21,7 +21,7 @@ public partial class Harbor
     }
     void ApplyControls(){
         cam.fieldOfView=fov;
-        AudioListener.volume=mute?0:master;
+        AudioListener.volume=Loudness;
     }
     void SaveControls(){
         ApplyControls();

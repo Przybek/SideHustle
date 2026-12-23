@@ -118,6 +118,7 @@ public partial class Scenery {
             Plant(plant,p.strain,p.growth);
             if(p.water<.22f)plant.localEulerAngles=V(9,i*63,12);
         }
+        for(int i=0;i<gates.Length;i++)if(gates[i]&&gates[i].gameObject.activeSelf==s.Owns(i))gates[i].gameObject.SetActive(!s.Owns(i));
         growLight.enabled=Growing(s,0,4);
         if(s.Owns(0)&&!houseLight){
             houseLight=Group("House grow lamp",HousePot(1)+V(.6f,Region.Ground(TownState.House.x,TownState.House.z)+2.1f,.65f)).gameObject.AddComponent<Light>();

@@ -399,10 +399,12 @@ public partial class Harbor {
             var v=state.Venture(i);
             return Offer("venture",Ventures[i].name,v.level==0?"For sale  ·  "+Goods.Cash(state.VenturePrice(i)):"Till "+Goods.Cash(FloorToInt(v.till))+"  ·  stock "+RoundToInt(v.supply)+"%",i);
         }
-        if(InFront(WarehouseShelf,3.2f,1.1f))return Offer("shelf",state.Owns(1)?"Warehouse shelves":"Warehouse for sale",state.Owns(1)?state.finds.Count(o=>o.source==Shelf)+" / "+ShelfSpace+" stored":Goods.Cash(Deeds[1].price));
-        if(!state.Owns(0)&&Distance(House)<6)return Offer("deed","Millbrook bungalow","For sale  ·  "+Goods.Cash(Deeds[0].price),0);
+        if(!state.Owns(1)&&Abs(pos.x-Warehouse.x)<9&&pos.z>Warehouse.z+5&&pos.z<Warehouse.z+10)return Offer("deed",Deeds[1].name,"For sale  ·  "+Goods.Cash(Deeds[1].price),1);
+        if(state.Owns(1)&&InFront(WarehouseShelf,3.2f,1.1f))return Offer("shelf",state.Owns(1)?"Warehouse shelves":"Warehouse for sale",state.Owns(1)?state.finds.Count(o=>o.source==Shelf)+" / "+ShelfSpace+" stored":Goods.Cash(Deeds[1].price));
+        if(!state.Owns(0)&&Distance(House)<10.5f&&pos.z>House.z)return Offer("deed","Millbrook bungalow","For sale  ·  "+Goods.Cash(Deeds[0].price),0);
         if(Distance(Poacher)<3.6f){
             int n=state.heavy.Count(h=>h.kind>=Rabbit&&h.kind<=Bear&&(h.cargo&&(state.truck-Poacher).sqrMagnitude<256||!h.cargo&&(h.pos-Poacher).sqrMagnitude<81));
+            if(MessageFor("silas")||state.CanGive(People.Of("silas"),pos))return Offer("poach","Talk to Silas",null);
             return Offer("poach",n==0?"Talk to Silas":"Sell "+n+(n==1?" animal":" animals"),n==0?"He buys what you drag out of the woods":null);
         }
         return false;

@@ -26,6 +26,16 @@ public sealed class CarMesh {
         {Kind.Cruiser,new Plan{length=4.84f,width=1.98f,height=1.62f,wheel=.345f,front=1.46f,rear=-1.4f,nose=.82f,cowl=.97f,deck=.99f,tail=.96f,windshield=.92f,screenTop=.38f,roofEnd=-.96f,backlight=-1.46f,four=true}},
         {Kind.Box,new Plan{length=6.3f,width=2.2f,height=2.28f,wheel=.42f,front=2.2f,rear=-1.75f,nose=1.14f,cowl=1.3f,deck=1.24f,tail=1.24f,windshield=2.32f,screenTop=1.86f,roofEnd=.92f,backlight=.86f,rear2=false}},
     };
+    // People here have heads like pumpkins. Real proportions would put every one of them through the roof, so
+    // the cars are a size up and wear tall hats: chunky, toy-like, and everybody fits inside.
+    static CarMesh(){
+        foreach(var (kind,p) in Plans){
+            bool tall=kind is Kind.Van or Kind.Box;float k=kind==Kind.Box?1:1.07f;
+            p.width*=1.06f;p.length*=k;p.wheel*=k;p.front*=k;p.rear*=k;p.nose*=k;p.cowl*=k;p.deck*=k;p.tail*=k;
+            p.windshield*=k;p.screenTop*=k;p.roofEnd*=k;p.backlight*=k;
+            p.height=p.height*k+(tall?.1f:.21f);
+        }
+    }
     // Paint you would see on a wet street in an old port town.
     public static readonly string[] Paints={"8b98a3","b9b3a2","7d3a36","3f5f50","46586e","a88f63","5c5f66","b56d47","9fb0a4","6a4e5e","d6cdb8","3e4a57"};
 
@@ -249,13 +259,11 @@ public sealed class CarMesh {
         Bar(V(-r+.05f,y-.03f,p.screenTop+.01f),V(r-.05f,y-.03f,p.screenTop+.01f),.04f,.04f,Dark);
         if(kind!=Kind.Van)Bar(V(-belt+.03f,ry,rz),V(belt-.03f,ry,rz),.05f,.05f,Dark);
         Bars(V(belt-.005f,Shoulder(rz)+.04f,rz+.05f),V(belt-.005f,Shoulder(bz)+.04f,bz-.05f),.03f,.03f,Dark);
-        // One thin glint on the windshield.
-        Bar(V(r*.45f,Mathf.Lerp(by,y,.45f),Mathf.Lerp(bz,p.screenTop,.45f)+.012f),V(r*.6f,Mathf.Lerp(by,y,.85f),Mathf.Lerp(bz,p.screenTop,.85f)+.012f),.012f,.012f,"dcebec");
         // Bulkhead behind the seats of the box truck.
         if(kind==Kind.Box){Tri4(V(belt,ry,rz),V(-belt,ry,rz),V(-r,y,p.roofEnd),V(r,y,p.roofEnd),"5a5650");Tri4(V(r,y,p.roofEnd),V(-r,y,p.roofEnd),V(-belt,ry,rz),V(belt,ry,rz),col);}
     }
     // Where the driver sits. US cars, so the left side, which is -X when the nose points to +Z.
-    public static Vector3 Seat(Kind k)=>V(-Plans[k].width*.225f,k is Kind.Van or Kind.Box?.86f:k==Kind.Suv?.62f:.43f,Plans[k].screenTop-(k is Kind.Van or Kind.Box?.36f:.34f));
+    public static Vector3 Seat(Kind k)=>V(-Plans[k].width*.225f,k is Kind.Van or Kind.Box?.86f:k==Kind.Suv?.7f:.52f,Plans[k].screenTop-(k is Kind.Van or Kind.Box?.36f:.34f));
     public static float Ceiling(Kind k)=>Plans[k].height-.12f;
     void Inside(){
         var s=Seat(kind);

@@ -158,8 +158,8 @@ Shader "Pinebay/Street" {
     }else if(kind==4){
         albedo=Asphalt(g,near,saturate(albedo/float3(.09,.095,.12)*.5+.5));
     }else if(kind==9){
-        float worn=soft(g*2.9)*.55+soft(g*.7+3)*.6+hash21(floor(g*14))*.16;
-        albedo=lerp(albedo*.72,Asphalt(g,near,1),smoothstep(.58,.82,worn));
+        float worn=soft(g*2.9)*.5+soft(g*.7+3)*.58+soft(g*9.3+7)*.16+soft(g*27+3)*.1;
+        albedo=lerp(albedo*.72,Asphalt(g,near,1),smoothstep(.64,.77,worn));
     }else if(kind==7){
         float2 uv=(g+float2(420,620))/float2(1600,1280);
         half3 mask=SAMPLE_TEXTURE2D(_PinebayRoad,sampler_PinebayRoad,uv).rgb;

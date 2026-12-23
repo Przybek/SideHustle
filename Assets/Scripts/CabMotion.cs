@@ -6,7 +6,7 @@ using static UnityEngine.Mathf;
 // The hinges are part of the display model. The swept chassis and control
 // authority stay identical for the host, passenger and observers.
 public partial class Scenery {
-    const float CabFront=-.874f,CabRear=.205f,CabRoof=2.05f;
+    const float CabFront=-.874f,CabRear=.205f,CabRoof=2.21f;
     public Transform[] cabDoors {get;private set;}
 
     void CabInterior(Transform t,string color){
@@ -63,7 +63,7 @@ public partial class Scenery {
         Box(glass,0,.062f,mid,.014f,.03f,length-.09f,"a9cdd2");
         Box(glass,0,CabRoof-1.21f,mid,.05f,.036f,length-.021f,seal);
         foreach(float z in new[]{.024f,length-.024f})
-            Box(glass,0,.42f,z,.05f,.83f,.04f,seal);
+            Box(glass,0,(CabRoof-1.21f)*.5f,z,.05f,CabRoof-1.22f,.04f,seal);
         Box(door,-.059f*s,.901f,mid,.057f,.54f,length-.075f,seal);
         Box(door,-.094f*s,1.003f,mid,.123f,.077f,.557f,"bf7552");
         Box(door,-.094f*s,1.127f,.27f,.048f,.047f,.144f,alloy);

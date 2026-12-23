@@ -66,6 +66,7 @@ public partial class Harbor {
         if(drawn==""||drawn=="build")Hud();
         else if(drawn=="pause")PauseMenu();
         else if(drawn=="keys")KeysPage();
+        else if(drawn=="letter")LetterPage();
         else if(drawn=="creator")CreatorPage();
         else if(drawn=="haggle")HagglePage();
         else if(drawn=="controls")ComfortMenu();
@@ -96,7 +97,7 @@ public partial class Harbor {
         GUI.matrix=saved;
         if(Btn(1041,735,172,46,"Settings",false))ScreenPage("controls");
         if(Btn(1225,735,158,46,"Credits",false))ScreenPage("credits");
-        T(55,750,570,34,"PINEBAY    •    0.8",18,foam,true);
+        T(55,750,570,34,"PINEBAY    •    0.9",18,foam,true);
     }
     void Lan(){
         Slab(58,90,565,627,cCream,30,4,8);
@@ -128,8 +129,9 @@ public partial class Harbor {
         NeighborWaypoint();
         if(markerName=="Pickup")marker=state.truck;
         if(markerName!=""&&Distance(marker)<(markerName=="Pickup"?3.2f:2))markerName="";
+        FavourMarks();Beacon();
         Mini();
-        CashSticker(1412,20,30,false);StreetHud();
+        CashSticker(1412,20,30,false);StreetHud();DoneCard();
         if(Online){
             string tag=client?"Crew  ·  guest":"Host  "+address+"   PIN "+code;
             float tw=Wd(tag,15,roundFont)+36;

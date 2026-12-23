@@ -17,6 +17,10 @@ public partial class Harbor {
         }
         Send(id,pick,s);return motors[id];
     }
+    string InTheRoad(Vector3 at){
+        string s="";foreach(var c in Physics.OverlapBox(at+Vector3.up*.9f,V(9,.7f,1.05f),Quaternion.identity,Solid,QueryTriggerInteraction.Ignore))if(Obstacle(c))s+=" "+c.transform.parent?.name+"/"+c.name+" z "+c.bounds.min.z.ToString("F1")+".."+c.bounds.max.z.ToString("F1");
+        return s;
+    }
     void Roads(int frames,float dt=.02f){for(int i=0;i<frames;i++){lookAt=callAt=0;Avenues(dt);}}
     // Main Street traffic: queue, go around, get shoved, find the lane again. Then a busy minute in town.
     void TrafficChecks(){
@@ -38,12 +42,15 @@ public partial class Harbor {
             Must(taxi.at.x>=state.truck.x+7&&clean,$"taxi drives around a parked truck in {frames*.02f:F0} s, x {taxi.at.x:F0}, clean {clean}");
 
             // From behind and a little off centre at 14 m/s. The car leaves, the truck keeps going, the driver finds the lane again.
-            float gap=120;for(float x=96;x<136;x+=1.5f)if(ClearTruck(V(x,0,-13),Quaternion.Euler(0,180,0))&&ClearTruck(V(x,0,-9),Quaternion.Euler(0,180,0))){gap=x;break;}   // between the street furniture
+            float gap=-999;foreach(float side in new[]{3.2f,2.95f,2.6f}){   // a stretch without parked cars along the kerb
+                for(float x=56;x<150&&gap<-900;x+=1.5f)if(Enumerable.Range(-12,30).All(q=>ClearTruck(V(x+q,0,-side),Quaternion.Euler(0,270,0))))gap=x;
+                if(gap>-900)break;
+            }
             taxi=Solo(0,V(gap,0,-2.34f),Vector3.right);pace[0]=0;taxi.dazed=9;
-            state.truck=V(taxi.at.x-11,0,-3.1f);state.heading=270;SettleTruck();speed=14;slide=0;
+            state.truck=V(taxi.at.x-11,0,-2.6f);state.heading=270;SettleTruck();speed=14;slide=0;
             for(int i=0;i<40;i++){Roads(1);Simulate(.02f,Vector3.zero);}
             float moved=taxi.push.magnitude;
-            Must(moved>1.2f&&speed>1,$"rammed car is shoved {moved:F1} m, truck goes on at {speed:F1} m/s");
+            Must(moved>1.2f&&speed>1,$"rammed car is shoved {moved:F1} m, truck goes on at {speed:F1} m/s, x {gap:F0}"+InTheRoad(V(gap-11,0,-2.6f)));
             state.truck=V(60,0,-20);speed=slide=0;SettleTruck();taxi.dazed=Min(taxi.dazed,1);
             Roads(900);
             Must(!taxi.live||taxi.push.magnitude<.4f&&Abs(taxi.spin)<8,$"rammed car is back in its lane, {taxi.push.magnitude:F2} m off");
@@ -99,7 +106,8 @@ public partial class Harbor {
                 if(Time.time-from>8){sum+=count;n++;}
             }
             float seen=sum/Max(1,n);
-            if(round==0)for(int i=0;i<Cars;i++)if(motors[i].live&&motors[i].stuck>12){var c=motors[i];Debug.Log($"JAM car {i} at {c.at.x:F0} {c.at.z:F0} waits for {c.why} gap {c.room:F1} stuck {c.stuck:F0} left {c.way.length-c.s:F1} crossing {c.way.edge==null} then {c.then?.bend:F0} side {c.side:F1} litter {string.Join(" ",litter.Where(x=>(x.at-c.at).sqrMagnitude<90).Select(x=>x.at.ToString("F0")))}");}
+            if(round==0)for(int i=0;i<Cars;i++)if(motors[i].live&&motors[i].stuck>12){
+                for(int j=0;j<Cars;j++){var o=motors[j];if(j!=i&&o.live&&(o.at-motors[i].at).sqrMagnitude<130)Debug.Log($"JAM   next to {i}: car {j} at {o.at.x:F1} {o.at.z:F1} dir {o.dir.x:F1} {o.dir.z:F1} pace {pace[j]:F2} why {o.why} gap {o.room:F1} stuck {o.stuck:F0} inside {o.inside} left {o.way.length-o.s:F1} then {o.then!=null} dazed {o.dazed:F1} back {o.back:F1} side {o.side:F1}/{o.sideGoal:F1}");}var c=motors[i];Debug.Log($"JAM car {i} at {c.at.x:F0} {c.at.z:F0} waits for {c.why} gap {c.room:F1} stuck {c.stuck:F0} left {c.way.length-c.s:F1} crossing {c.way.edge==null} then {c.then?.bend:F0} side {c.side:F1} litter {string.Join(" ",litter.Where(x=>(x.at-c.at).sqrMagnitude<90).Select(x=>x.at.ToString("F0")))}");}
             if(round==0){Must(seen>=5&&jammed<=2,$"live street by day, {seen:F1} moving cars within 90 m, {passed} passed in {span:F0} s, live {Live()} of {Quota()}, jammed {jammed}, overlaps {hit.Count}");state.hour=2;for(int i=0;i<Cars;i++)Garage(i);}
             else Must(seen>.5f,$"live street at night, {seen:F1} moving cars");
         }
@@ -129,6 +137,14 @@ public partial class Harbor {
         Put(road,270,17);yield return Take("car_stop",2.2f,Vector3.up,V(1,1.5f,-7.5f));
         var taxi=Solo(0,V(-38,0,-2.34f),Vector3.right);pace[0]=0;taxi.dazed=99;
         Put(V(-60,0,-2.9f),270,15);yield return Take("car_crash",2.8f,Vector3.forward,V(3,2.3f,-9));
+        int poke=0;float most=-9;foreach(var c in motors){float high=c.rider.GetComponent<MeshFilter>().sharedMesh.bounds.max.y+CarMesh.Seat(c.kind).y-CarMesh.Ceiling(c.kind);most=Max(most,high);if(high>.02f)poke++;}
+        Must(poke==0,"drivers / hair and hats stay under the roof, "+poke+" of "+motors.Length+" poke out, tightest "+most.ToString("F2")+" m");
+        // Close enough to see who is driving, from the kerb and from the front.
+        for(int k=0;k<7;k++){
+            var c=Solo(k,V(-38,0,-2.34f),Vector3.right);pace[k]=0;c.dazed=99;state.truck=V(-60,0,-2.6f);state.heading=270;speed=slide=0;SettleTruck();
+            var from=k==6?V(-61.4f,1.75f,1.5f):V(-38+(k%2==0?.4f:3.6f),1.62f,k%2==0?1.4f:-.4f);var see=k==6?V(-60.6f,1.5f,-2.6f):V(-37.8f,1.2f,-2.3f);
+            yield return Film("car_face"+k,.5f,.25f,960,540,dt=>{World(dt);cam.transform.SetPositionAndRotation(from,Quaternion.LookRotation(see-from));Resident.Eye=from;});
+        }
         for(int i=0;i<Cars;i++)Garage(i);
         // Straight in front of a taxi that is not slowing down in time.
         Board(new[]{-1,-1,-1,-1});foreach(var d in dolls.Values)Destroy(d.gameObject);dolls.Clear();

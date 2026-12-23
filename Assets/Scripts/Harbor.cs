@@ -35,8 +35,9 @@ public partial class Harbor:MonoBehaviour {
     Transform ghost;
     string[] args;
     void Start(){
+        System.Globalization.CultureInfo.CurrentCulture=System.Globalization.CultureInfo.InvariantCulture;   // English text, so 48.8 kg on every computer
         args=Environment.GetCommandLineArgs();
-        testing=args.Contains("--playtest");
+        testing=args.Contains("--playtest");if(testing)AudioListener.volume=0;
         Application.targetFrameRate=90;
         QualitySettings.vSyncCount=0;
         LoadUI();
@@ -84,6 +85,7 @@ public partial class Harbor:MonoBehaviour {
                 state=slot.town;if(state.version==3){spawn=slot.position;yaw=slot.yaw;}
             }catch(Exception){Toast("Cannot load this save. File kept on disk.");ScreenPage("menu");return;}
         }
+        ForgetGuide();letterDue=state==null&&!testing;
         if(state==null)state=Fresh();
         body.enabled=false;
         state.Upgrade();state.EnsureYardSales();viewingOffer=-1;
@@ -102,7 +104,7 @@ public partial class Harbor:MonoBehaviour {
         BeginTraffic();
         gearHintShown=false;inGame=true;markerName="";vertical=0;saveAt=Time.time+8;
         RefreshHeavy();SyncProps(false);ScreenPage("");Look();LightWorld();city.Crowd(pos,StreetClock,page=="chat"?focusedLocal:-1);
-        Toast(spawn==Spawn?"E   Search the van     /     J   Work":"Welcome back   /   M opens the street map");
+        Toast(spawn==Spawn?"E   Search the van     /     U   Another idea":"Welcome back   /   M opens the street map");
         Introduce();
     }
     void Teleport(Vector3 v){walkVelocity=shove=Vector3.zero;bobWeight=vertical=0;jumpUntil=groundUntil=-1;body.enabled=false;body.transform.position=v+Vector3.up*.12f;body.enabled=true;}
@@ -276,6 +278,7 @@ public partial class Harbor:MonoBehaviour {
         if(action=="radio"){UseRadio();return;}
         if(action=="take"){Request("take",target);Aim();}
         else if(action=="build")BuildMode();
+        else if(action=="pawn"&&(MessageFor("abe")||state.CanGive(People.Of("abe"),pos)))TalkTo(HaggleCodeOf(0));
         else if(action!=""){selected=target;ScreenPage(action);}
     }
     void BuildMode(){
@@ -346,6 +349,6 @@ public partial class Harbor:MonoBehaviour {
             if(page=="build")Construction();
             else if(!selfDown&&!Dreaming)HandleGear();
         }
-        CoreTick(Time.deltaTime);TalkCamera(Time.deltaTime);
+        CoreTick(Time.deltaTime);TalkCamera(Time.deltaTime);ShiftTick(Time.deltaTime);GuideTick();
     }
 }

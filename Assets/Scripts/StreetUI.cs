@@ -106,7 +106,7 @@ public partial class Harbor {
         bool sale=notice.StartsWith("Sold")||notice.Contains("returned")||notice.StartsWith("Paid");
         bool bad=notice.StartsWith("Need")||notice.StartsWith("Cannot")||notice.Contains("full")||notice.StartsWith("Buy ");
         float w=Mathf.Min(Wd(notice,18,roundFont)+86,780),x=720-w/2;
-        bool header=page=="bag"||page=="phone"||IsApp(page)||page=="search"||page=="bed"||page=="pawn"||page=="bench";
+        bool header=page=="shift"||page=="bag"||page=="phone"||IsApp(page)||page=="search"||page=="bed"||page=="pawn"||page=="bench";
         float top=header?116:24,y=top-80*(1-show);
         Slab(x,y,w,50,cCream,25,3.5f,5);
         Dot(x+27,y+25,30,sale?cLeaf:bad?cBerry:cSun,2.5f);
@@ -127,6 +127,8 @@ public partial class Harbor {
         GUI.matrix=m;
         float rx=104+nw+22;
         Chip(ref rx,y-22,role,false,14,cPaper,false,false);
+        int mood=InTalk&&this.who!=null?state.Mood(MemoryOf(this.who,whoCode)):0;
+        if(mood!=0){rx+=8;Chip(ref rx,y-22,Feelings[mood+3].word,false,14,Feelings[mood+3].fill,false,false);}
         string shown=Typed(quote);
         var area=new Rect(112,y+30,714,124);
         B(area.x,area.y,area.width,area.height,shown,QuoteSize(quote),cLine,3);
