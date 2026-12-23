@@ -160,7 +160,7 @@ Target: the first 15–30 minutes of gameplay are genuinely fun, and the game lo
   - suspension and undercarriage hits
   - horn, doors, tailgate and shifting cargo
 - [ ] **SH-062** `W TOKU` Ambience: distant traffic, passing cars, birds, wind, leaves, water, rain, distant chatter, shops, industry, and separate day and night moods. 0.8: tła dnia i nocy z syntezy. Needs listening check.
-- [ ] **SH-063** `W TOKU` Interaction sounds: 0.8: osobne dźwięki czynności i kroki zależne od nawierzchni. Needs listening check.
+- [ ] **SH-063** `W TOKU` Interaction sounds: 0.8: osobne dźwięki czynności i kroki zależne od nawierzchni. Needs listening check. Po 0.8: 34 nowe dźwięki prac, zabawek i wygłupów, zmierzone, nieodsłuchane.
   - footsteps per surface (asphalt, grass, wood, metal, gravel)
   - pickup and drop
   - metal, wood, plastic and glass impacts
@@ -190,7 +190,7 @@ Loop: discover an opportunity → decide → acquire the item → transport it �
 
 - [ ] **SH-070** `W TOKU` Get rid of "go to A, press E, return to B" tasks.
 - [ ] **SH-071** `W TOKU` Item properties: condition, authenticity, rarity, brand, demand, weight, size, repairability, history, and different prices from different buyers.
-- [ ] **SH-072** `W TOKU` Money-making systems, polishing the best ones first: 0.8: uprawa, wraki, polowanie, wędkarstwo, wykrywacz, przeprowadzki, cztery lokale, dom i magazyn.
+- [ ] **SH-072** `W TOKU` Money-making systems, polishing the best ones first: 0.8: uprawa, wraki, polowanie, wędkarstwo, wykrywacz, przeprowadzki, cztery lokale, dom i magazyn. Po 0.8: koszenie dwóch trawników, łapanie kur, zdjęcia dla gazety, trzy nowe dostawy.
   - flipping used items
   - garage sales ✅ 0.7.2 · Old Town, Oak Heights, Glass Yard
   - storage auctions where you buy blind
@@ -202,7 +202,7 @@ Loop: discover an opportunity → decide → acquire the item → transport it �
   - resident requests
   - rare collectibles
   - your own business
-- [ ] **SH-073** `W TOKU` Make the player feel curiosity, surprise, risk and satisfaction, and laugh at physics moments. 0.8: dużo sytuacji z fizyki. Śmiech trzeba sprawdzić z ludźmi.
+- [ ] **SH-073** `W TOKU` Make the player feel curiosity, surprise, risk and satisfaction, and laugh at physics moments. 0.8: dużo sytuacji z fizyki. Śmiech trzeba sprawdzić z ludźmi. Po 0.8: siłomierz, automat telefoniczny, kucyk, kapsułki, puszki, osiem wygłupów z reakcjami przechodniów.
 - [x] **SH-074** Let the player make mistakes, find great deals, take risks and use their own knowledge.
 - [x] **SH-075** Add limited-time opportunities, random world events and price differences between sellers.
 - [x] **SH-076** Let some tasks emerge from the world instead of from a mission list.
@@ -240,7 +240,7 @@ Loop: discover an opportunity → decide → acquire the item → transport it �
 - [x] **SH-089** Replace the "web app in the middle of the screen" look with a professional game UI. 0.6: koniec kremowych modali z Close. Cieniowanie nad światem, naklejki, klawisze akcji, ekran wymiany z listą i inspekcją. Dowód: Playtest06 search, pawn, bag, ray, shop, map, cards.
 - [ ] **SH-090** `W TOKU` Use compact NPC dialogues that don't cover the world, with character animation and reactions. 0.6: dolny pas, maszyna do pisania, numerowane wybory 1–3, karta zlecenia. 0.7: karta mowy z przechyloną plakietką imienia, wybory jako pigułki, karta GIG OFFER / CURRENT GIG. Brak reakcji i animacji postaci. 0.8: kamera kadruje rozmówcę, każdy ma własne kwestie.
 - [x] **SH-091** Give the pause menu a distinctive style. 0.6: lewe cieniowanie, duży tytuł, nawigacja W/S i Enter, wspólny styl z ustawieniami. Dowód: pause.png.
-- [ ] **SH-092** `W TOKU` Make the phone a real gameplay tool, with smooth pull-out animations and these apps: Marketplace, Messages, Map, Contacts, Bank, Jobs, Listings and Item Info. 0.7: telefon wysuwa się z animacją; działają Flippr (Marketplace, zakładki Browse / My Junk / Wishlist), Texts, Map, Gigs, Bank-ish, Stonks, Brickly i Hot Tips, karta bieżącego zlecenia oraz lista okazji dnia. Item Info jest w plecaku. Brak Contacts i odpowiadania na wiadomości. Dowód: Playtest07 phone, jobs, stocks. 0.8: aplikacje Contacts i News, zdjęcia zleceń z prawdziwych modeli.
+- [ ] **SH-092** `W TOKU` Make the phone a real gameplay tool, with smooth pull-out animations and these apps: Marketplace, Messages, Map, Contacts, Bank, Jobs, Listings and Item Info. 0.7: telefon wysuwa się z animacją; działają Flippr (Marketplace, zakładki Browse / My Junk / Wishlist), Texts, Map, Gigs, Bank-ish, Stonks, Brickly i Hot Tips, karta bieżącego zlecenia oraz lista okazji dnia. Item Info jest w plecaku. Brak Contacts i odpowiadania na wiadomości. Dowód: Playtest07 phone, jobs, stocks. 0.8: aplikacje Contacts i News, zdjęcia zleceń z prawdziwych modeli. Po 0.8: Contacts pokazuje, kto ma kurs i kto czeka na dostawę, także osobę jeszcze niepoznaną. Dowód: Playtest08 phone-contacts-offer, phone-contacts-run.
 - [x] **SH-093** Show items visually in the inventory.
 - [x] **SH-094** Keep notifications short, the HUD minimal, and typography, colors and icons consistent. 0.7: jeden zestaw toon (Toon.cs) na wszystkich ekranach: Rubik, kremowe karty z obrysem, naklejka gotówki, zakładki hubu, pasek klawiszy, wspólna paleta i glify. HUD to minimapa, gotówka i prompt. Dowód: Playtest07 town, drive, bag, phone, map, jobs, pause, controls, slots, cards, credits, title.
 - [ ] **SH-095** `W TOKU` Settings: volume, mouse sensitivity, FOV, camera shake and head bob, clear key bindings, and support for different resolutions. 0.6: dodano odwrócenie myszy, tryb okna i rozdzielczość. 0.7: nowy ekran z suwakami i przełącznikami. Brak zmiany klawiszy i układu dla proporcji innych niż 16:9. 0.8: ekran z listą wszystkich klawiszy. Nadal bez zmiany przypisania.

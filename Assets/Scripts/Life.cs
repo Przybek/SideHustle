@@ -184,6 +184,7 @@ public partial class TownState {
         foreach(var h in heavy)if(h.cargo)h.a=h.b=-1;
         if(!radioReady){radioReady=true;radioHold=0;radioPos=PackTable+new Vector3(.5f,1.01f,-.2f);radioYaw=180;}
         if(movePay==0)OfferMove();
+        FunEnsure();
     }
     void LifeTime(float hours){
         awake+=hours;
@@ -203,7 +204,7 @@ public partial class TownState {
         if(trouble==0&&day+hour/24>1.55f&&hour>8&&hour<21&&Random.value<.085f)Start((Trouble)Random.Range(1,7));
     }
     [NonSerialized] public string Toastline;        // one line the host still has to announce
-    void LifeMidnight(){if(move==0){movePay=0;OfferMove();}}
+    void LifeMidnight(){if(move==0){movePay=0;OfferMove();}FunMidnight();}
 
     // ---------- requests ----------
     string LifeAct(string op,int id,Vector3 a,Vector3 at){

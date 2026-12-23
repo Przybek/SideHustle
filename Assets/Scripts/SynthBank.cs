@@ -6,7 +6,7 @@ using System.Collections.Generic;
 public sealed class Recipe {
     public int count;public float reach,gain;public Func<int,Wave> make;
 }
-public static class SynthBank {
+public static partial class SynthBank {
     static float Sin(float x)=>MathF.Sin(x);
     static float Exp(float x)=>MathF.Exp(x);
     static float Clamp(float x)=>x<0?0:x>1?1:x;
@@ -20,8 +20,9 @@ public static class SynthBank {
     public static Wave Make(string name,int v)=>All[name].make(v);
 
     static SynthBank(){
-        Steps();Goods();Interface();Street();Bodies();Weapons();Vehicles();Animals();Outdoors();Speech();
+        Steps();Goods();Interface();Street();Bodies();Weapons();Vehicles();Animals();Outdoors();Speech();Fun();
     }
+    static partial void Fun();                      // SynthFun.cs
 
     // ---------- footsteps ----------
     // Heel, then toe. The gap and the balance differ per variant so a walk never sounds like a metronome.

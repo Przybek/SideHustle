@@ -24,10 +24,15 @@ public partial class Harbor{
         if(args.Contains("--local-server")||args.Contains("--local-guest")){
             bool master=args.Contains("--local-server");
             if(master)HostGame(true);else{code="123456";address="127.0.0.1";JoinGame();}
-            float deadline=Time.unscaledTime+32;
-            while((!inGame||(master&&peers.All(q=>!q.ready)))&&Time.unscaledTime<deadline)yield return null;
+            // Generous, because loading the town twice on a busy PC takes a while. The guest knocks again if the host is not up yet.
+            float deadline=Time.unscaledTime+150,knock=Time.unscaledTime+3;
+            while((!inGame||(master&&peers.All(q=>!q.ready)))&&Time.unscaledTime<deadline){
+                if(!master&&!inGame&&host==null&&Time.unscaledTime>knock){knock=Time.unscaledTime+3;JoinGame();}
+                yield return null;
+            }
             Must(inGame&&Online,"Connected");
             if(!inGame)yield break;
+            int first=master?peers.First(q=>q.ready).id:ownId;     // a guest who had to knock twice is not number 1
             Request("take",1);
             while(Time.unscaledTime<deadline&&state.BagCount<1)yield return null;
             yield return new WaitForSecondsRealtime(1.3f);
@@ -48,12 +53,12 @@ public partial class Harbor{
                 Request("loadall");yield return new WaitForSecondsRealtime(.41f);Request("straps");yield return new WaitForSecondsRealtime(.21f);ToggleSeat();
             }
             while(Time.unscaledTime<deadline&&driver<0)yield return null;
-            Must(driver==1&&state.CargoCount==1,"shared truck and guest driver");
+            Must(driver==first&&state.CargoCount==1,"shared truck and guest driver");
             Must(!state.loose&&state.finds[0].cargo,"guest secured load replicated");
             if(master){
                 Teleport(state.truck+Vector3.forward*2);ToggleSeat();
                 Must(Riding,"host riding shotgun");yield return new WaitForSecondsRealtime(.4f);
-                while(controls.z<.5f&&Time.unscaledTime<deadline&&driver==1)yield return null;
+                while(controls.z<.5f&&Time.unscaledTime<deadline&&driver==first)yield return null;
                 Must(controls.z>.5f,"received guest throttle");
                 Simulate(.08f,controls);Simulate(.08f,controls);
                 for(float end=Time.unscaledTime+1.7f;Time.unscaledTime<end;){Avenues(Time.deltaTime);yield return null;}
@@ -65,14 +70,14 @@ public partial class Harbor{
             Must(state.truck.x>24.04f,"replicated motion");
             if(!master)Must(trafficTarget!=null&&trafficTarget.Length==Cars*2&&Live()>3,"replicated traffic");
             if(master){
-                while(Time.unscaledTime<deadline&&peers.All(p=>!p.ready||p.id<2))yield return null;
+                while(Time.unscaledTime<deadline&&peers.All(p=>!p.ready||p.id<=first))yield return null;
                 Must(peers.Count(p=>p.ready)==1&&driver==-1&&passenger==-1,"departed driver's seats released");
             }else{
                 yield return new WaitForSecondsRealtime(1.7f);
                 ExitTown();ScreenPage("lan");yield return new WaitForSecondsRealtime(.42f);
                 code="123456";address="127.0.0.1";JoinGame();
                 while(Time.unscaledTime<deadline&&!inGame)yield return null;
-                Must(inGame&&client&&ownId==2,"guest rejoins existing town");
+                Must(inGame&&client&&ownId>first,"guest rejoins existing town");
             }
             Must(state.CargoCount==1&&state.BagCount==0&&!state.loose&&state.finds.Count(o=>o.id==1&&o.cargo)==1,
                 "one secured radio after reconnect");
@@ -81,6 +86,16 @@ public partial class Harbor{
             Request("yardsale",state.yardOffers[0].ticket);
             yield return new WaitForSecondsRealtime(.8f);
             Must(state.yardOffers[0].sold&&state.BagCount==1&&state.wallet==165,"LAN / competing buyers pay once after reconnect");
+            // The small stuff, used by the guest and seen by both.
+            deadline=Time.unscaledTime+90;
+            IEnumerator Both(System.Func<bool> ok,string what){while(!ok()&&Time.unscaledTime<deadline)yield return null;Must(ok(),"LAN / "+what);}
+            if(!master){Teleport(Gumballs[0]+V(.1f,0,-1.15f));yield return new WaitForSecondsRealtime(.5f);Request("toy-capsule",0);}
+            yield return Both(()=>capsuleBy>0&&(master||capsuleBy==ownId),"guest's capsule drops on both screens");
+            Must(state.wallet<=165||state.toyFifties==1,"LAN / capsule paid from the shared wallet");
+            if(!master){Teleport(NeighborSites[1]+V(0,0,1.6f));yield return new WaitForSecondsRealtime(.5f);Request("errand",9);}
+            yield return Both(()=>state.RunIndex==3&&state.activeRun==0&&state.NextNeighbor==5,"guest starts one of the new deliveries for the crew");
+            if(!master){Teleport(OddPlots[0].stand+V(0,.1f,.9f));yield return new WaitForSecondsRealtime(.5f);Request("odd-mow",0);}
+            yield return Both(()=>state.oddLawns[0].by>1&&(master||state.oddLawns[0].by==ownId+1),"guest holds the mower on both screens");
             if(master)yield return new WaitForSecondsRealtime(1.35f);
             Application.Quit();yield break;
         }
@@ -102,6 +117,9 @@ public partial class Harbor{
                 case "pages":yield return CorePages();break;
                 case "hobby":yield return HobbyChecks();break;
                 case "people":yield return PeopleChecks();break;
+                case "draws":yield return DrawChecks();break;
+                case "audio":yield return AudioChecks();break;
+                case "odd":case "photo":case "toys":case "antics":yield return FunChecks(only);break;
                 default:Must(false,"unknown part "+only);break;
             }
             Debug.Log("DONE PINEBAY");Application.Quit(failures>0?3:0);yield break;

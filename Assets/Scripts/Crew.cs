@@ -91,6 +91,7 @@ public partial class Harbor {
             case "snooze":SleepAsk(e);break;
             case "name":crewNames[e.id]=e.text.Length>14?e.text.Substring(0,14):e.text;break;
             case "voice":HearVoice(e);break;
+            default:FunEvent(e);break;
         }
     }
     // Speed in m/s, seconds on the floor. Called for ourselves only, the event has already gone out.

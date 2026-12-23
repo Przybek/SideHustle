@@ -63,7 +63,7 @@ public partial class Harbor {
             return;
         }
         if(grabbing&&MenuPage(drawn))return;
-        if(drawn==""||drawn=="build")Hud();
+        if(drawn==""||drawn=="build"){if(!photoUp)Hud();if(drawn=="")FunHud();}
         else if(drawn=="pause")PauseMenu();
         else if(drawn=="keys")KeysPage();
         else if(drawn=="creator")CreatorPage();

@@ -17,7 +17,8 @@ YOUR FIRST HOUR
 WAYS TO MAKE MONEY
 Reselling      Free finds, daily sales and special orders. Repair things before you sell them.
 Moving jobs    Couches, fridges and pianos. One person drags, two people carry.
-Deliveries     Three timed runs for the neighbors.
+Deliveries     Six timed runs for the neighbors.
+Odd jobs       Mow two lawns, round up four hens, take pictures for the Courier (P). See JOBS.txt.
 Growing        Plant, water, trim, weigh, bag. Sell to passers-by or take phone orders. Police notice.
 Wrecks         Buy a dead car, tow it home, fix four parts, sell it.
 Hunting        Track game in Pine Woods, haul it to Silas. Bears hit back.
@@ -26,6 +27,10 @@ Detecting      Follow the beeps in parks. Not everything under the grass is trea
 Businesses     Vending route, laundry, car wash, food cart. They need supplies and somebody to empty the till.
 Property       A house with room for eight more pots. A warehouse for stock.
 Lucky Gull     Slots and blackjack for game money only.
+
+FOOLING AROUND
+Hold K and pick something to do. People nearby have opinions about it.
+High striker on the boardwalk, payphones, a coin pony, capsule machines and cans to kick. Most cost a dollar or two.
 
 STAYING AWAKE
 A day lasts 24 minutes. After 16 hours awake you slow down, after 24 you sway, after 36 you nod off, and at 48 you wake up at the clinic with a bill.

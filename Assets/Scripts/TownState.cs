@@ -109,6 +109,7 @@ public static class Goods {
         var street=Street(op,id,actor,point);
         street??=LifeAct(op,id,actor,point);
         street??=PeopleAct(op,id,actor,point);
+        street??=FunAct(op,id,actor,point);
         if(street!=null)return street;
         var o=finds.Find(q=>q.id==id);
         bool pawn=(actor-Pawn).magnitude<4.2f;

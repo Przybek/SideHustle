@@ -1,3 +1,55 @@
+# Pinebay · po 0.8 · Drobne prace, wygłupy, dźwięki i wspólne modele
+
+23.12.2026 · Unity 6000.3.28f1 (projekt pozostaje na 6000.3.2f1) · Windows x64 · baza 6c626b2 · gałąź continue-0.8 · dowody w `../Playtest08/` i `../Retry/`. Wszystkie próby używały --playtest, bez zapisu do profilu gracza.
+
+| Próba | Wynik |
+|---|---|
+| Pełny przebieg solo | **279 PASS, 0 FAIL** |
+| Host i gość na jednym komputerze | 16 PASS i 16 PASS. Nowe: gość używa automatu z kapsułkami, zaczyna nową dostawę i bierze kosiarkę, obie strony to widzą |
+| Nowe części | odd 83, photo 60, toys 185, antics 77, audio 23. Bez FAIL |
+| Pozostałe części | people 68, rules 25, pages 3, law 8, heavy 8, body 14, bump 10, walk 7. Bez FAIL |
+| Wędkarstwo (hobby) | 14 PASS, **1 FAIL**: latający sum nie trafił w gracza. Losowe: po sześć przebiegów, nietknięte 0.8 zawiodło 3 razy, ta wersja ani razu |
+| Auta i ruch (cars) | 87 PASS, **1 FAIL**: 3 auta w kolejce dłużej niż 12 s, limit testu to 2. Losowe: po sześć przebiegów, nietknięte 0.8 i ta wersja zawiodły po 2 razy |
+| Koszt nowej zawartości | 89,8 FPS wobec 89,7 w nietkniętym 0.8. Wszystkie nowe prace i zabawki razem: 0,004–0,011 ms na klatkę |
+| Płynność końcowa | Aleja, 1920 × 1080: 89,9 FPS przy limicie 90, p99 11,5 ms, GPU 4,1 ms |
+| Obraz | Porównano 176 zrzutów sprzed i po zmianie oświetlenia na Forward+. Jasność, lampy i cienie bez zmian |
+| Niewykonane | Gra klawiaturą i myszą, dwa komputery, **odsłuch dźwięków** (34 nowe zmierzono, nikt ich nie słyszał), balans zarobków na wiele godzin |
+
+## Wspólne modele (GPU Resident Drawer)
+
+W mieście stoi ponad 30 tysięcy modeli, z czego około 28,5 tysiąca to powtórzenia: paprocie, trawa, krzewy, drzewa, latarnie. Karta graficzna rysuje je teraz z jednego wzorca, razem z cieniami. Modele użyte mniej niż 8 razy (teren, całe kwartały) zostają na zwykłej ścieżce, bo dzielenie wszystkiego dokładało karcie 10–20% pracy.
+
+Test `--only=draws` rysuje te same miejsca obiema drogami w jednym przebiegu. Mediana z pięciu przebiegów, najszybsza piąta część klatek, bez limitu FPS:
+
+| Miejsce | Osobno | Wspólnie | Wywołania rysowania |
+|---|---|---|---|
+| Aleja | 4,55 ms | 4,30 ms | ok. 4 650 → 1 800 |
+| Aleja nocą | 4,22 ms | 3,62 ms | ok. 3 150 → 1 280 |
+| Downtown | 2,98 ms | 2,93 ms | ok. 1 860 → 580 |
+| Park | 2,80 ms | 2,83 ms | 524 → 436 |
+| Summit Lane | 2,29 ms | 2,40 ms | 984 → 512 |
+
+Obrazy są identyczne (0,00% różnych pikseli). Zysk jest w gęstych miejscach, w otwartych jest strata do około 0,1 ms. Przy limicie 90 FPS na tym komputerze różnicy nie widać. Na mocno zajętym komputerze warunek „sharing is faster” potrafi nie przejść.
+
+---
+
+# Pinebay · po 0.8 · Kursy w Contacts
+
+22.12.2026 · Unity 6000.3.28f1 (projekt pozostaje na 6000.3.2f1) · Windows x64 · baza 6c626b2 · gałąź continue-0.8 · dowody w `../Playtest08/` i `../Baseline08/Playtest08/`.
+
+| Próba | Wynik |
+|---|---|
+| Baza 0.8 | Pełny przebieg 272 PASS, people 65, pages 3, rules 25. Bez FAIL |
+| Po zmianie | Pełny przebieg **275 PASS**, people **68 PASS**, pages 3, rules 25. Bez FAIL. Sześć nowych prób: wolny kurs, kurs w toku, kurs opłacony, brak niepoznanych osób na liście, czekający na dostawę na jej początku i ekran podczas kursu |
+| Host i gość na jednym komputerze | 12 PASS i 12 PASS |
+| Płynność | Aleja, 1920 × 1080: 89,8 FPS przed zmianą i 89,8 po niej, p99 11,6 i 11,7 ms |
+| Obraz | Obejrzano phone-contacts-offer i phone-contacts-run |
+| Niewykonane | Klikanie myszą na żywo, dwa komputery, pozostałe części --only (walk, bump, body, heavy, law, cars, hobby) |
+
+Stan kursu jest wyliczany z istniejących pól, bez zmian w zapisie i pakietach LAN.
+
+---
+
 # Pinebay · 0.8 · Pełna gra: praca, sen, ludzie, auta
 
 22.12.2026 · Unity 6000.3.2f1 · Windows x64 · baza 0cf7935 · dowody w `../Playtest08/`. Wszystkie próby używały --playtest, bez zapisu do profilu gracza. Nikt jeszcze nie grał w tę wersję klawiaturą i myszą, nikt nie słuchał dźwięku, a co-op sprawdzono tylko na jednym komputerze.

@@ -41,6 +41,26 @@ public partial class Scenery {
             for(int i=0;i<8;i++)Limb(t,V(-.36f+i*.09f,.25f,i%2==0?-.035f:.035f),V(-.27f+i*.09f,.25f,i%2==0?.035f:-.035f),.016f,"f0b92e",1);
             for(int i=0;i<5;i++){float x=-.28f+i*.14f;Limb(t,V(x,.24f,0),V(x,.4f,0),.013f,i%2==0?"5b9bd0":"e8779b",1);Oval(t,V(x,.43f,0),V(.014f,.028f,.014f),"ffb02e");}
         };
+        items["run3"]=t=>{
+            Box(t,0,.02f,0,.86f,.04f,.5f,"a87a45");for(int s=-1;s<=1;s+=2){Box(t,0,.13f,s*.24f,.86f,.22f,.025f,"b98a52");Box(t,s*.42f,.13f,0,.025f,.22f,.5f,"b98a52");}
+            for(int i=0;i<11;i++)Oval(t,V(-.3f+i%4*.2f+(i/4%2)*.06f,.27f+i/8*.09f,-.14f+i/4%3*.14f),V(.095f,.09f,.095f),i%3==0?"f0a25a":i%3==1?"ee8f52":"f4b66e");
+        };
+        items["run3b"]=t=>{
+            Cone(t,V(0,0,0),.4f,.14f,"c9ccd0",18,1.12f);Oval(t,V(0,.15f,0),V(.41f,.06f,.41f),"d99a4a");
+            for(int i=0;i<5;i++){Limb(t,V(-.3f+i*.15f,.2f,-.26f),V(-.3f+i*.15f,.2f,.26f),.022f,"eec27a",1);Limb(t,V(-.26f,.215f,-.3f+i*.15f),V(.26f,.215f,-.3f+i*.15f),.022f,"e8b768",1);}
+        };
+        items["run4"]=t=>{
+            Cone(t,V(0,0,0),.24f,.46f,"a9d4dd",18,1);Cone(t,V(0,.46f,0),.25f,.07f,"5d7b41",18,1);
+            Oval(t,V(0,.25f,-.23f),V(.1f,.065f,.05f),"f08a2c");Oval(t,V(.12f,.25f,-.21f),V(.05f,.07f,.02f),"f4a54e");Oval(t,V(-.06f,.27f,-.275f),V(.012f,.012f,.012f),"17191b");
+        };
+        items["run5"]=t=>{
+            Limb(t,V(-.12f,.02f,0),V(-.12f,.3f,0),.03f,"b9bec4",1);Limb(t,V(-.12f,.3f,0),V(-.24f,.36f,0),.03f,"b9bec4",1);Limb(t,V(-.12f,.3f,0),V(0,.36f,0),.03f,"b9bec4",1);
+            Limb(t,V(-.24f,.36f,0),V(-.24f,.78f,0),.03f,"b9bec4",1);Limb(t,V(0,.36f,0),V(0,.78f,0),.03f,"b9bec4",1);
+        };
+        items["run5b"]=t=>{
+            Cone(t,V(0,0,0),.24f,.24f,"d3483b",16,.8f);Cone(t,V(0,.25f,0),.17f,.44f,"cfe3e6",16,1.3f);Cone(t,V(0,.69f,0),.23f,.06f,"26221f",16,.9f);
+            Limb(t,V(.2f,.34f,0),V(.34f,.4f,0),.025f,"cfe3e6",1);Limb(t,V(.34f,.4f,0),V(.32f,.62f,0),.025f,"cfe3e6",1);Oval(t,V(0,.12f,-.21f),V(.04f,.04f,.02f),"f2d24b");
+        };
         items["rod"]=t=>{var r=ToolModel(Rod);r.SetParent(t,false);r.localRotation=Quaternion.Euler(-38,90,0);};
         items["detector"]=t=>{var r=ToolModel(Detector);r.SetParent(t,false);r.localRotation=Quaternion.Euler(18,64,0);};
         items["drip"]=t=>{for(int i=0;i<2;i++){var p=V(i*.2f-.1f,0,i*.07f);Cone(t,p+V(0,.12f,0),.07f,.2f,i==0?"6fa8c9":"86b9d4",10,1);Cone(t,p+V(0,.04f,0),.022f,.08f,"e9e1cf",8,3.1f);Limb(t,p,p+V(0,.05f,0),.014f,"e9e1cf",1);Oval(t,p+V(0,-.03f,0),V(.016f,.024f,.016f),"4f93bd");}};
@@ -48,7 +68,7 @@ public partial class Scenery {
     }
 }
 public partial class Harbor {
-    static string JobKey(int run,int leg)=>run==0&&leg>1?"run0b":"run"+run;
+    static string JobKey(int run,int leg)=>run==0&&leg>1?"run0b":(run==3||run==5)&&leg>1?"run"+run+"b":"run"+run;
     void JobPicture(float x,float y,float s,string key,bool frame=true){
         if(frame)Round(x,y,s,s,"f3e6c8",s*.14f);
         var pic=city.Thumb(key);

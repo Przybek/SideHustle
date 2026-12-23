@@ -405,7 +405,7 @@ public partial class Harbor {
             int n=state.heavy.Count(h=>h.kind>=Rabbit&&h.kind<=Bear&&(h.cargo&&(state.truck-Poacher).sqrMagnitude<256||!h.cargo&&(h.pos-Poacher).sqrMagnitude<81));
             return Offer("poach",n==0?"Talk to Silas":"Sell "+n+(n==1?" animal":" animals"),n==0?"He buys what you drag out of the woods":null);
         }
-        return false;
+        return AimFun();
     }
     bool UseStreet(){
         switch(action){
@@ -425,7 +425,7 @@ public partial class Harbor {
             case "table":case "sleep":case "wreck":case "venture":case "shelf":case "deed":
                 selected=target;sleepHours=8;ScreenPage(action);return true;
         }
-        return false;
+        return UseFun();
     }
     void UsePot(){
         var p=state.pots[target];
@@ -449,7 +449,7 @@ public partial class Harbor {
         jitters=MoveTowards(jitters,0,dt/70);
         if(!SlotReady(tool))tool=0;
         if(reloadUntil>0&&Time.time>reloadUntil){reloadUntil=0;if(tool==2||tool==3)chamber[tool]=Min(Rounds[tool],tool==2?state.ammo:state.shells);}
-        SwingTick();DrinkTick();PourTick(dt);ToolTick(dt);RodTick(dt);GeyserTick(dt);
+        SwingTick();DrinkTick();PourTick(dt);ToolTick(dt);RodTick(dt);GeyserTick(dt);FunTick(dt);
         city.RefreshHome(state);city.RefreshWrecks(state);city.RefreshCustomers(state);city.Steam(state,pos);
         var towed=state.wrecks.Find(w=>w.state==2);
         if(towed!=null){city.Tow(towed,city.pickup.position,city.pickup.rotation,!towing);towing=true;}else towing=false;
@@ -457,7 +457,7 @@ public partial class Harbor {
     bool towing;
     // Leaving town puts away everything the host was moving.
     void ClearStreet(){
-        ClearLures();
+        ClearLures();FunClear();
         foreach(var l in loads.Values)if(l.t)Destroy(l.t.gameObject);loads.Clear();
         foreach(var b in beasts)if(b.rig.t)Destroy(b.rig.t.gameObject);beasts.Clear();
         foreach(var o in officers){if(o.actor)Destroy(o.actor.gameObject);o.actor=null;}
@@ -467,6 +467,7 @@ public partial class Harbor {
     // Keys that work on foot with no page open. Returns true when it swallowed the click.
     bool StreetKeys(){
         if(Busy){SkillTick(Input.GetKeyDown(KeyCode.E)||Input.GetMouseButtonDown(0));return true;}
+        if(FunKeys())return true;
         for(int i=0;i<8;i++)if(Input.GetKeyDown(KeyCode.Alpha1+i))PickTool(i);
         if(Input.GetKeyDown(KeyCode.Z)){Topple(ownId,walkVelocity*1.25f+Vector3.up*2.4f,1.6f);return true;}
         if(Input.GetKeyDown(KeyCode.V)){third=!third;lookBoom=1;}

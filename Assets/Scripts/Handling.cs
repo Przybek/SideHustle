@@ -67,6 +67,7 @@ public partial class Harbor {
         if((op=="heave"||op=="unheave")&&driver>=0)return "Park and leave the pickup first";
         if(op=="shop"&&id==0&&Near(actor,TownState.Desks[3],3.2f))op="rest";
         string core=CoreAction(op,id,actor,point,who);
+        core??=FunAsk(op,id,actor,point,who);
         if(core!=null)return core;
         if(op=="throw"||op=="place"||op=="drop"){
             if(Seated(who))return "Step out of the pickup first";

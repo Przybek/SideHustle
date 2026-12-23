@@ -36,7 +36,7 @@ public partial class Harbor:MonoBehaviour {
     string[] args;
     void Start(){
         args=Environment.GetCommandLineArgs();
-        testing=args.Contains("--playtest");
+        testing=args.Contains("--playtest");if(testing)AudioListener.volume=0;
         Application.targetFrameRate=90;
         QualitySettings.vSyncCount=0;
         LoadUI();
@@ -69,7 +69,7 @@ public partial class Harbor:MonoBehaviour {
     }
     void StartGame(TownState incoming=null){
         if(city==null){
-            city=new Scenery(surface);city.Create();
+            city=new Scenery(surface);city.Create();city.ShareRepeats(ShareLeast);
             body=new GameObject("Player").AddComponent<CharacterController>();
             body.height=1.75f;body.radius=.29f;body.center=V(0,.91f,0);body.stepOffset=.32f;body.skinWidth=.032f;
         }
@@ -86,7 +86,7 @@ public partial class Harbor:MonoBehaviour {
         }
         if(state==null)state=Fresh();
         body.enabled=false;
-        state.Upgrade();state.EnsureYardSales();viewingOffer=-1;
+        if(incoming==null)state.Loaded();else{state.Upgrade();state.EnsureYardSales();}viewingOffer=-1;
         if(!Region.Inside(spawn,0)||Region.Void(spawn.x,spawn.z))spawn=Spawn;
         spawn=Region.OnLand(spawn);
         state.truck=Region.OnLand(state.truck);

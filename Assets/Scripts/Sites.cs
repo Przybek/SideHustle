@@ -13,6 +13,7 @@ public partial class Scenery {
         foreach(var a in Addresses)Doorstep(a.name,a.at);
         PoacherCamp(Poacher);FishStallAt(FishStall);
         for(int i=0;i<Dens.Length;i++)Den(Dens[i],i);
+        FunSites();
     }
     Transform Site(string name,Vector3 at,float yaw=0){
         var t=Group(name,at,yaw);m.Begin(t,townMat);return t;

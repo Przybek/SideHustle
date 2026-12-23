@@ -21,10 +21,10 @@ Miara jakości to sześć zrzutów od właściciela (RV There Yet, How to Fish, 
 
 ## Rozgrywka
 
-1. Wielka piątka: gdy obie osoby machają, ma być głośniejsza, z efektem. W biegu może przewracać.
+1. Wielka piątka: gdy obie osoby machają, ma być głośniejsza, z efektem. W biegu może przewracać. Zrobione po 0.8.
 2. Auta: resztki kolejek na skrzyżowaniach, światła, radiowozy w ruchu, zaparkowane auta przesuwane po uderzeniu.
 3. Biznesy mają prosty dochód. Każdy potrzebuje własnej minigry: food truck, myjnia, pralnia, automaty.
-4. Z listy właściciela brakuje: przeszukiwania śmietników jako osobnej pętli, koszenia, odśnieżania, holowania na zlecenie, fotografii, remontów, aukcji magazynów, pracowników NPC, łodzi, zawodów wędkarskich, bilarda i kręgli.
+4. Z listy właściciela brakuje: przeszukiwania śmietników jako osobnej pętli, odśnieżania, holowania na zlecenie, remontów, aukcji magazynów, pracowników NPC, łodzi, zawodów wędkarskich, bilarda i kręgli.
 5. Burze i awarie prądu, wspólne i prywatne konto, rozwój umiejętności.
 6. Balans na wiele godzin i targowanie na wyprzedażach nie były symulowane.
 
