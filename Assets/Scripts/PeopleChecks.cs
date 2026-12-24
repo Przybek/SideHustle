@@ -158,6 +158,15 @@ public partial class Harbor {
             if(app=="jobs"){workTab=1;yield return null;yield return Shot("phone-jobs2");workTab=0;}
             if(app=="land"){landTab=1;yield return null;yield return Shot("phone-land2");landTab=0;}
         }
+        // ---------- contacts and the daily runs ----------
+        int june=People.Of("june").id,ray=People.Of("ray").id;state.regards.RemoveAll(r=>r.who==june);state.Act("meet",ray,Vector3.zero,Vector3.zero);
+        Must(ContactRows().All(r=>r.who!=june),"people / contacts leave out people nobody met");
+        errors=0;first="";yield return Open("contacts");listScroll=ContactRows().FindIndex(r=>r.who==ray);notice="";for(int i=0;i<12;i++){Tick();yield return null;}yield return Shot("phone-contacts-offer");listScroll=0;
+        state.activeRun=1;state.runLeg=1;state.tipUntil=state.day*24f+state.hour+2;
+        var rows=ContactRows();
+        Must(rows[0].who==june&&rows.Count(r=>r.who==june)==1&&!state.Met(june),"people / whoever waits for a delivery tops the contacts");
+        for(int i=0;i<12;i++){Tick();yield return null;}yield return Shot("phone-contacts-run");
+        Must(errors==0&&page=="contacts","people / contacts during a run"+(first==""?"":"  "+first));
         Application.logMessageReceived-=Watch;
         ScreenPage("");state=old;(_,yaw,pitch,_,markerName,marker,myLook,myName,held,holstered)=back;
         Teleport(back.pos-Vector3.up*.12f);SyncProps(false);notice="";Look();

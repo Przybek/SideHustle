@@ -1,4 +1,4 @@
-SIDE HUSTLE  /  PINEBAY 0.10
+SIDE HUSTLE  /  PINEBAY 0.11
 Windows x64, solo or up to four friends on one local network
 
 Extract the entire ZIP and run Side Hustle.exe. Everyone in a session needs the same build.
@@ -18,12 +18,13 @@ YOUR FIRST HOUR
 WAYS TO MAKE MONEY
 Reselling      Free finds, daily sales and special orders. Repair things before you sell them.
 Moving jobs    Couches, fridges and pianos. One person drags, two people carry.
-Deliveries     Three timed runs for the neighbors.
+Deliveries     Six timed runs for the neighbors.
 Favors         People with a ! over their head want something odd and pay well. Ask if they need a hand.
+Odd jobs       Mow two lawns and round up four hens. See JOBS.txt.
 Growing        Plant, water, trim, weigh, bag. Sell to passers-by or take phone orders. Police notice.
 Wrecks         Buy a dead car, tow it home, fix four parts, sell it.
 Towing         Somebody breaks down on the old streets. Fix it there, or tow it to Keller Motors with the owner on the roof.
-Photos         K opens the camera. The paper buys three subjects a day. A friend in the frame pays extra.
+Photos         P opens the camera. The paper buys three subjects a day. A better retake or a friend next to the subject pays extra.
 Auctions       Storage units at Dockside Freight, 8 AM to 8 PM. One look with a flashlight, then outbid three people.
 Hunting        Track game in Pine Woods, haul it to Silas. Bears hit back.
 Fishing        Rod from Ridgeline Arms. Sell at the stall by the pier. Big fish pull you in.
@@ -32,6 +33,10 @@ Businesses     Vending route, laundry, car wash, food cart. They need supplies a
                Work the rush yourself for a minute: keys 1-4 hand things over, A and D switch customer.
 Property       A house with room for eight more pots. A warehouse for stock.
 Lucky Gull     Slots and blackjack for game money only.
+
+FOOLING AROUND
+Hold K and pick something to do. People nearby have opinions about it.
+High striker on the boardwalk, payphones, a coin pony, capsule machines and cans to kick. Most cost a dollar or two.
 
 STAYING AWAKE
 A day lasts 24 minutes. After 16 hours awake you slow down, after 24 you sway, after 36 you nod off, and at 48 you wake up at the clinic with a bill.
@@ -56,6 +61,6 @@ Music only plays from the portable radio in the camper. E turns it on, R changes
 SAVES
 Solo and hosted towns use the same autosave. Joining a friend never touches your own save.
 %USERPROFILE%\AppData\LocalLow\Harbor Arcade\Side Hustle\pinebay-v3.json
-Saves from 0.7, 0.8 and 0.9 load in 0.10.
+Saves from 0.7, 0.8, 0.9 and 0.10 load in 0.11.
 
 All people, shops and brands are fictional. Everyone in town is an adult.

@@ -103,8 +103,8 @@ public partial class Harbor {
             if(s.activeRun==0)for(int i=0;i<Runs.Length;i++)if(!s.RunPaid(i)){int a=Runs[i].start;Add("start"+i,(s.runsDelivered==0?55:45)-i*2,"people",cSky,"Help "+NeighborNames[a]+" out",Runs[i].title+". "+Cash(Runs[i].fee)+", and a tip if you are quick.",NeighborNames[a],NeighborSites[a]);break;}
             var car=s.wrecks.Where(w=>w.state==0).OrderBy(Asking).FirstOrDefault();
             if(car!=null&&!s.wrecks.Any(w=>w.state>0)&&s.wallet>=Asking(car)+180)Add("buywreck",s.flips==0?58:49,"wrench",cSun,"Flip a wreck",TownState.Cars[car.model].name+" for "+Cash(Asking(car))+". Fixed up it sells for "+Cash(TownState.Cars[car.model].full)+".","Wrecks at "+Names.Recycling,car.pos);
-            int snap=Enumerable.Range(0,3).Where(i=>!s.PhotoSold(i)).DefaultIfEmpty(-1).First();
-            if(snap>=0&&s.hour>7&&s.hour<22){var b=Briefs[s.Brief(snap)];Add("photo",s.photos==0?56:43,"camera",cPink,"Photo for the paper",b.title+". "+Cash(b.pay)+". Press K for the camera.");}
+            int snap=Enumerable.Range(0,3).Where(i=>s.PhotoBest(i)==0).DefaultIfEmpty(-1).First();
+            if(snap>=0&&s.hour>7&&s.hour<22){var b=PhotoList[PhotoPick(s.day,snap)];Add("photo",s.photoSold==0?56:43,"camera",cPink,"Photo for the paper",b.title+". "+Cash(b.pay)+". Press P for the camera.");}
             if(s.Has(6))Add("fish",s.hour<9||s.hour>17?48:40,"drop",cSky,"Go fishing","Take out the rod with 7. The stall by the pier buys the catch.","Fish stall",FishStall);
             else if(s.wallet>=125)Add("rod",41,"drop",cSky,"Buy a fishing rod","$85 at "+StoreNames[8]+". The bay is free.",StoreNames[8],Desks[8]);
         }

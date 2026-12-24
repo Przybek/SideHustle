@@ -19,7 +19,7 @@ public partial class Harbor {
     static readonly string[] ToolNames={"Hands","Bat","Revolver","Shotgun","Pocket","Bags","Fishing rod","Detector"};
     int PocketCount(int i)=>i==0?state.smokes:i==1?state.cigars:i==2?state.joints:i==3?state.coffees:state.cans;
     bool SlotReady(int s)=>s==0||(s<=3||s>=6)&&state.Has(s)||s==4&&(puffs>0||Enumerable.Range(0,5).Any(i=>PocketCount(i)>0))||s==5&&state.BagTotal>0;
-    int ShownTool=>state==null||Driving||selfDown||Hauling!=null?0:snapping?12:tool==4?PocketModel[pocket]:tool>=6?Rod+tool-6:tool;
+    int ShownTool=>state==null||Driving||selfDown||Hauling!=null?0:photoUp?12:tool==4?PocketModel[pocket]:tool>=6?Rod+tool-6:tool;
     void PickTool(int s){
         if(!SlotReady(s)){Toast(s==4?"Nothing in your pockets":s==5?"No packed bags on you":"No "+ToolNames[s].ToLowerInvariant()+". Ridgeline Arms sells one.");return;}
         if(s==4){
@@ -39,7 +39,7 @@ public partial class Harbor {
     readonly int[] chamber={0,0,6,5};
     static readonly int[] Rounds={0,0,6,5};
     void ToolTick(float dt){
-        int want=page==""&&!third&&!snapping?ShownTool:0;
+        int want=page==""&&!third&&!photoUp?ShownTool:0;
         if(gripKind!=want){
             gripLift=MoveTowards(gripLift,0,dt*7);
             if(gripLift<=0||!grip){
@@ -411,7 +411,7 @@ public partial class Harbor {
             if(MessageFor("silas")||state.CanGive(People.Of("silas"),pos))return Offer("poach","Talk to Silas",null);
             return Offer("poach",n==0?"Talk to Silas":"Sell "+n+(n==1?" animal":" animals"),n==0?"He buys what you drag out of the woods":null);
         }
-        return false;
+        return AimFun();
     }
     bool UseStreet(){
         switch(action){
@@ -431,7 +431,7 @@ public partial class Harbor {
             case "table":case "sleep":case "wreck":case "venture":case "shelf":case "deed":
                 selected=target;sleepHours=8;ScreenPage(action);return true;
         }
-        return false;
+        return UseFun();
     }
     void UsePot(){
         var p=state.pots[target];
@@ -455,7 +455,7 @@ public partial class Harbor {
         jitters=MoveTowards(jitters,0,dt/70);
         if(!SlotReady(tool))tool=0;
         if(reloadUntil>0&&Time.time>reloadUntil){reloadUntil=0;if(tool==2||tool==3)chamber[tool]=Min(Rounds[tool],tool==2?state.ammo:state.shells);}
-        SwingTick();DrinkTick();PourTick(dt);SnapTick(dt);ToolTick(dt);RodTick(dt);GeyserTick(dt);
+        SwingTick();DrinkTick();PourTick(dt);ToolTick(dt);RodTick(dt);GeyserTick(dt);FunTick(dt);
         city.RefreshHome(state);city.RefreshWrecks(state);city.RefreshCustomers(state);city.Steam(state,pos);
         var towed=state.wrecks.Find(w=>w.state==2);
         if(towed!=null){city.Tow(towed,city.pickup.position,city.pickup.rotation,!towing);towing=true;}else towing=false;
@@ -464,7 +464,7 @@ public partial class Harbor {
     bool towing;
     // Leaving town puts away everything the host was moving.
     void ClearStreet(){
-        ClearLures();
+        ClearLures();FunClear();
         foreach(var l in loads.Values)if(l.t)Destroy(l.t.gameObject);loads.Clear();
         foreach(var b in beasts)if(b.rig.t)Destroy(b.rig.t.gameObject);beasts.Clear();
         foreach(var o in officers){if(o.actor)Destroy(o.actor.gameObject);o.actor=null;}
@@ -473,8 +473,8 @@ public partial class Harbor {
     }
     // Keys that work on foot with no page open. Returns true when it swallowed the click.
     bool StreetKeys(){
-        if(SnapKeys())return true;
         if(Busy){SkillTick(Input.GetKeyDown(KeyCode.E)||Input.GetMouseButtonDown(0));return true;}
+        if(FunKeys())return true;
         for(int i=0;i<8;i++)if(Input.GetKeyDown(KeyCode.Alpha1+i))PickTool(i);
         if(Input.GetKeyDown(KeyCode.Z)){Topple(ownId,walkVelocity*1.25f+Vector3.up*2.4f,1.6f);return true;}
         if(Input.GetKeyDown(KeyCode.V)){third=!third;lookBoom=1;}

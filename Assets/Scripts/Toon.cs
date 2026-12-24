@@ -346,9 +346,9 @@ public partial class Harbor {
             Round(x,y+lift,w,44,Tone(f,.84f),22);Round(x,y+lift,w,40,f,22);
             Glyph(TabGlyphs[i],x+18,y+11+lift,20,cLine,f);
             D(x+46,y-2+lift,w-50,44,TabNames[i],19);
-            if(i==3&&state.activeRun>0)Dot(x+w-4,y+3,12,cBerry,2.5f);
+            if(i==3&&state.RunNow>0)Dot(x+w-4,y+3,12,cBerry,2.5f);
             if(GUI.Button(r,"",GUIStyle.none)&&!active){Sound();ScreenPage(TabPages[i]);}
-            if(i==3&&state.activeRun>0&&state.TipLeft>0)Note(x-10,y+50,w+20,"tip timer running",13,cBerry,-3,1);
+            if(i==3&&state.RunNow>0&&state.TipLeft>0)Note(x-10,y+50,w+20,"tip timer running",13,cBerry,-3,1);
             x+=w+10;
         }
     }

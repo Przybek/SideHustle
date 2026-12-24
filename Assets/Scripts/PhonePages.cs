@@ -19,7 +19,7 @@ public partial class Harbor {
         for(int i=0;i<tabs.Length;i++){
             float tx=x+6+i*sw;var r=new Rect(tx,y+5,sw,34);
             if(on==i){Round(tx-2.5f,y+2.5f,sw+5,39,cLine,20);Round(tx,y+5,sw,34,Tone(cSun,.85f),17);Round(tx,y+5,sw,31,cSun,17);}
-            D(tx,y+3,sw,36,tabs[i],17,on==i?cLine:cMuted,1);
+            D(tx,y+3,sw,36,tabs[i],tabs.Length>4?14:17,on==i?cLine:cMuted,1);
             if(GUI.Button(r,"",GUIStyle.none)&&on!=i){Sound();on=i;listScroll=0;}
         }
         return was!=on;
@@ -55,12 +55,23 @@ public partial class Harbor {
         if(i>=0&&i<YardSites.Length)return (YardNames[i]+"  ·  "+YardHours(i),YardSites[i],true);
         return p.key switch{"abe"=>(Names.Pawn,Pawn,true),"silas"=>("Camp  ·  "+Borough.Area(Poacher),Poacher,true),"marge"=>("Fish stall by the pier",FishStall,true),"ranger"=>(BinNames[7],city.ranger?city.ranger.home:Bins[7],true),_=>("On patrol",pos,false)};
     }
+    // Everybody the crew has met, best friends first. Whoever waits for the current delivery
+    // comes before them, met or not, because that is who the player is looking for.
+    List<Regard> ContactRows(){
+        var rows=state.regards.OrderBy(r=>r.who>=100).ThenByDescending(r=>r.mood).ThenBy(r=>r.who).ToList();
+        if(state.NextNeighbor>=0){
+            int id=People.Of(People.Neighbors[state.NextNeighbor]).id;
+            var next=rows.Find(r=>r.who==id)??new Regard{who=id};
+            rows.Remove(next);rows.Insert(0,next);
+        }
+        return rows;
+    }
     void ContactsApp(float x,float y,float w){
         float sx=x+24,sw=w-48;
-        var known=state.regards.OrderBy(r=>r.who>=100).ThenByDescending(r=>r.mood).ThenBy(r=>r.who).ToList();
-        int named=People.All.Count(p=>p.id<100),met=known.Count(r=>r.who<100);
+        var known=ContactRows();
+        int named=People.All.Count(p=>p.id<100),met=state.regards.Count(r=>r.who<100),strangers=state.regards.Count-met;
         D(sx,y-6,sw,28,met+" of "+named+" locals met",18);
-        B(sx,y-6,sw,28,known.Count-met>0?known.Count-met+(known.Count-met==1?" stranger":" strangers"):"",14,cMuted,2);
+        B(sx,y-6,sw,28,strangers>0?strangers+(strangers==1?" stranger":" strangers"):"",14,cMuted,2);
         const int show=5;
         int from=Scrolled(new Rect(sx,y+32,sw,show*92),known.Count,show);
         if(known.Count==0)Note(sx+10,y+50,sw-20,"nobody yet. walk up to someone and press E",18,cMuted,-2);
@@ -70,7 +81,10 @@ public partial class Harbor {
             if(r.who<100&&p==null)continue;
             var look=p?.look??global::Look.Street(Seed(r.who));
             var (place,at,here)=WhereIs(r.who);
-            Slab(sx,ry,sw,80,cPaper,16,3,3);
+            int site=p==null?-1:Array.IndexOf(People.Neighbors,p.key);
+            var (gig,run)=state.LeadFor(site);
+            bool waiting=gig==Lead.Waiting,offer=gig==Lead.Offer;
+            Slab(sx,ry,sw,80,waiting?"ffffff":cPaper,16,3,waiting?5:3);
             Round(sx+9,ry+8,64,64,cLine,14);Round(sx+12,ry+11,58,58,"f3e6c8",11);
             var face=city.Portrait(look.Code);
             if(face)GUI.DrawTexture(new Rect(sx+12,ry+11,58,58),face,ScaleMode.ScaleAndCrop,false,0,Color.white,0,11);
@@ -81,9 +95,13 @@ public partial class Harbor {
             Chip(ref cx,ry+5,f.word,false,12,f.fill,false,false);
             int desk=p==null?-1:Array.IndexOf(People.Clerks,p.key);
             string perk=desk>=0&&r.mood>=2?"  ·  10% off":desk>=0&&r.mood<=-2?"  ·  charges you extra":"";
-            B(sx+86,ry+36,sw-206,20,Fit((p?.role??People.All.FirstOrDefault(q=>q.key==People.TraitName(Seed(r.who))).role)+perk,14,sw-206,true),14,"4a4050");
+            if(waiting||offer)B(sx+86,ry+36,sw-206,20,Fit(waiting?"Waiting for you  ·  "+Runs[run].title:"Has a run  ·  "+Runs[run].title+"  ·  "+Cash(Runs[run].fee),14,sw-206,true),14,waiting?cBerry:cLeafDk);
+            else B(sx+86,ry+36,sw-206,20,Fit((p?.role??People.All.FirstOrDefault(q=>q.key==People.TraitName(Seed(r.who))).role)+perk,14,sw-206,true),14,"4a4050");
             B(sx+86,ry+56,sw-206,20,Fit(place+(here?"  ·  "+Metres(at):""),13,sw-206,true),13,cMuted);
-            if(here&&ToonBtn(sx+sw-104,ry+20,90,38,"Mark",cSun,15))Track(name,at);
+            // "Meet" pins move on with the run, plain pins stay where the player put them.
+            if(here&&ToonBtn(sx+sw-104,ry+20,90,38,waiting?"Meet":"Mark",waiting?cLeaf:cSun,15)){
+                if(waiting||offer)TrackNeighbor(site);else Track(name,at);
+            }
         }
         if(known.Count>show)B(sx,y+32+show*92-6,sw,22,(from+1)+" to "+Min(known.Count,from+show)+" of "+known.Count,13,cMuted,1);
     }
@@ -92,10 +110,11 @@ public partial class Harbor {
     static string Left(float hours)=>hours<=0?"late":hours<1?RoundToInt(hours*60)+" min left":FloorToInt(hours)+" h "+FloorToInt(hours%1*60)+" min left";
     void WorkApp(float x,float y,float w){
         float sx=x+24,sw=w-48;
-        Segments(sx,y-6,sw,new[]{"Moving","Errands","Photos","Roadside"},ref workTab);
+        Segments(sx,y-6,sw,new[]{"Moving","Deliveries","Odd jobs","Photos","Roadside"},ref workTab);
+        if(workTab==2){SideApp(x,y+56,w);return;}
         if(workTab==1){GigsApp(x,y+56,w);return;}
-        if(workTab==2){PhotosApp(x,y+60,w);return;}
-        if(workTab==3){RoadsideApp(x,y+60,w);return;}
+        if(workTab==3){PhotoDesk(x,y+60,w);return;}
+        if(workTab==4){RoadsideApp(x,y+60,w);return;}
         y+=60;
         bool on=state.move>0;
         if(state.movePay==0){
@@ -239,7 +258,7 @@ public partial class Harbor {
         string[] tones={cCream2,cSun,cSky,cOrange,cPink,cBerry,cTeal};
         string f=tones[(int)t];
         Slab(sx,y-6,sw,158,f,18,3,5);
-        B(sx+20,y+2,sw-40,22,"Pinebay Daily  ·  Day "+state.day,14,Dark(f)?cCream:"4a4050");
+        B(sx+20,y+2,sw-40,22,"Pinebay Courier  ·  Day "+state.day,14,Dark(f)?cCream:"4a4050");
         D(sx+20,y+22,sw-40,38,kind[(int)t],27,Dark(f)?cCream:cLine);
         Txt(sx+20,y+62,sw-40,44,t==Trouble.None?"Nothing on fire. People are out, shops are open, and prices are normal.":state.headline,15,Dark(f)?cCream:cLine,roundFont,3,true);
         if(t!=Trouble.None){

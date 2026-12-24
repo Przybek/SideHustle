@@ -1,3 +1,39 @@
+# Pinebay · 0.11 · Zmiany ma4715 połączone z 0.10
+
+24.12.2026 · Unity 6000.3.2f1 · Windows x64 · baza 5a5f251 + be26080 (fork ma4715, gałąź continue-0.8) · próby w prywatnej kopii, na niewidocznym pulpicie Windows, bez dźwięku i bez zapisu do profilu gracza.
+
+| Połączenie | Co zrobiono | Wynik |
+|---|---|---|
+| Dwa aparaty | jeden aparat pod P (kod ma4715: ocena kadru, kontrola hosta, dopłata za lepsze ujęcie) i nasze tematy, premia za znajomego, pierwsza strona i album. 24 tematy, trzy dziennie, komplet w 8 dni | photo 60, trade 30 PASS |
+| Klawisz K | koło wygłupów. Aparat przeszedł na P, także w podpowiedziach i na liście klawiszy | antics 77 PASS |
+| Dwie piątki | host widzi obie uniesione ręce (ręka czeka do 3,4 s), premia do chodzenia z 0.10, w biegu obie osoby lądują na ziemi | w antics |
+| Zakładki w Work | Moving, Deliveries, Odd jobs, Photos, Roadside | zrzuty obejrzane |
+| Miejsca zabawek | pierwszy przebieg: zaparkowane auto przed budką telefoniczną 0 i puszka 0 za blisko słupa wielkiego okonia. Ulica rezerwuje teraz te miejsca, puszka przesunięta o 1,7 m | toys 185 PASS |
+| Światło (Forward+) | dziesięć miejsc w dzień i w nocy porównanych z 0.10 | średnia barwa każdego kadru taka sama, różnica najwyżej 1 na 255 |
+
+| Próba na gotowym wydaniu SideHustle-0.11-Windows | Wynik |
+|---|---|
+| Pełny przebieg solo | 286 PASS, 0 FAIL |
+| Host i gość na jednym komputerze | 18 i 18 PASS. Nowe: kapsułka, nowa dostawa i kosiarka gościa widoczne na obu ekranach |
+| Pozostałe części | toys 185, cars 97, odd 83, antics 77, core 74, people 68, solid 63, photo 60, trade 30, rules 25, audio 23, shift 19, guide 18, hobby 16, body 14, bump 14, favours 12, heavy 8, law 8, streets 7, walk 7, pages 3, live 2, draws 10: wszystkie PASS |
+| Płynność w alei | 1920x1080, 90.2 kl./s przy limicie 90, p50 11.11 ms, p95 11.56 ms, p99 12.05 ms, gdy obok działała druga kopia testowa |
+
+## Wspólne modele na tej wersji
+
+Test `draws`: te same miejsca narysowane obiema drogami w jednym przebiegu, bez limitu klatek, 1920×1080, RTX 4060 Ti. Obok działała gra właściciela.
+
+| Miejsce | Osobno | Wspólnie | Wywołania rysowania |
+|---|---|---|---|
+| Aleja | 5,44 ms | 5,28 ms | 5564 → 2038 |
+| Downtown | 3,98 ms | 3,75 ms | 2185 → 763 |
+| Park | 4,09 ms | 4,11 ms | 787 → 622 |
+| Summit Lane | 2,76 ms | 2,85 ms | 1045 → 560 |
+| Aleja nocą | 4,90 ms | 4,73 ms | 3736 → 1546 |
+
+Niewykonane: gra na żywo klawiaturą i myszą, odsłuch, próba na dwóch komputerach, zdjęcia, holowanie, aukcje i wspólna piątka z prawdziwym gościem, słabszy komputer.
+
+---
+
 # Pinebay · 0.10 · Nowy chód, żywsze ulice, zdjęcia, holowanie i aukcje
 
 23.12.2026 · Unity 6000.3.2f1 · Windows x64 · baza cd2bfc1 · próby w prywatnej kopii, bez dźwięku i bez zapisu do profilu gracza.
@@ -54,6 +90,58 @@ Znalezione i naprawione podczas końcowych prób: zaparkowane auto stało przed 
 Od tej wersji --playtest jest bezgłośny, bo testy przeszkadzały właścicielowi przy tym samym komputerze.
 
 Niewykonane: odsłuch i AudioChecks(), głos i krótkofalówka na dwóch komputerach, gra na żywo klawiaturą i myszą, balans wielu godzin, test z ludźmi.
+
+---
+
+# Pinebay · po 0.8 · Drobne prace, wygłupy, dźwięki i wspólne modele
+
+23.12.2026 · Unity 6000.3.28f1 (projekt pozostaje na 6000.3.2f1) · Windows x64 · baza 6c626b2 · gałąź continue-0.8 · dowody w `../Playtest08/` i `../Retry/`. Wszystkie próby używały --playtest, bez zapisu do profilu gracza.
+
+| Próba | Wynik |
+|---|---|
+| Pełny przebieg solo | **279 PASS, 0 FAIL** |
+| Host i gość na jednym komputerze | 16 PASS i 16 PASS. Nowe: gość używa automatu z kapsułkami, zaczyna nową dostawę i bierze kosiarkę, obie strony to widzą |
+| Nowe części | odd 83, photo 60, toys 185, antics 77, audio 23. Bez FAIL |
+| Pozostałe części | people 68, rules 25, pages 3, law 8, heavy 8, body 14, bump 10, walk 7. Bez FAIL |
+| Wędkarstwo (hobby) | 14 PASS, **1 FAIL**: latający sum nie trafił w gracza. Losowe: po sześć przebiegów, nietknięte 0.8 zawiodło 3 razy, ta wersja ani razu |
+| Auta i ruch (cars) | 87 PASS, **1 FAIL**: 3 auta w kolejce dłużej niż 12 s, limit testu to 2. Losowe: po sześć przebiegów, nietknięte 0.8 i ta wersja zawiodły po 2 razy |
+| Koszt nowej zawartości | 89,8 FPS wobec 89,7 w nietkniętym 0.8. Wszystkie nowe prace i zabawki razem: 0,004–0,011 ms na klatkę |
+| Płynność końcowa | Aleja, 1920 × 1080: 89,9 FPS przy limicie 90, p99 11,5 ms, GPU 4,1 ms |
+| Obraz | Porównano 176 zrzutów sprzed i po zmianie oświetlenia na Forward+. Jasność, lampy i cienie bez zmian |
+| Niewykonane | Gra klawiaturą i myszą, dwa komputery, **odsłuch dźwięków** (34 nowe zmierzono, nikt ich nie słyszał), balans zarobków na wiele godzin |
+
+## Wspólne modele (GPU Resident Drawer)
+
+W mieście stoi ponad 30 tysięcy modeli, z czego około 28,5 tysiąca to powtórzenia: paprocie, trawa, krzewy, drzewa, latarnie. Karta graficzna rysuje je teraz z jednego wzorca, razem z cieniami. Modele użyte mniej niż 8 razy (teren, całe kwartały) zostają na zwykłej ścieżce, bo dzielenie wszystkiego dokładało karcie 10–20% pracy.
+
+Test `--only=draws` rysuje te same miejsca obiema drogami w jednym przebiegu. Mediana z pięciu przebiegów, najszybsza piąta część klatek, bez limitu FPS:
+
+| Miejsce | Osobno | Wspólnie | Wywołania rysowania |
+|---|---|---|---|
+| Aleja | 4,55 ms | 4,30 ms | ok. 4 650 → 1 800 |
+| Aleja nocą | 4,22 ms | 3,62 ms | ok. 3 150 → 1 280 |
+| Downtown | 2,98 ms | 2,93 ms | ok. 1 860 → 580 |
+| Park | 2,80 ms | 2,83 ms | 524 → 436 |
+| Summit Lane | 2,29 ms | 2,40 ms | 984 → 512 |
+
+Obrazy są identyczne (0,00% różnych pikseli). Zysk jest w gęstych miejscach, w otwartych jest strata do około 0,1 ms. Przy limicie 90 FPS na tym komputerze różnicy nie widać. Na mocno zajętym komputerze warunek „sharing is faster” potrafi nie przejść.
+
+---
+
+# Pinebay · po 0.8 · Kursy w Contacts
+
+22.12.2026 · Unity 6000.3.28f1 (projekt pozostaje na 6000.3.2f1) · Windows x64 · baza 6c626b2 · gałąź continue-0.8 · dowody w `../Playtest08/` i `../Baseline08/Playtest08/`.
+
+| Próba | Wynik |
+|---|---|
+| Baza 0.8 | Pełny przebieg 272 PASS, people 65, pages 3, rules 25. Bez FAIL |
+| Po zmianie | Pełny przebieg **275 PASS**, people **68 PASS**, pages 3, rules 25. Bez FAIL. Sześć nowych prób: wolny kurs, kurs w toku, kurs opłacony, brak niepoznanych osób na liście, czekający na dostawę na jej początku i ekran podczas kursu |
+| Host i gość na jednym komputerze | 12 PASS i 12 PASS |
+| Płynność | Aleja, 1920 × 1080: 89,8 FPS przed zmianą i 89,8 po niej, p99 11,6 i 11,7 ms |
+| Obraz | Obejrzano phone-contacts-offer i phone-contacts-run |
+| Niewykonane | Klikanie myszą na żywo, dwa komputery, pozostałe części --only (walk, bump, body, heavy, law, cars, hobby) |
+
+Stan kursu jest wyliczany z istniejących pól, bez zmian w zapisie i pakietach LAN.
 
 ---
 

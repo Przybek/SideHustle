@@ -1,4 +1,4 @@
-# Side Hustle · Pinebay 0.10
+# Side Hustle · Pinebay 0.11
 
 **[Roadmap · 100 zadań](QUALITY_ROADMAP.md)** · [Co dalej](NEXT_SESSION.md) · [Testy](QA_REPORT.md) · [Edycja mapy w 2D](EDITOR_2D.md)
 
@@ -18,7 +18,7 @@ Open **Side Hustle > Pinebay > Open 2D editor** in Edit Mode. Drag a prefab onto
 
 ## Build and package
 
-**Side Hustle > Build Windows** runs `MakeTown.Build`. It keeps the saved startup scene, configures URP and writes `../SideHustle-0.10-Windows/Side Hustle.exe`. **Side Hustle > Prepare scene** creates the startup scene only if missing. Save changes to the layout and the scene before building.
+**Side Hustle > Build Windows** runs `MakeTown.Build`. It keeps the saved startup scene, configures URP and writes `../SideHustle-0.11-Windows/Side Hustle.exe`. **Side Hustle > Prepare scene** creates the startup scene only if missing. Save changes to the layout and the scene before building.
 
 The build copies `PLAY.txt`, `JOBS.txt` and the `Licenses` folder (CC0 credits, third-party notices and the Lato, Barlow and Rubik licenses). Include these with the executable, data, libraries and runtime folders. Exclude folders marked `DoNotShip`.
 

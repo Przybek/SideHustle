@@ -63,7 +63,7 @@ public partial class Harbor {
             return;
         }
         if(grabbing&&MenuPage(drawn))return;
-        if(drawn==""||drawn=="build")Hud();
+        if(drawn==""||drawn=="build"){if(!photoUp)Hud();if(drawn=="")FunHud();}
         else if(drawn=="pause")PauseMenu();
         else if(drawn=="keys")KeysPage();
         else if(drawn=="letter")LetterPage();
@@ -97,7 +97,7 @@ public partial class Harbor {
         GUI.matrix=saved;
         if(Btn(1041,735,172,46,"Settings",false))ScreenPage("controls");
         if(Btn(1225,735,158,46,"Credits",false))ScreenPage("credits");
-        T(55,750,570,34,"PINEBAY    •    0.10",18,foam,true);
+        T(55,750,570,34,"PINEBAY    •    0.11",18,foam,true);
     }
     void Lan(){
         Slab(58,90,565,627,cCream,30,4,8);
@@ -126,7 +126,6 @@ public partial class Harbor {
     }
     void Hud(){
         Bubbles();
-        if(snapping){Finder();CashSticker(1412,20,30,false);return;}
         NeighborWaypoint();
         if(markerName=="Pickup")marker=state.truck;
         if(markerName!=""&&Distance(marker)<(markerName=="Pickup"?3.2f:2))markerName="";

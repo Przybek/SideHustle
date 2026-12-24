@@ -1,0 +1,6 @@
+<linker>
+  <!-- Found by name in Shared.cs, so the build must not throw it away. -->
+  <assembly fullname="Unity.RenderPipelines.GPUDriven.Runtime">
+    <type fullname="UnityEngine.Rendering.DisallowGPUDrivenRendering" preserve="all"/>
+  </assembly>
+</linker>

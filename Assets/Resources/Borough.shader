@@ -34,7 +34,10 @@ Shader "Pinebay/Street" {
  #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
  #pragma multi_compile_fragment _ _SHADOWS_SOFT
  #pragma multi_compile_fragment _ _ADDITIONAL_LIGHTS
- struct InData{float4 p:POSITION;float3 n:NORMAL;float4 c:COLOR;float2 uv:TEXCOORD0;};
+ #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
+ // Lets the graphics card draw every copy of a model from one shared original.
+ #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
+ struct InData{float4 p:POSITION;float3 n:NORMAL;float4 c:COLOR;float2 uv:TEXCOORD0;UNITY_VERTEX_INPUT_INSTANCE_ID};
  struct OutData{float4 p:SV_POSITION;float3 w:TEXCOORD0;half3 n:TEXCOORD1;half4 c:COLOR;nointerpolation float kind:TEXCOORD2;float3 local:TEXCOORD3;float3 pivot:TEXCOORD4;};
  float _CityDay,_Power,_Wet;
  float4 _Haze,_SkyLight,_GroundLight,_Lamps[16],_Beam,_BeamDir;float _HazeStart;
@@ -42,6 +45,7 @@ Shader "Pinebay/Street" {
  TEXTURE2D(_PinebayRoad);
  SAMPLER(sampler_PinebayRoad);
  OutData vert(InData a){
+    UNITY_SETUP_INSTANCE_ID(a);
     OutData o;
     o.w=Sway(TransformObjectToWorld(a.p.xyz),_Plain>0?float2(0,0):a.uv);
     o.p=TransformWorldToHClip(o.w);
@@ -273,12 +277,13 @@ Shader "Pinebay/Street" {
     float nd=lerp(saturate(raw*.62+.38)*.8,saturate(raw),rough);
     float ao=lerp(.62,1,saturate(foot*.75+.25+abs(n.y)*.8));
     float3 lightIn=lerp(ground,sky,n.y*.5+.5)*ao+l.color*nd*l.shadowAttenuation;
-    #ifdef _ADDITIONAL_LIGHTS
-    uint extra=GetAdditionalLightsCount();
-    for(uint k=0;k<extra;k++){
-        Light q=GetAdditionalLight(k,i.w);
+    #if defined(_ADDITIONAL_LIGHTS)||USE_CLUSTER_LIGHT_LOOP
+    InputData inputData=(InputData)0;               // the loop macro looks for these two by name
+    inputData.positionWS=i.w;inputData.normalizedScreenSpaceUV=GetNormalizedScreenSpaceUV(i.p);
+    LIGHT_LOOP_BEGIN(GetAdditionalLightsCount())
+        Light q=GetAdditionalLight(lightIndex,i.w);
         lightIn+=q.color*min(q.distanceAttenuation,1.1)*saturate(dot(n,q.direction)*.8+.2);
-    }
+    LIGHT_LOOP_END
     #endif
     {
         // Streetlamps are pools on the ground, computed here so that one merged block can stand under many of them.
@@ -317,11 +322,14 @@ Shader "Pinebay/Street" {
  HLSLPROGRAM
  #pragma vertex vert
  #pragma fragment frag
+ #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
  float3 _LightDirection;
- float4 vert(float4 p:POSITION,float3 n:NORMAL,float2 uv:TEXCOORD0):SV_POSITION{
-    float3 w=Sway(TransformObjectToWorld(p.xyz),_Plain>0?float2(0,0):uv);
-    float4 c=TransformWorldToHClip(ApplyShadowBias(w,TransformObjectToWorldNormal(n),_LightDirection));
+ struct Caster{float4 p:POSITION;float3 n:NORMAL;float2 uv:TEXCOORD0;UNITY_VERTEX_INPUT_INSTANCE_ID};
+ float4 vert(Caster a):SV_POSITION{
+    UNITY_SETUP_INSTANCE_ID(a);
+    float3 w=Sway(TransformObjectToWorld(a.p.xyz),_Plain>0?float2(0,0):a.uv);
+    float4 c=TransformWorldToHClip(ApplyShadowBias(w,TransformObjectToWorldNormal(a.n),_LightDirection));
     return ApplyShadowClamping(c);
  }
  half4 frag():SV_Target{return 0;}
@@ -333,7 +341,9 @@ Shader "Pinebay/Street" {
  HLSLPROGRAM
  #pragma vertex vert
  #pragma fragment frag
- float4 vert(float4 p:POSITION,float2 uv:TEXCOORD0):SV_POSITION{return TransformWorldToHClip(Sway(TransformObjectToWorld(p.xyz),_Plain>0?float2(0,0):uv));}
+ #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
+ struct Early{float4 p:POSITION;float2 uv:TEXCOORD0;UNITY_VERTEX_INPUT_INSTANCE_ID};
+ float4 vert(Early a):SV_POSITION{UNITY_SETUP_INSTANCE_ID(a);return TransformWorldToHClip(Sway(TransformObjectToWorld(a.p.xyz),_Plain>0?float2(0,0):a.uv));}
  half4 frag():SV_Target{return 0;}
  ENDHLSL
  }

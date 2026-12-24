@@ -71,7 +71,6 @@ public partial class Harbor {
                 else Avatar(e.rot)?.Release(e.point,e.angle);
                 PlayAt("whoosh",CrewPos(e.rot),.6f);
                 break;
-            case "five":Clap(e);break;
             case "act":
                 if(who){who.Raise(Vector3.zero,0);if(e.tool==5)PlayAt("whoosh",who.transform.position+Vector3.up*1.7f,.35f,1.4f);}
                 break;
@@ -92,7 +91,7 @@ public partial class Harbor {
             case "snooze":SleepAsk(e);break;
             case "name":crewNames[e.id]=e.text.Length>14?e.text.Substring(0,14):e.text;break;
             case "voice":HearVoice(e);break;
-            case "flash":Flashed(e);break;
+            default:FunEvent(e);break;
         }
     }
     // Speed in m/s, seconds on the floor. Called for ourselves only, the event has already gone out.
@@ -209,25 +208,7 @@ public partial class Harbor {
         if(!a)return;
         if(lift){if(carrying<0&&!piggyback.ContainsKey(friend)&&!piggyback.ContainsKey(ownId)){LetGo();Share(new Packet{op="lift",rot=friend});}return;}
         if(a.Down)Share(new Packet{op="slap",rot=friend,point=cam.transform.forward});
-        else if(Doing(friend)==5&&Time.time>fiveAt)Five();
-        else Gesture(5);
-    }
-    // One hand goes up and waits. The other one decides whether it was worth it.
-    float fiveAt;
-    void Five(){
-        var a=Avatar(friend);fiveAt=Time.time+1;
-        float fast=Max(walkVelocity.magnitude,a.Speed);
-        Share(new Packet{op="five",rot=friend,point=(pos+a.transform.position)*.5f+Vector3.up*1.75f,angle=fast});
-        if(fast<5)return;
-        var way=Vector3.ProjectOnPlane(a.transform.position-pos,Vector3.up).normalized;
-        Topple(ownId,-way*3.4f+Vector3.up*3,1.7f);Topple(friend,way*3.4f+Vector3.up*3,1.7f);
-    }
-    void Clap(Packet e){
-        PlayAt("clap",e.point,1,.8f);PlayAt("slap",e.point,.8f,1.25f);Fx.Stars(e.point);Fx.Sparks(e.point,Vector3.up,18);
-        Avatar(e.id)?.Nudge(Vector3.up,.8f);Avatar(e.rot)?.Nudge(Vector3.up,.8f);
-        if(e.id!=ownId&&e.rot!=ownId)return;
-        act=0;actUntil=0;shake=Max(shake,.55f);tip_.v+=60;Boost(12);PlayUi("success",.5f);
-        Toast(e.angle>=5?"High five at full speed   /   Worth it":"High five   /   You both walk faster for a while");
+        else if(act!=5)Gesture(5);                      // the hand stays up and waits, PalmTick sees both
     }
     void ThrowFriend(bool gently){
         if(carrying<0)return;

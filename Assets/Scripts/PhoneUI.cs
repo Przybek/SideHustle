@@ -80,7 +80,7 @@ public partial class Harbor {
             if(GUI.Button(r,"",GUIStyle.none)){
                 Sound();
                 if(i==0)ScreenPage("texts");
-                if(i==1){ScreenPage("");PhotoMode(true);}
+                if(i==1){ScreenPage("");PhotoRaise();}
                 if(i==2)ScreenPage("controls");
             }
         }
@@ -208,7 +208,7 @@ public partial class Harbor {
         float sx=x+24,sw=w-48;
         var threads=new List<(string who,string fill,string msg,string when,Order order,Look face)>();
         foreach(var o in state.orders)threads.Add((Regulars[o.who],cLeaf,OrderText(o),o.accepted?Left(o.until-state.Now):"New",o,People.Of(People.Regulars[o.who]).look));
-        if(state.activeRun>0)threads.Add((NeighborNames[state.NextNeighbor],cTeal,"You on your way? "+Runs[state.RunIndex].title+" is still in your hands.","Now",null,People.Of(People.Neighbors[state.NextNeighbor]).look));
+        if(state.RunNow>0)threads.Add((NeighborNames[state.NextNeighbor],cTeal,"You on your way? "+Runs[state.RunIndex].title+" is still in your hands.","Now",null,People.Of(People.Neighbors[state.NextNeighbor]).look));
         threads.Add(("Mom",cPink,MomTexts[(state.day-1)%MomTexts.Length],"9:02 AM",null,null));
         threads.Add(("Abe, "+Names.Pawn,cSun,"Still looking for a "+Title(new Find{kind=state.job})+". "+Cash(state.Reward)+", any condition. Don't make me beg, I've got a cough.","Day "+state.day,null,People.Of("abe").look));
         threads.Add(("Pinebay Savings",AppFills[4],state.history.Count>0?state.history[0].Trim().Replace("    ","  "):"Your balance is "+Cash(state.bank)+". Earn 1% tonight.","Today",null,null));
@@ -298,7 +298,7 @@ public partial class Harbor {
     // ---------- right column ----------
     void GigCard(float x,float y,float w,float h){
         TabCard(x,y,w,h,"CURRENT JOB",cSky);
-        bool running=state.activeRun>0;
+        bool running=state.RunNow>0;
         int idx=running?state.RunIndex:System.Array.FindIndex(Runs,r=>!state.RunPaid(System.Array.IndexOf(Runs,r)));
         Round(x+18,y+24,w-36,112,cLine,14);
         Round(x+21,y+27,w-42,106,"2b4a6e",11);

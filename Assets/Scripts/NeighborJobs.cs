@@ -30,19 +30,49 @@ public partial class TownState {
         new Run("The surprise",5,1,0,105,40,2,
             "Ray's spent ten birthdays behind that grill. Pick up the cake I ordered from June and surprise him at his cart.",
             "Here's Ray's cake. Careful with the candles. I made the frosting look like mustard, just for him.",
-            "You got me a hot dog cake? Tell Esme I owe her a whole summer of free lunches.","Birthday cake")
+            "You got me a hot dog cake? Tell Esme I owe her a whole summer of free lunches.","Birthday cake"),
+        new Run("Peach emergency",1,5,2,140,45,3,
+            "Esme promised the dock crew a peach cobbler and she's out of peaches. Run this crate up to her before she starts on the canned ones.",
+            "Bless you. It went straight in the oven and it's still bubbling. Hold it level and get it down to Mo.",
+            "She remembered the crust! Nobody on this dock is lifting another thing until it's gone.","Peach cobbler"),
+        new Run("Fish out of water",2,0,5,120,40,2.5f,
+            "This little fella came up in a crab pot and he's no crab. Esme has a tank. Ray keeps a clean pickle jar, so stop there first.",
+            "A goldfish. In my pickle jar. Fine, I rinsed it twice. Get him to Esme before he starts smelling like dill.",
+            "Oh, he's perfect. I'm naming him Gherkin. Don't tell Ray.","Goldfish in a jar"),
+        new Run("Loose screw",3,4,1,135,45,2.5f,
+            "Leon left his tuning fork in my toolbox and I've been checking brakes with it. Take it back, and ask him for June's blender.",
+            "So that's where it went! And here's the blender. I fixed the hum. It's in B flat now.",
+            "It hums? Well, it's prettier than the last one. Tell Leon the first smoothie is his.","June's blender")
     };
+    // Runs past the first three are remembered here. Older builds skip a field they don't know,
+    // but would trip over an activeRun beyond their own list.
+    public int moreRun;
+    public const int FirstRuns=3;
+    public int RunNow=>activeRun>0?activeRun:Mathf.Clamp(moreRun,0,Runs.Length);
 
     // Zero is the absent value for towns saved before these jobs existed.
     // Only the active run and today's receipts travel in the town snapshot.
     public int activeRun,runLeg,receiptDay,receiptMask,runsDelivered;
     public float tipUntil;
-    public int RunIndex=>activeRun-1;
-    public int NextNeighbor=>activeRun==0?-1:Runs[RunIndex].Stop(runLeg);
+    public int RunIndex=>RunNow-1;
+    public int NextNeighbor=>RunNow==0?-1:Runs[RunIndex].Stop(runLeg);
     public bool AmpOnRoof=>activeRun==2&&runLeg==2;
     public bool RunPaid(int index)=>receiptDay==day&&(receiptMask&(1<<index))!=0;
     public float TipLeft=>tipUntil-(day*24f+hour);
     public bool TruckAtStop=>NextNeighbor>=0&&Vector3.Distance(truck,NeighborSites[NextNeighbor])<25f;
+
+    // What a resident wants from the crew right now. Derived from the fields above,
+    // so it adds nothing to saves or LAN snapshots.
+    public enum Lead {Quiet,Waiting,Offer,Underway,Queued,Done}
+    public (Lead kind,int run) LeadFor(int site){
+        if(site<0)return (Lead.Quiet,-1);
+        if(NextNeighbor==site)return (Lead.Waiting,RunIndex);
+        int own=System.Array.FindIndex(Runs,r=>r.start==site);
+        if(own<0)return (Lead.Quiet,-1);
+        if(RunIndex==own)return (Lead.Underway,own);
+        if(RunPaid(own))return (Lead.Done,own);
+        return (RunNow>0?Lead.Queued:Lead.Offer,own);
+    }
 
     // Encode the expected leg as well as the run so simultaneous messages can
     // never turn a pickup into a delivery or pay twice for the same order.
@@ -51,10 +81,10 @@ public partial class TownState {
         int index=id/3,leg=id%3;
         var r=Runs[index];
         if(RunPaid(index))return "Already paid today";
-        if(leg==0?activeRun!=0:RunIndex!=index||runLeg!=leg)return "Check the Work app for the current stop";
+        if(leg==0?RunNow!=0:RunIndex!=index||runLeg!=leg)return "Check the Work app for the current stop";
         if(!(Vector3.Distance(actor,NeighborSites[r.Stop(leg)])<3.6f))return "Move closer to "+NeighborNames[r.Stop(leg)];
         if(leg==0){
-            activeRun=index+1;
+            if(index<FirstRuns)activeRun=index+1;else moreRun=index+1;
             runLeg=1;
             tipUntil=day*24f+hour+r.hours;
             return r.title+"   /   Meet "+NeighborNames[r.via];
@@ -68,7 +98,7 @@ public partial class TownState {
         int pay=r.fee+(onTime?r.tip:0);
         if(receiptDay!=day){receiptDay=day;receiptMask=0;}
         receiptMask|=1<<index;
-        activeRun=runLeg=0;tipUntil=0;
+        activeRun=moreRun=runLeg=0;tipUntil=0;
         runsDelivered++;
         wallet+=pay;earnings+=pay;
         Log(r.title,pay);
@@ -117,7 +147,7 @@ public partial class Harbor {
         if(!markerName.StartsWith("Meet "))return;
         if(client&&Time.unscaledTime<waitForCrew&&state.runLeg==pendingLeg)return;
         pendingLeg=-1;
-        if(state.activeRun==0){
+        if(state.RunNow==0){
             if(markerName.Contains(" / "))markerName="";
             return;
         }
@@ -132,21 +162,20 @@ public partial class Harbor {
         float cx=sx+sw-150;
         Chip(ref cx,y-4,state.runsDelivered+" delivered",false,14,cCream2,false,false);
         for(int i=0;i<Runs.Length;i++){
-            float ry=y+30+i*98;
+            float ry=y+28+i*52;
             var job=Runs[i];
             bool active=state.RunIndex==i,paid=state.RunPaid(i);
             int site=active?state.NextNeighbor:job.start;
-            Slab(sx,ry,sw,87,active?"ffffff":cPaper,16,3,active?5:3);
-            Round(sx+10,ry+12,7,62,paid?"c9bfae":active?cLeaf:cSun,4);
-            D(sx+30,ry+6,sw-180,32,job.title,21,paid?cMuted:cLine);
-            D(sx+sw-150,ry+6,136,32,paid?"Paid":Cash(job.fee),22,paid?cMuted:cLeafDk,2);
-            B(sx+30,ry+36,sw-60,22,job.Route.Replace("   /   "," → "),14,cMuted);
-            B(sx+30,ry+60,sw-230,26,paid?"Back tomorrow":TipLabel(i).Replace("   /   ","  ·  "),13,active?cBerry:"4a4050");
-            if(!paid&&(active||state.activeRun==0)){
-                if(ToonBtn(sx+sw-182,ry+46,166,34,(active?"Next: ":"Find ")+NeighborNames[site],active?cLeaf:cSun,15))TrackNeighbor(site);
-            }else if(!paid)Note(sx+sw-200,ry+58,184,"finish current run",13,cMuted,-2,2);
+            Slab(sx,ry,sw,46,active?"ffffff":cPaper,16,3,active?5:3);
+            Round(sx+10,ry+8,7,30,paid?"c9bfae":active?cLeaf:cSun,4);
+            D(sx+28,ry-1,190,28,job.title,17,paid?cMuted:cLine);
+            D(sx+sw-236,ry-1,72,28,paid?"Paid":Cash(job.fee),17,paid?cMuted:cLeafDk,2);
+            B(sx+28,ry+23,sw-190,20,Fit(active?TipLabel(i).Replace("   /   ","  ·  "):job.Route.Replace("   /   "," → ")+(paid?"":"  ·  +"+Cash(job.tip)+" tip"),12,sw-190,true),12,active?cBerry:cMuted);
+            if(!paid&&(active||state.RunNow==0)){
+                if(ToonBtn(sx+sw-152,ry+6,140,30,(active?"Next: ":"Find ")+NeighborNames[site],active?cLeaf:cSun,14))TrackNeighbor(site);
+            }else Note(sx+sw-152,ry+12,140,paid?"back tomorrow":"one at a time",12,cMuted,-2,2);
         }
-        float oy=y+30+Runs.Length*98+4;
+        float oy=y+28+Runs.Length*52+2;
         Slab(sx,oy,sw,108,cPaper,16,3,3);
         Round(sx+12,oy+12,84,84,cLine,13);Round(sx+15,oy+15,78,78,cTile,10);Icon(sx+18,oy+18,72,state.job);
         B(sx+110,oy+8,sw-124,22,Names.Pawn+" special order  ·  "+state.requests+" filled",13,cMuted);
@@ -164,7 +193,7 @@ public partial class Harbor {
     int jobSaid=-1;
     void NeighborDialog(){
         int site=selected;
-        bool running=state.activeRun>0;
+        bool running=state.RunNow>0;
         int index=running?state.RunIndex:System.Array.FindIndex(Runs,r=>r.start==site);
         if(index<0){
             index=0;
@@ -220,16 +249,19 @@ public partial class Harbor {
     void NeighborChecks(){
         var s=TownState.Fresh();
         int initial=s.wallet;
+        Must(s.LeadFor(0)==(Lead.Offer,0)&&s.LeadFor(4)==(Lead.Offer,1)&&s.LeadFor(1)==(Lead.Offer,3)&&s.LeadFor(-1).kind==Lead.Quiet,"contacts know who has a run to offer");
         s.Act("errand",0,NeighborSites[0]+Vector3.right*10,Vector3.zero);
         Must(s.activeRun==0,"reject remote errand");
         void At(int id,int stop)=>s.Act("errand",id,NeighborSites[stop],Vector3.zero);
         At(0,0);At(2,3);At(3,4);
         Must(s.NextNeighbor==1&&s.wallet==initial,"shared errand has ordered stops");
+        Must(s.LeadFor(1)==(Lead.Waiting,0)&&s.LeadFor(0).kind==Lead.Underway&&s.LeadFor(4).kind==Lead.Queued,"contacts follow the active run");
         At(1,1);
         s=JsonUtility.FromJson<TownState>(JsonUtility.ToJson(s));
         Must(s.NextNeighbor==3&&s.TipLeft>0,"errand survives save");
         At(2,3);At(2,3);At(0,0);
         Must(s.activeRun==0&&s.runsDelivered==1&&s.wallet==initial+205,"one lunch payout with tip");
+        Must(s.LeadFor(0).kind==Lead.Done&&s.LeadFor(5).kind==Lead.Offer,"contacts drop paid runs");
         At(3,4);s.truck=NeighborSites[2]+Vector3.right*40;At(4,2);
         Must(!s.AmpOnRoof&&s.NextNeighbor==2,"no remote loading");
         s.truck=NeighborSites[2];At(4,2);
@@ -240,5 +272,13 @@ public partial class Harbor {
         Must(s.runsDelivered==3&&s.wallet==initial+620,"all three deliveries");
         s.Advance(HourLength*11);At(0,0);
         Must(s.day==2&&s.NextNeighbor==1,"errands refresh at midnight");
+        s=TownState.Fresh();initial=s.wallet;
+        for(int run=TownState.FirstRuns;run<Runs.Length;run++){
+            At(run*3,Runs[run].start);
+            Must(s.activeRun==0&&s.RunIndex==run&&s.NextNeighbor==Runs[run].via,"later runs stay out of the old save field / "+Runs[run].title);
+            s=JsonUtility.FromJson<TownState>(JsonUtility.ToJson(s));
+            At(run*3+1,Runs[run].via);At(run*3+2,Runs[run].end);At(run*3+2,Runs[run].end);
+        }
+        Must(s.RunNow==0&&s.runsDelivered==3&&s.wallet==initial+140+45+120+40+135+45,"three more deliveries pay once each");
     }
 }

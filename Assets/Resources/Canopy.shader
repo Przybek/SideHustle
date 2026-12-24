@@ -7,9 +7,10 @@ Shader "Pinebay/Canopy"{
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
  TEXTURE2D(_BaseMap);SAMPLER(sampler_BaseMap);
  float4 _Haze,_SkyLight,_GroundLight;float _HazeStart;
- struct V{float4 p:POSITION;float2 uv:TEXCOORD0;float3 n:NORMAL;};
+ struct V{float4 p:POSITION;float2 uv:TEXCOORD0;float3 n:NORMAL;UNITY_VERTEX_INPUT_INSTANCE_ID};
  struct F{float4 p:SV_POSITION;float2 uv:TEXCOORD0;float3 world:TEXCOORD1;float3 n:TEXCOORD2;nointerpolation float hue:TEXCOORD3;};
  F vert(V a){
+    UNITY_SETUP_INSTANCE_ID(a);
     F o;o.world=TransformObjectToWorld(a.p.xyz);
     o.world.x+=sin(_Time.y*1.6+o.world.x*.63+o.world.z*.41)*saturate(a.p.y*.23)*.043;
     o.p=TransformWorldToHClip(o.world);o.uv=a.uv;o.n=TransformObjectToWorldNormal(a.n);
@@ -36,6 +37,7 @@ Shader "Pinebay/Canopy"{
  HLSLPROGRAM
  #pragma vertex vert
  #pragma fragment frag
+ #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
  ENDHLSL
  }
  Pass {
@@ -44,6 +46,7 @@ Shader "Pinebay/Canopy"{
  HLSLPROGRAM
  #pragma vertex vert
  #pragma fragment frag
+ #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
  ENDHLSL
  }
  }

@@ -30,6 +30,8 @@ public partial class Scenery{
         foreach(var n in TownState.NeighborSites)Reserve(n,3);
         foreach(var y in TownState.YardSites)Reserve(y,9);
         foreach(var f in Flyers)Reserve(f,2.4f);
+        foreach(var p in TownState.Payphones)Reserve(p+V(0,0,1.3f),1.2f);          // room for whoever is on the phone
+        foreach(var c in TownState.CanHomes)Reserve(c,1);
         Reserve(TownState.House,17);Reserve(TownState.Warehouse,17);Reserve(TownState.FishStall,7);Reserve(TownState.Yard,17);
         Reserve(V(24,0,-9),7.5f);Reserve(V(24,0,-4.8f),6.5f);Reserve(V(31,0,-4.8f),7.5f);Reserve(V(36,0,5),6);Reserve(V(44,0,5),6);Reserve(V(40,0,10.6f),4);Reserve(V(13,0,-7.3f),2.6f);Reserve(V(120,0,137),13);
         for(int x=-360;x<=200;x+=80)for(int z=-160;z<=288;z+=64){

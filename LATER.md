@@ -1,6 +1,6 @@
-# Na później · po 0.10 · 23.12.2026
+# Na później · po 0.11 · 24.12.2026
 
-Lista rzeczy, które nie weszły w 0.10 albo weszły tylko częściowo. Właściciel dopisze swoją następną porcję uwag, najlepiej na górze.
+Lista rzeczy, które nie weszły w 0.11 albo weszły tylko częściowo. Właściciel dopisze swoją następną porcję uwag, najlepiej na górze.
 Miara jakości to sześć zrzutów od właściciela (RV There Yet, How to Fish, Schedule 1): kontrast, ciężar postaci, bujna trawa, ciemne wnętrza z jednym ciepłym światłem.
 
 ## Uwagi właściciela
@@ -23,9 +23,13 @@ Porcja z 23.12.2026 i co z nią zrobiono w 0.9:
 
 Wielki okoń i nowe ściany przy placu startowym, światła na straganach, poprawione lampy, trawa, drzewa i pobocza. Sygnalizacja na skrzyżowaniach, radiowozy w ruchu, zaparkowane auta, które da się przesunąć. Zdjęcia do gazety, holowanie na zlecenie i aukcje magazynów. Przybicie piątki przez dwie osoby naraz.
 
+## Weszło w 0.11 (zmiany ma4715 połączone z naszymi)
+
+Koszenie dwóch trawników, łapanie kur, trzy nowe dostawy, zabawki na ulicy, osiem wygłupów pod K, gołębie, 34 nowe dźwięki i wspólne rysowanie powtórzonych modeli. Dwa aparaty połączone w jeden pod P, z 24 tematami dla jednej gazety. Dwie wersje piątki połączone w jedną.
+
 ## Rozgrywka
 
-1. **Koszenie, zaprojektowane i nienapisane.** Samobieżna kosiarka ciągnie gracza. W ma normalne tempo, Shift jedzie za szybko, a puszczona kosiarka jedzie dalej sama i przewraca ludzi. Łąka 20 × 14 m w jednym z czterech parków (`Greens` w Fishing.cs), pasy w shaderze Meadow z tekstury pokosu, gotówka w wysokiej trawie. Krasnale: uratowany daje premię, rozjechany zabiera wypłatę. Host liczy pokrycie. Drugi gracz wynosi krasnale przed kosiarką.
+1. Koszenie po pierwszej wersji: teraz dwa trawniki i zwykła kosiarka. Do rozważenia: kosiarka, która jedzie dalej sama i przewraca ludzi, oraz krasnale w trawie, które drugi gracz wynosi przed ostrzem.
 2. Zmiana za ladą we dwóch: jeden podaje, drugi donosi. Dziś klientów widzi tylko osoba za ladą.
 3. Pracownicy NPC w lokalach: pensja i jedna wada na osobę.
 4. Śmietniki jako osobna pętla, odśnieżanie, remonty, łodzie, zawody wędkarskie, bilard i kręgle.

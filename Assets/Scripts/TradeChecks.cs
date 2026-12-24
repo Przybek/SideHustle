@@ -9,46 +9,46 @@ using static UnityEngine.Mathf;
 public partial class Harbor {
     IEnumerator TradeChecks(){
         CoreStage();calm=true;yield return null;
-        yield return PhotoChecks();
+        yield return SceneChecks();
         yield return CallChecks();
         yield return AuctionChecks();
     }
-    int BriefSlot(int brief){for(int d=1;d<400;d++)for(int i=0;i<3;i++)if(BriefOf(d,i)==brief){state.day=d;return i;}return -1;}
-    IEnumerator PhotoChecks(){
-        var old=(state.day,state.hour,state.wallet);
-        for(int d=1;d<60;d++)for(int i=0;i<3;i++){int b=BriefOf(d,i);if(b<0||b>13||i==0&&b>4||i==1&&(b<5||b>9)||i==2&&b<10)Must(false,"photo / day "+d+" wants "+b);}
-        Must(Enumerable.Range(1,60).SelectMany(d=>Enumerable.Range(0,3).Select(i=>BriefOf(d,i))).Distinct().Count()==14,"photo / every subject comes round");
-        string worst="";
-        IEnumerator Try(int brief,Vector3 from,System.Func<Vector3> look,string shot=null){
-            int slot=BriefSlot(brief);state.briefMask=0;state.briefDay=state.day;
-            Teleport(from);Face(look());yield return null;Face(look());PhotoMode(true);Physics.SyncTransforms();
-            var (got,stars,friend)=Judge();
-            if(got!=slot||stars<1)worst+=" "+Briefs[brief].title+"="+got+"/"+stars;
-            if(shot!=null){framed=got;framedStars=stars;yield return Shot(shot);}
-            PhotoMode(false);
+    // The subjects from Gazette.cs. Everything about the camera itself is in PhotoChecks.cs.
+    IEnumerator SceneChecks(){
+        var old=(state.day,state.hour,state.wallet);string worst="";
+        IEnumerator Try(int job,Vector3 from,System.Func<Vector3> look,string shot=null){
+            state.day=PhotoDayFor(job);state.photoDay=0;
+            Teleport(from);Face(look());yield return null;Face(look());PhotoRaise();Physics.SyncTransforms();
+            var v=PhotoCheck(job);
+            if(v.stars<1||!PhotoScenePlausible(job,v.at))worst+=" "+PhotoList[job].title+"="+v.stars+"/"+v.why;
+            if(shot!=null){photoLive=v;yield return Shot(shot);}
+            PhotoLower();
         }
         state.hour=12;LightWorld();
-        yield return Try(0,V(34,.11f,-26),()=>V(Bass.x,8.4f,Bass.z),"photo_bass");
-        state.hour=18.7f;LightWorld();
-        yield return Try(1,V(-418,.11f,92),()=>V(-500,4,92),"photo_sunset");
-        state.hour=22;LightWorld();yield return Try(4,V(Pawn.x,.11f,-8),()=>V(Pawn.x,2.9f,10.4f),"photo_pawn");
+        yield return Try(12,V(34,.11f,-26),()=>V(Bass.x,8.4f,Bass.z),"photo_bass");
+        Teleport(V(Pawn.x,.11f,-8));Face(V(Pawn.x,2.9f,10.4f));Physics.SyncTransforms();var noon=PhotoCheck(15);Must(noon.stars==0&&noon.why==PhotoMiss.Hour,"photo / the pawn shop at noon is not after closing time ("+noon.why+")");
+        state.hour=22;LightWorld();yield return Try(15,V(Pawn.x,.11f,-8),()=>V(Pawn.x,2.9f,10.4f),"photo_pawn");
         state.hour=12;LightWorld();
-        var alarm=city.still.Where(c=>c.touchy&&Region.Core(c.home.x,c.home.z)).OrderBy(c=>(c.home-V(0,0,0)).sqrMagnitude).First();alarm.alarm=Time.time+60;
-        yield return Try(6,alarm.home+alarm.t.right*(alarm.home.z>0||true?-5:5),()=>alarm.home+Vector3.up*.7f);alarm.alarm=0;
+        var alarm=city.still.Where(c=>c.touchy&&Region.Core(c.home.x,c.home.z)).OrderBy(c=>c.home.sqrMagnitude).First();alarm.alarm=Time.time+60;
+        yield return Try(16,alarm.home-alarm.t.right*5,()=>alarm.home+Vector3.up*.7f);alarm.alarm=0;
         var bear=Hatch(Bear,V(40,0,96));bear.pace=0;
         Vector3 near=V(44,.11f,90);
         for(int k=0;k<36;k++){var spot=Region.OnLand(near+Quaternion.Euler(0,k*10,0)*V(0,0,7.5f));if(!Physics.SphereCast(near+Vector3.up*1.5f,.4f,(spot+Vector3.up*.9f-near-Vector3.up*1.5f).normalized,out _,7.6f,Solid,QueryTriggerInteraction.Ignore)){bear.at=bear.goal=spot;break;}}
         bear.yaw=Quaternion.LookRotation(near-bear.at).eulerAngles.y;bear.rig.t.SetPositionAndRotation(bear.at,Quaternion.Euler(0,bear.yaw,0));
-        yield return Try(11,near,()=>bear.at+Vector3.up*.8f,"photo_bear");
+        yield return Try(21,near,()=>bear.at+Vector3.up*.8f,"photo_bear");
         Must(worst=="","photo / staged subjects are recognised"+(worst==""?"":", not"+worst));
-        // Taking it, sending it, and the paper only paying once.
-        int day=BriefSlot(11);state.briefMask=0;state.briefDay=state.day;state.wallet=0;state.frontPay=0;PhotoMode(true);yield return null;
-        Expose();yield return new WaitForSeconds(1.7f);yield return Shot("photo_print");
-        Must(print!=null&&print.slot==day&&print.print.width==512,"photo / the print shows the bear");
-        SendPrint();int paid=state.wallet;Must(paid>=PhotoPay(11,1,false)&&state.PhotoSold(day)&&state.frontPage!="","photo / the paper pays $"+paid);
-        Request("photo",day,V(3,1,0));Must(state.wallet==paid,"photo / the same subject sells once");
-        PhotoMode(false);Destroy(bear.rig.t.gameObject);beasts.Remove(bear);
-        workTab=2;ScreenPage("jobs");yield return new WaitForSecondsRealtime(.4f);yield return Shot("photo_app");ScreenPage("");
+        // Taking it, the front page, and a friend standing next to the bear for the money.
+        state.wallet=0;state.photoDay=0;state.frontPay=0;state.frontPage="";int slot=PhotoSlot(state.day,21);Face(bear.at+Vector3.up*.8f);PhotoRaise();yield return Beats(.4f);
+        Face(bear.at+Vector3.up*.8f);PhotoSnap();yield return Beats(1.7f);yield return Shot("photo_print");
+        int stars=state.PhotoBest(slot),paid=state.wallet;
+        Must(photoPrint&&stars>0&&paid==PhotoPay(21,stars)&&state.frontPage==Headlines[21]&&album.Count>0,"photo / the bear pays $"+paid+" and makes the front page");
+        PhotoSnap();Must(state.wallet-paid==PhotoPay(21,state.PhotoBest(slot))-paid,"photo / only a better one pays again");PhotoLower();
+        state.photoDay=0;state.wallet=0;ApplyAction("photo-shot",PhotoShotId(state.day,21,2),near,bear.at,0,3);int alone=state.wallet;
+        var pal=city.Cast(bear.at+V(1.2f,0,0),0,global::Look.Crew(1));dolls[7]=pal;state.photoDay=0;state.wallet=0;
+        ApplyAction("photo-shot",PhotoShotId(state.day,21,2),near,bear.at,0,3);int both=state.wallet;dolls.Remove(7);Destroy(pal.gameObject);
+        Must(alone==PhotoPay(21,2)&&both>alone*1.2f&&both<alone*1.3f,"photo / a friend next to the bear is worth extra, $"+alone+" or $"+both);
+        Destroy(bear.rig.t.gameObject);beasts.Remove(bear);
+        workTab=3;ScreenPage("jobs");yield return new WaitForSecondsRealtime(.9f);notice="";yield return Shot("photo_app");ScreenPage("");workTab=0;
         Must(cam.fieldOfView==fov,"photo / the view goes back to normal");
         state.day=old.day;state.hour=old.hour;state.wallet=old.wallet;LightWorld();
     }
@@ -95,7 +95,7 @@ public partial class Harbor {
         Request("unhitch",w.id);Must(state.wallet==due&&state.call==0&&state.callsDone==2,"call / delivered for $"+due);yield return Beats(1.2f);yield return Shot("call_done");
         // Nobody comes: it sorts itself out. And it survives a save.
         state.Breakdown(2);var copy=JsonUtility.FromJson<TownState>(JsonUtility.ToJson(state));copy.EnsureStreet();Must(copy.CallCar!=null&&copy.callPay==state.callPay,"call / a breakdown survives a save");
-        workTab=3;ScreenPage("jobs");yield return new WaitForSecondsRealtime(.4f);yield return Shot("call_app");ScreenPage("");
+        workTab=4;ScreenPage("jobs");yield return new WaitForSecondsRealtime(.4f);yield return Shot("call_app");ScreenPage("");
         for(int i=0;i<CallHours+2&&state.call!=0;i++)state.Advance(HourLength);
         Must(state.wrecks.Count(x=>x.state==3)<=1,"call / forgotten breakdowns clear themselves");
     }
